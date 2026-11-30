@@ -5,6 +5,15 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 
+app.use((req, res, next) => {
+  const reqPath = decodeURIComponent(req.path || '');
+  if (/^\/(?:database|tests|\.git|\.aistudio)(?:\/|$)/i.test(reqPath)
+      || /^\/(?:PROGRESS_ANALYSIS\.md|AI_CONTEXT)/i.test(reqPath)) {
+    return res.status(404).end();
+  }
+  next();
+});
+
 app.use(express.static(__dirname, {
   setHeaders(res, filePath) {
     const base = path.basename(filePath);
