@@ -589,7 +589,7 @@ test('Secondary homebase Settings UI and PM Pasuruan Extra Transport clause are 
   assert.ok(html.includes('id="rkRulesResetOfficesBtn"'), 'Reset Default Lokasi button exists');
   assert.ok(html.includes('id="rkFormulaExtraTransportPmPasuruan"'), 'PM Pasuruan extra transport rate field exists');
   assert.ok(html.includes('employeeSecondaryOffices'), 'Rules state persists employeeSecondaryOffices');
-  assert.ok(sw.includes('v86-hris-updates') && html.includes('v14.9.9-hris-updates'), 'Release markers synchronized');
+  assert.ok(sw.includes('v87-hris-delegation') && html.includes('v14.10.0-hris-delegation'), 'Release markers synchronized');
 });
 
 test('rhFindMapEntryByNik and rhResolveEmployeeSecondaryOffices handle NIK case and whitespace tolerance', () => {
@@ -609,11 +609,11 @@ test('rhFindMapEntryByNik and rhResolveEmployeeSecondaryOffices handle NIK case 
 
 test('rhShouldAutoReloadUpdate handles version changes, loop prevention, and busy state guards', () => {
   const { rhShouldAutoReloadUpdate } = loadPureHelpersFromHtml();
-  assert.equal(rhShouldAutoReloadUpdate('v14.9.8-hris-homebase', 'v14.9.9-hris-updates', '', false), true);
-  assert.equal(rhShouldAutoReloadUpdate('v14.9.9-hris-updates', 'v14.9.9-hris-updates', '', false), false);
-  assert.equal(rhShouldAutoReloadUpdate('v14.9.8-hris-homebase', 'v14.9.9-hris-updates', 'v14.9.9-hris-updates', false), false);
-  assert.equal(rhShouldAutoReloadUpdate('v14.9.8-hris-homebase', 'v14.9.9-hris-updates', '', true), false);
-  assert.equal(rhShouldAutoReloadUpdate('', 'v14.9.9-hris-updates', '', false), false);
+  assert.equal(rhShouldAutoReloadUpdate('v14.9.9-hris-updates', 'v14.10.0-hris-delegation', '', false), true);
+  assert.equal(rhShouldAutoReloadUpdate('v14.10.0-hris-delegation', 'v14.10.0-hris-delegation', '', false), false);
+  assert.equal(rhShouldAutoReloadUpdate('v14.9.9-hris-updates', 'v14.10.0-hris-delegation', 'v14.10.0-hris-delegation', false), false);
+  assert.equal(rhShouldAutoReloadUpdate('v14.9.9-hris-updates', 'v14.10.0-hris-delegation', '', true), false);
+  assert.equal(rhShouldAutoReloadUpdate('', 'v14.10.0-hris-delegation', '', false), false);
 });
 
 test('rhParseAttendanceAdjustmentMeta resolves varied locations, modes, markers, and monitoring enrichment accurately', () => {
@@ -652,6 +652,92 @@ test('rhParseAttendanceAdjustmentMeta resolves varied locations, modes, markers,
   assert.equal(m3.mode, 'PIKET');
   assert.equal(m3.modeLabel, 'Piket');
   assert.equal(m3.isOutside, false);
+
+  // Citra Clock In in Area 3 where summary/Clock Out carries placeholder 'Dalam Kantor' and outside_location: false
+  const mCitra = plain(rhParseAttendanceAdjustmentMeta(
+    { id: 'att-citra', catatan: 'Kunjungan vendor [[RHAREA=A3]]', outside_location: false },
+    { area: 'Dalam Kantor', attendance_code: 'DL3', attendance_mode: 'REGULER', outside_location: false }
+  ));
+  assert.equal(mCitra.formArea, 'Area 3');
+  assert.equal(mCitra.locationLabel, 'Area 3');
+  assert.equal(mCitra.mode, 'REGULER');
+  assert.equal(mCitra.modeLabel, 'Reguler');
+  assert.equal(mCitra.isOutside, true);
+  assert.equal(mCitra.cleanNote, 'Kunjungan vendor');
+});
+
+test('rhNormalizeAttendanceEventType and rhMergeAttendanceEnrichment preserve outdoor Clock In metadata non-destructively', () => {
+  const { rhNormalizeAttendanceEventType, rhMergeAttendanceEnrichment } = loadPureHelpersFromHtml();
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+  assert.equal(rhNormalizeAttendanceEventType('Clock In'), 'MASUK');
+  assert.equal(rhNormalizeAttendanceEventType('CHECK_IN'), 'MASUK');
+  assert.equal(rhNormalizeAttendanceEventType('Clock Out'), 'PULANG');
+  assert.equal(rhNormalizeAttendanceEventType('out'), 'PULANG');
+
+  // Monitoring Clock In (Area 3, outside true) merged with summary (placeholder 'Dalam Kantor', outside false)
+  const merged = plain(rhMergeAttendanceEnrichment(
+    { area: 'Area 3', outside_location: true, attendance_code: 'DL3', attendance_mode: 'REGULER' },
+    { area: 'Dalam Kantor', outside_location: false, attendance_code: '', clock_in: '08:05' }
+  ));
+  assert.equal(merged.area, 'Area 3');
+  assert.equal(merged.outside_location, true);
+  assert.equal(merged.attendance_code, 'DL3');
+  assert.equal(merged.clock_in, '08:05');
+});
+
+test('rhNormalizeApprovalDelegations, rhIsEffectiveApproverUser, and rhCanActApprovalWithDelegation handle Direktur->Staff delegation', () => {
+  const {
+    rhNormalizeApprovalDelegations,
+    rhActiveApprovalDelegations,
+    rhDelegatedFromNiksForUser,
+    rhHasSuperadminDelegationForUser,
+    rhIsEffectiveApproverUser,
+    rhCanActApprovalWithDelegation,
+    rhCanActReimbursementRow
+  } = loadPureHelpersFromHtml();
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+
+  const delegations = plain(rhNormalizeApprovalDelegations([
+    { delegatorNik: 'DIR01', delegatorName: 'Direktur', delegatorRole: 'SUPERADMIN', delegateNik: 'STF09', delegateName: 'Budi', startDate: '2026-11-01', endDate: '2026-12-31', active: true },
+    { delegatorNik: 'MGR02', delegatorRole: 'KARYAWAN', delegateNik: 'STF09', startDate: '2026-10-01', endDate: '2026-10-15', active: true },
+    { delegatorNik: 'STF09', delegateNik: 'STF09', active: true }, // self-delegation ignored
+    { delegatorNik: 'MGR03', delegateNik: 'STF08', active: false }
+  ]));
+  assert.equal(delegations.length, 3);
+  const rules = { approvalDelegations: delegations };
+  const staffList = [
+    { nik: 'DIR01', nama: 'Direktur', role: 'SUPERADMIN' },
+    { nik: 'MGR02', nama: 'Manager', role: 'KARYAWAN' },
+    { nik: 'STF09', nama: 'Budi', role: 'KARYAWAN' }
+  ];
+
+  assert.equal(rhActiveApprovalDelegations(rules, 'STF09', '2026-12-01').length, 1);
+  assert.deepEqual(plain(rhDelegatedFromNiksForUser(rules, 'STF09', '2026-12-01')), ['DIR01']);
+  assert.equal(rhHasSuperadminDelegationForUser(rules, 'STF09', staffList, '2026-12-01'), true);
+  assert.equal(rhHasSuperadminDelegationForUser(rules, 'STF09', staffList, '2027-01-05'), false);
+
+  // Regular KARYAWAN without subordinates becomes effective approver during active delegation
+  assert.equal(rhIsEffectiveApproverUser({ nik: 'STF09', role: 'KARYAWAN' }, false, rules, staffList, '2026-12-01'), true);
+  assert.equal(rhIsEffectiveApproverUser({ nik: 'STF09', role: 'KARYAWAN' }, false, rules, staffList, '2027-01-05'), false);
+
+  // Delegate acts on both PENDING_ATASAN (for DIR01's subordinate) and PENDING_HR (DIR01's SUPERADMIN stage)
+  const attAtasan = { nik: 'EMP10', atasanId: 'DIR01', statusApproval: 'PENDING_ATASAN' };
+  const attHr = { nik: 'EMP10', atasanId: 'MGR02', statusApproval: 'PENDING_HR' };
+  const cutiAtasan = { nik: 'EMP10', approvalLineId: 'DIR01', statusAtasan: 'PENDING', statusHR: 'PENDING' };
+  const cutiHr = { nik: 'EMP10', approvalLineId: 'MGR02', statusAtasan: 'DISETUJUI', statusHR: 'PENDING' };
+  const reimHr = { employee_id: 'EMP10', approval_line_id: 'MGR02', status: 'PENDING_HR', pending_stage: 'HR' };
+  const selfAttHr = { nik: 'STF09', atasanId: 'DIR01', statusApproval: 'PENDING_HR' };
+
+  const delegateUser = { nik: 'STF09', role: 'KARYAWAN' };
+  assert.equal(rhCanActApprovalWithDelegation('absensi', attAtasan, delegateUser, rules, staffList, '2026-12-01'), true);
+  assert.equal(rhCanActApprovalWithDelegation('absensi', attHr, delegateUser, rules, staffList, '2026-12-01'), true);
+  assert.equal(rhCanActApprovalWithDelegation('cuti', cutiAtasan, delegateUser, rules, staffList, '2026-12-01'), true);
+  assert.equal(rhCanActApprovalWithDelegation('cuti', cutiHr, delegateUser, rules, staffList, '2026-12-01'), true);
+  assert.equal(rhCanActReimbursementRow(reimHr, delegateUser, rules, staffList, '2026-12-01'), true);
+  // Self-approval remains strictly blocked even with delegation
+  assert.equal(rhCanActApprovalWithDelegation('absensi', selfAttHr, delegateUser, rules, staffList, '2026-12-01'), false);
+  // ADMIN stays read-only
+  assert.equal(rhCanActApprovalWithDelegation('absensi', attHr, { nik: 'ADM01', role: 'ADMIN' }, rules, staffList, '2026-12-01'), false);
 });
 
 test('rhFormatManageTimeOffRow differentiates same-day submissions cleanly for admin inspection', () => {
@@ -700,9 +786,24 @@ test('Auto-update, isolated incentive print, fresh rules load, and Manage Time O
   assert.ok(html.includes('data-rk-manage-timeoff-detail='), 'Manage Time Off renders Detail button per row');
 });
 
-test('SQL migration in database/migrations matches real Supabase auth/attendance contract', () => {
+test('Circular user map pin scaling, Delegasi Approval UI, and Clean Settings UI are wired', () => {
+  assert.ok(html.includes('.rh-map-user-pin img'), 'Map pin CSS scales portrait image proportionally');
+  assert.match(html.slice(html.indexOf('.rh-map-user-pin img'), html.indexOf('.rh-map-user-pin img') + 260), /object-fit:\s*cover/);
+  assert.ok(html.includes('id="rkp-delegation"'), 'Delegasi Approval section exists in desktop shell');
+  assert.ok(html.includes("title: 'Delegasi Approval'"), 'Settings hub links to Delegasi Approval');
+  assert.ok(html.includes('rh_delegators_for_actor') === false, 'SQL helper stays in migration file, not client JS');
+  assert.ok(!html.includes('<div class="rk-rules-info">'), 'Removed unnecessary rules info banner');
+  assert.ok(!html.includes('<div class="rk-formula-guide">'), 'Removed unnecessary formula guide card');
+  assert.ok(!html.includes('<div class="rk-formula-explain">'), 'Removed unnecessary formula explain banner');
+});
+
+test('SQL migrations in database/migrations match real Supabase auth/attendance & delegation contracts', () => {
   const migrationSql = fs.readFileSync(
     new URL('../database/migrations/20261130_homebase_app_rules_and_attendance.sql', import.meta.url),
+    'utf8'
+  );
+  const delegationSql = fs.readFileSync(
+    new URL('../database/migrations/20261201_approval_delegations.sql', import.meta.url),
     'utf8'
   );
   assert.ok(migrationSql.includes('CREATE TABLE IF NOT EXISTS public.rh_app_rules'));
@@ -717,6 +818,12 @@ test('SQL migration in database/migrations matches real Supabase auth/attendance
   assert.ok(migrationSql.includes("public.rh_get_secondary_branches(v_emp.employee_id, v_branch, v_emp.job_code)"));
   assert.ok(migrationSql.includes("NOTIFY pgrst, 'reload schema';"));
   assert.ok(html.includes("hr_get_app_rules") && html.includes("hr_save_app_rules"));
+
+  assert.ok(delegationSql.includes('CREATE OR REPLACE FUNCTION public.rh_delegators_for_actor('));
+  assert.ok(delegationSql.includes('CREATE OR REPLACE FUNCTION public.rh_actor_has_superadmin_delegation('));
+  assert.ok(delegationSql.includes("'approvalDelegations', '[]'::jsonb"));
+  assert.ok(delegationSql.includes('public.session_karyawan(p_token)'));
+  assert.ok(delegationSql.includes("NOTIFY pgrst, 'reload schema';"));
 });
 
 
