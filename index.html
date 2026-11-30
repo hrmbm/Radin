@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head>
-<meta name="reholz-release" content="v14.9.9-hris-updates">
+<meta name="reholz-release" content="v14.10.0-hris-delegation">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="preconnect" href="https://unpkg.com" crossorigin="">
@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa-192x192.png">
-<meta name="app-release" content="v14.9.9-hris-updates">
+<meta name="app-release" content="v14.10.0-hris-delegation">
 <title>ReHolz HRIS</title>
 <meta name="description" content="Portal sistem terintegrasi untuk mengelola data karyawan ReHolz.">
 <meta property="og:title" content="ReHolz HRIS">
@@ -378,6 +378,21 @@ input, select, textarea {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.rh-map-user-pin {
+  box-sizing: border-box;
+  line-height: 0;
+}
+
+.rh-map-user-pin img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  display: block !important;
+  border-radius: 50%;
 }
 
 .greet small {
@@ -3784,8 +3799,8 @@ window.__APP_PREPARING_ASSETS = true;
 var SUPABASE_URL = 'https://qfnlnaaamgbdfpapalvc.supabase.co';
 var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFmbmxuYWFhbWdiZGZwYXBhbHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NTA4NjQsImV4cCI6MjExMTEyNjg2NH0.Lv1G6JWnllMwKNoSeBXP9wToU_fkdt4Q-WKnOet0_Mc';
 var APP_VERSION = '6.9-REHOLZ-REIMBURSEMENT-REALIZATION-APPROVAL-SDR'; // Kept in sync with existing app-version RPC to avoid forced reload loops.
-var RH_HTML_RELEASE = 'v14.9.9-hris-updates';
-var RH_DISPLAY_VERSION = 'v14.9.9';
+var RH_HTML_RELEASE = 'v14.10.0-hris-delegation';
+var RH_DISPLAY_VERSION = 'v14.10.0';
 var RH_RELEASE_STORAGE_KEY = 'reh_html_release_seen';
 var RH_RELEASE_UPGRADE_ACTIVE = false;
 var MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
@@ -4011,6 +4026,7 @@ function rhDefaultWorkRules() {
     areas: areas,
     employeeAreaRules: {},
     employeeSecondaryOffices: {},
+    approvalDelegations: [],
     attendancePolicy: {
       requireOutsideNote: true,
       standbyNoteOptional: true,
@@ -4069,6 +4085,9 @@ function rhNormalizeWorkRules(raw) {
       });
       base.employeeSecondaryOffices[k] = cleanList;
     });
+  }
+  if (Array.isArray(raw.approvalDelegations) && typeof rhNormalizeApprovalDelegations === 'function') {
+    base.approvalDelegations = rhNormalizeApprovalDelegations(raw.approvalDelegations);
   }
   if (raw.attendancePolicy && typeof raw.attendancePolicy === 'object') {
     var p = raw.attendancePolicy;
@@ -4203,7 +4222,7 @@ async function rhLoadWorkRules(force) {
       resp.rules ||
       (resp.data && (resp.data.rules || resp.data)) ||
       resp.app_rules ||
-      ((resp.areas || resp.employeeAreaRules || resp.employeeSecondaryOffices) ? resp : null)
+      ((resp.areas || resp.employeeAreaRules || resp.employeeSecondaryOffices || resp.approvalDelegations) ? resp : null)
     );
     if (loaded && typeof loaded === 'object') {
       rhApplyWorkRulesToRuntime(loaded);
@@ -4245,8 +4264,9 @@ async function rhSaveWorkRules(nextRules) {
         }
       }).catch(function () {});
     }
+    if (typeof window.refreshDesktopShellRoles === 'function') window.refreshDesktopShellRoles();
   } catch (e) {}
-  try { rhLogActivity('UPDATE', 'SETTINGS', 'Aturan Pekerjaan & Lokasi', 'Pembatasan area / lokasi homebase / kebijakan diperbarui' + (remoteSynced ? ' (server)' : ' (lokal)'), 'OK'); } catch (e) {}
+  try { rhLogActivity('UPDATE', 'SETTINGS', 'Aturan Pekerjaan & Lokasi', 'Pembatasan area / lokasi homebase / delegasi approval / kebijakan diperbarui' + (remoteSynced ? ' (server)' : ' (lokal)'), 'OK'); } catch (e) {}
   return { ok: true, rules: normalized, remoteSynced: remoteSynced, remoteMessage: remoteMessage };
 }
 
@@ -4329,19 +4349,12 @@ function rhReimbursementCanSubmitUser(user) {
   return isHybrid || isSuperadmin;
 }
 
-function rhCanActReimbursementRow(row, user) {
-  row = row || {};
-  user = user || {};
-  var role = String(user.role || '').trim().toUpperCase();
-  var actor = String(user.nik || user.employee_id || user.employeeId || '').trim().toUpperCase();
-  var requester = String(row.employee_id || row.employeeId || row.nik || '').trim().toUpperCase();
-  var status = String(row.status || row.final_status || '').trim().toUpperCase();
-  var stage = String(row.pending_stage || '').trim().toUpperCase();
-  var manager = String(row.approval_line_id || row.approvalLineId || '').trim().toUpperCase();
-  if (!actor || !requester || actor === requester || role === 'ADMIN') return false;
-  if (status === 'PENDING_ATASAN') return (role === 'KARYAWAN' || role === 'SUPERADMIN') && stage === 'ATASAN' && !!manager && manager === actor;
-  if (status === 'PENDING_HR') return role === 'SUPERADMIN' && stage === 'HR';
-  return false;
+function rhCanActReimbursementRow(row, user, rules, employeesList, todayIso) {
+  var runtimeRules = rules || (typeof RH_WORK_RULES !== 'undefined' ? RH_WORK_RULES : null);
+  var runtimeEmpList = Array.isArray(employeesList)
+    ? employeesList
+    : (typeof DATA !== 'undefined' && DATA ? (DATA.karList || DATA.empList || []) : []);
+  return rhCanActApprovalWithDelegation('reimbursement', row, user, runtimeRules, runtimeEmpList, todayIso);
 }
 
 function rhShouldCacheReadRpc(fnName) {
@@ -4949,11 +4962,21 @@ function rhParseAttendanceAdjustmentMeta(row, enrichRow) {
   function firstBool(keys) {
     for (var i = 0; i < keys.length; i++) {
       var k = keys[i];
-      var v = row[k] !== undefined && row[k] !== null && row[k] !== '' ? row[k] : extra[k];
-      if (v === true || v === false) return v;
-      var s = String(v == null ? '' : v).trim().toLowerCase();
-      if (s === 'true' || s === '1' || s === 'ya' || s === 'yes') return true;
-      if (s === 'false' || s === '0' || s === 'tidak' || s === 'no') return false;
+      var rv = row[k], ev = extra[k];
+      var vals = [rv, ev];
+      for (var j = 0; j < vals.length; j++) {
+        var v = vals[j];
+        if (v === true) return true;
+        var s = String(v == null ? '' : v).trim().toLowerCase();
+        if (s === 'true' || s === '1' || s === 'ya' || s === 'yes') return true;
+      }
+    }
+    for (var i2 = 0; i2 < keys.length; i2++) {
+      var k2 = keys[i2];
+      var v2 = row[k2] !== undefined && row[k2] !== null && row[k2] !== '' ? row[k2] : extra[k2];
+      if (v2 === false) return false;
+      var s2 = String(v2 == null ? '' : v2).trim().toLowerCase();
+      if (s2 === 'false' || s2 === '0' || s2 === 'tidak' || s2 === 'no') return false;
     }
     return null;
   }
@@ -4962,7 +4985,7 @@ function rhParseAttendanceAdjustmentMeta(row, enrichRow) {
     var c = String(rawCodeVal || '').trim().toUpperCase();
     var up = a.toUpperCase();
     if (/SURABAYA.*SEKITAR|AREA\s*SEKITAR/i.test(a) || /^(SBY)$/i.test(up)) return 'Area Sekitar';
-    if (/^AREA\s*(LAIN|LAINNYA|OTHER)\b/i.test(a) || /^(AX)$/i.test(up)) return 'Area lainnya';
+    if (/^AREA\s*(?:LAIN|LAINNYA|OTHER)\b/i.test(a) || /^(AX)$/i.test(up)) return 'Area lainnya';
     if (/^AREA\s*1\b/i.test(a) || /^(A1)$/i.test(up)) return 'Area 1';
     if (/^AREA\s*2\b/i.test(a) || /^(A2)$/i.test(up)) return 'Area 2';
     if (/^AREA\s*3\b/i.test(a) || /^(A3)$/i.test(up)) return 'Area 3';
@@ -4976,29 +4999,42 @@ function rhParseAttendanceAdjustmentMeta(row, enrichRow) {
     if (/^(DALAM\s*KANTOR|KANTOR|OFFICE|R|REGULER|P)$/i.test(a) || /^(R|P)$/i.test(c)) return '';
     return '';
   }
-  var rawNote = String(firstVal(['catatan', 'note', 'notes', 'keterangan']) || '');
+  var rawNote = String(firstVal(['catatan', 'note', 'notes', 'keterangan', 'reason', 'alasan', 'detail']) || '');
   var areaMarkerMatch = rawNote.match(/\[\[RHAREA=([^\]]+)\]\]/i);
   var modeMarkerMatch = rawNote.match(/\[\[RHATT=([^\]]+)\]\]/i);
   var explicitModeMarkerMatch = rawNote.match(/\[\[RHMODE=([^\]]+)\]\]/i);
   var markerArea = areaMarkerMatch ? String(areaMarkerMatch[1] || '').trim() : '';
   var markerAtt = modeMarkerMatch ? String(modeMarkerMatch[1] || '').trim().toUpperCase() : '';
   var markerMode = explicitModeMarkerMatch ? String(explicitModeMarkerMatch[1] || '').trim().toUpperCase() : '';
-  var rawArea = String(firstVal(['area', 'attendance_area', 'work_area', 'lokasi_area', 'workArea', 'location_area']) || '');
-  var rawCode = String(firstVal(['attendance_code', 'attendanceCode', 'kode_absen', 'kode_kehadiran']) || markerAtt || '');
-  var formArea = mapCodeOrArea(rawArea || markerArea, rawCode);
-  if (!formArea && rawArea && !/dalam\s*kantor|kantor|office|reguler|standby|piket|^[-—]+$/i.test(rawArea)) {
-    var stdMatch = rawArea.match(/Area\s*(1|2|3|4|lainnya|lain|Sekitar)/i);
+  var rawArea = String(firstVal([
+    'area', 'attendance_area', 'work_area', 'lokasi_area', 'workArea', 'location_area',
+    'location_setting_name', 'locationSettingName', 'area_name', 'outside_area',
+    'attendanceArea', 'clock_in_area', 'clock_out_area', 'lokasi'
+  ]) || '');
+  var rawCode = String(firstVal(['attendance_code', 'attendanceCode', 'kode_absen', 'kode_kehadiran', 'kode_absensi', 'code']) || markerAtt || '');
+  var officeBranchRaw = String(firstVal([
+    'location_gps_name', 'gps_location_name', 'office_name', 'office_branch', 'officeBranch',
+    'branch_target', 'cabang_absen', 'office', 'branch_name', 'location_name'
+  ]) || '').trim();
+  var formArea = mapCodeOrArea(rawArea, rawCode) || mapCodeOrArea(markerArea, rawCode);
+  if (!formArea) {
+    var fallbackSearch = [rawArea, markerArea, officeBranchRaw, rawNote].filter(Boolean).join(' ');
+    var stdMatch = fallbackSearch.match(/\bArea\s*(1|2|3|4|lainnya|lain|Sekitar)\b/i);
     if (stdMatch) formArea = mapCodeOrArea('Area ' + stdMatch[1], '');
+    else if (/surabaya\s*(?:&amp;|&|dan)?\s*sekitarnya/i.test(fallbackSearch)) formArea = 'Area Sekitar';
   }
-  var explicitMode = String(firstVal(['attendanceMode', 'attendance_mode', 'mode_kehadiran', 'mode']) || markerMode || '').trim().toUpperCase();
+  var explicitMode = String(firstVal([
+    'attendanceMode', 'attendance_mode', 'mode_kehadiran', 'mode',
+    'dayoff_mode', 'day_off_mode', 'jenis_kehadiran', 'shift_mode', 'dayoffMode', 'type_code'
+  ]) || markerMode || '').trim().toUpperCase();
   var mode = 'REGULER';
   if (explicitMode === 'STANDBY' || /^SDL/i.test(markerAtt) || /^SDL/i.test(rawCode) || /\bstandby\b/i.test(rawNote)) mode = 'STANDBY';
-  else if (explicitMode === 'PIKET' || /^P(?:IKET|\d|L)?$/i.test(markerAtt) || /^P(?:IKET|[1-4]|L)?$/i.test(rawCode) || /\bpiket\b/i.test(rawNote)) mode = 'PIKET';
-  else if (explicitMode === 'DINAS_LUAR' || explicitMode === 'REGULER') mode = 'REGULER';
+  else if (explicitMode === 'PIKET' || /^(?:PIKET|PL|P[1-5]|P)$/i.test(markerAtt) || /^(?:PIKET|PL|P[1-5]|P)$/i.test(rawCode) || /\bpiket\b/i.test(rawNote)) mode = 'PIKET';
+  else if (explicitMode === 'DINAS_LUAR' || explicitMode === 'REGULER' || explicitMode === 'REGULAR') mode = 'REGULER';
   var outsideFlag = firstBool(['diLuar', 'is_outside', 'outside_location', 'outsideLocation', 'isOutside', 'is_outside_location']);
-  var isOutside = outsideFlag !== null ? outsideFlag : (!!formArea || /^DL/i.test(rawCode) || /^SDL/i.test(rawCode));
-  var officeBranch = String(firstVal(['location_gps_name', 'gps_location_name', 'office_name', 'office_branch', 'officeBranch', 'branch_target', 'cabang_absen', 'office', 'branch_name']) || '').trim();
-  if (/dalam\s*kantor|luar\s*kantor|dinas\s*luar|^[-—]+$/i.test(officeBranch)) officeBranch = '';
+  var isOutside = !!formArea || (outsideFlag !== null ? outsideFlag : (/^(?:DL|SDL)/i.test(rawCode) || /\bdinas\s*luar\b/i.test(rawArea)));
+  var officeBranch = officeBranchRaw;
+  if (/dalam\s*kantor|luar\s*kantor|dinas\s*luar|^Area\s*(?:1|2|3|4|lain|lainnya|Sekitar)|^[-—]+$/i.test(officeBranch)) officeBranch = '';
   var areaDisplay = formArea === 'Area lainnya' ? 'Area Lain' : formArea;
   var locationLabel = isOutside
     ? (areaDisplay || 'Luar Kantor')
@@ -5090,6 +5126,216 @@ function rhFormatManageTimeOffRow(row) {
   };
 }
 
+function rhNormalizeAttendanceEventType(raw) {
+  var t = String(raw == null ? '' : raw).trim().toUpperCase().replace(/[\s_-]+/g, ' ');
+  if (!t) return '';
+  if (t === 'MASUK' || t === 'CLOCK IN' || t === 'CHECK IN' || t === 'IN') return 'MASUK';
+  if (t === 'PULANG' || t === 'CLOCK OUT' || t === 'CHECK OUT' || t === 'OUT') return 'PULANG';
+  return t;
+}
+
+function rhMergeAttendanceEnrichment(base, incoming) {
+  var out = Object.assign({}, base && typeof base === 'object' ? base : {});
+  if (!incoming || typeof incoming !== 'object') return out;
+  var boolOutsideKeys = {
+    outside_location: 1,
+    outsideLocation: 1,
+    is_outside: 1,
+    diLuar: 1,
+    isOutside: 1,
+    is_outside_location: 1,
+    clock_in_outside: 1,
+    clock_out_outside: 1
+  };
+  Object.keys(incoming).forEach(function (k) {
+    var val = incoming[k];
+    if (val === undefined || val === null) return;
+    if (boolOutsideKeys[k]) {
+      if (val === true || String(val).trim().toLowerCase() === 'true' || String(val).trim() === '1') {
+        out[k] = true;
+      } else if (out[k] === undefined || out[k] === null || out[k] === '') {
+        out[k] = val;
+      }
+      return;
+    }
+    if (typeof val === 'string') {
+      var trimmed = val.trim();
+      if (!trimmed) return;
+      if (k === 'area' && /^(?:dalam\s*kantor|kantor|office|-|—)$/i.test(trimmed) && out[k] && !/^(?:dalam\s*kantor|kantor|office|-|—)$/i.test(String(out[k]).trim())) {
+        return;
+      }
+      if (!out[k] || String(out[k]).trim() === '' || /^(?:dalam\s*kantor|kantor|office|-|—)$/i.test(String(out[k]).trim())) {
+        out[k] = val;
+      }
+      return;
+    }
+    if (out[k] === undefined || out[k] === null || out[k] === '') out[k] = val;
+  });
+  return out;
+}
+
+function rhApprovalTodayIso(todayIso) {
+  var clean = String(todayIso || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+  try {
+    var parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(new Date());
+    var map = Object.create(null);
+    parts.forEach(function (p) { if (p.type !== 'literal') map[p.type] = p.value; });
+    if (map.year && map.month && map.day) return map.year + '-' + map.month + '-' + map.day;
+  } catch (e) {}
+  return new Date().toISOString().slice(0, 10);
+}
+
+function rhNormalizeApprovalDelegations(list) {
+  if (!Array.isArray(list)) return [];
+  var out = [];
+  var seen = Object.create(null);
+  list.forEach(function (raw, idx) {
+    if (!raw || typeof raw !== 'object') return;
+    var delegatorNik = String(raw.delegatorNik || raw.delegator_nik || raw.fromNik || '').trim();
+    var delegateNik = String(raw.delegateNik || raw.delegate_nik || raw.toNik || '').trim();
+    if (!delegatorNik || !delegateNik) return;
+    if (delegatorNik.toUpperCase() === delegateNik.toUpperCase()) return;
+    var startDate = String(raw.startDate || raw.start_date || '').trim().slice(0, 10);
+    var endDate = String(raw.endDate || raw.end_date || '').trim().slice(0, 10);
+    var start = /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? startDate : '';
+    var end = /^\d{4}-\d{2}-\d{2}$/.test(endDate) ? endDate : '';
+    if (start && end && end < start) end = start;
+    var id = String(raw.id || ('del-' + delegatorNik + '-' + delegateNik + '-' + idx)).trim();
+    var dedup = delegatorNik.toUpperCase() + '|' + delegateNik.toUpperCase() + '|' + start + '|' + end;
+    if (seen[dedup]) return;
+    seen[dedup] = true;
+    out.push({
+      id: id,
+      delegatorNik: delegatorNik,
+      delegatorName: String(raw.delegatorName || raw.delegator_name || '').trim(),
+      delegatorRole: String(raw.delegatorRole || raw.delegator_role || '').trim().toUpperCase(),
+      delegateNik: delegateNik,
+      delegateName: String(raw.delegateName || raw.delegate_name || '').trim(),
+      startDate: start,
+      endDate: end,
+      active: raw.active !== false && raw.enabled !== false,
+      note: String(raw.note || raw.catatan || '').trim(),
+      updatedAt: raw.updatedAt || null,
+      updatedBy: String(raw.updatedBy || '').trim()
+    });
+  });
+  return out;
+}
+
+function rhActiveApprovalDelegations(rules, actorNik, todayIso) {
+  var list = (rules && Array.isArray(rules.approvalDelegations)) ? rules.approvalDelegations : [];
+  var actor = String(actorNik || '').trim().toUpperCase();
+  if (!actor || !list.length) return [];
+  var today = rhApprovalTodayIso(todayIso);
+  return list.filter(function (d) {
+    if (!d || d.active === false) return false;
+    var delNik = String(d.delegateNik || d.delegate_nik || '').trim().toUpperCase();
+    if (!delNik || delNik !== actor) return false;
+    var sd = String(d.startDate || d.start_date || '').trim();
+    var ed = String(d.endDate || d.end_date || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(sd) && today < sd) return false;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(ed) && today > ed) return false;
+    return true;
+  });
+}
+
+function rhDelegatedFromNiksForUser(rules, actorNik, todayIso) {
+  var active = rhActiveApprovalDelegations(rules, actorNik, todayIso);
+  var out = [];
+  var seen = Object.create(null);
+  active.forEach(function (d) {
+    var k = String(d.delegatorNik || d.delegator_nik || '').trim().toUpperCase();
+    if (k && !seen[k]) { seen[k] = true; out.push(k); }
+  });
+  return out;
+}
+
+function rhHasSuperadminDelegationForUser(rules, actorNik, employeesList, todayIso) {
+  var active = rhActiveApprovalDelegations(rules, actorNik, todayIso);
+  if (!active.length) return false;
+  var roleByNik = Object.create(null);
+  if (Array.isArray(employeesList)) {
+    employeesList.forEach(function (emp) {
+      if (!emp || typeof emp !== 'object') return;
+      var k = String(emp.nik || emp.employee_id || emp.employeeId || '').trim().toUpperCase();
+      var r = String(emp.role || '').trim().toUpperCase();
+      if (k && r) roleByNik[k] = r;
+    });
+  }
+  return active.some(function (d) {
+    var delRole = String(d.delegatorRole || d.delegator_role || '').trim().toUpperCase();
+    if (delRole === 'SUPERADMIN') return true;
+    var dNik = String(d.delegatorNik || d.delegator_nik || '').trim().toUpperCase();
+    return dNik && roleByNik[dNik] === 'SUPERADMIN';
+  });
+}
+
+function rhIsEffectiveApproverUser(user, hasSubordinates, rules, employeesList, todayIso) {
+  user = user || {};
+  var role = String(user.role || '').trim().toUpperCase();
+  if (role === 'ADMIN' || role === 'SUPERADMIN') return true;
+  if (role !== 'KARYAWAN') return false;
+  if (hasSubordinates === true) return true;
+  var nik = String(user.nik || user.employee_id || user.employeeId || '').trim();
+  if (!nik) return false;
+  return rhActiveApprovalDelegations(rules, nik, todayIso).length > 0;
+}
+
+function rhCanActApprovalWithDelegation(kind, row, user, rules, employeesList, todayIso) {
+  row = row || {};
+  user = user || {};
+  var role = String(user.role || '').trim().toUpperCase();
+  var actor = String(user.nik || user.employee_id || user.employeeId || '').trim().toUpperCase();
+  var requester = String(row.nik || row.employee_id || row.employeeId || '').trim().toUpperCase();
+  if (!actor || role === 'ADMIN') return false;
+  if (requester && actor === requester) return false;
+  var delegators = rhDelegatedFromNiksForUser(rules, actor, todayIso);
+  var isSuperEffective = role === 'SUPERADMIN' || rhHasSuperadminDelegationForUser(rules, actor, employeesList, todayIso);
+  function matchesManager(mgr) {
+    return !!mgr && (mgr === actor || delegators.indexOf(mgr) >= 0);
+  }
+  var normKind = String(kind || '').toLowerCase();
+  if (normKind === 'reimbursement') {
+    if (!requester) return false;
+    var reimStatus = String(row.status || row.final_status || '').trim().toUpperCase();
+    var reimStage = String(row.pending_stage || '').trim().toUpperCase();
+    var reimManager = String(row.approval_line_id || row.approvalLineId || '').trim().toUpperCase();
+    if (reimStatus === 'PENDING_ATASAN') return (role === 'KARYAWAN' || role === 'SUPERADMIN') && reimStage === 'ATASAN' && matchesManager(reimManager);
+    if (reimStatus === 'PENDING_HR') return isSuperEffective && reimStage === 'HR';
+    return false;
+  }
+  if (normKind === 'cuti') {
+    var mgrStatus = String(row.statusAtasan || row.status_atasan || 'PENDING').trim().toUpperCase();
+    var hrStatus = String(row.statusHR || row.status_hr || 'PENDING').trim().toUpperCase();
+    var cutiKeys = ['approvalLineId', 'approval_line_id', 'approvalLineID', 'atasanId', 'atasan_id', 'managerEmployeeId', 'manager_employee_id'];
+    var cutiMgr = '';
+    for (var i = 0; i < cutiKeys.length; i++) {
+      var cv = row[cutiKeys[i]];
+      if (cv !== undefined && cv !== null && String(cv).trim()) { cutiMgr = String(cv).trim().toUpperCase(); break; }
+    }
+    if (!cutiMgr && requester && Array.isArray(employeesList)) {
+      var reqEmp = employeesList.find(function (e) {
+        return e && String(e.nik || e.employee_id || e.employeeId || '').trim().toUpperCase() === requester;
+      });
+      if (reqEmp) cutiMgr = String(reqEmp.atasanId || reqEmp.approvalLineId || reqEmp.approval_line_id || '').trim().toUpperCase();
+    }
+    if (mgrStatus === 'PENDING' && (role === 'KARYAWAN' || role === 'SUPERADMIN') && matchesManager(cutiMgr)) return true;
+    return isSuperEffective && /^(DISETUJUI|APPROVED)$/.test(mgrStatus) && hrStatus === 'PENDING';
+  }
+  var attStatus = String(row.statusApproval || row.status_approval || '').trim().toUpperCase();
+  var attKeys = ['atasanId', 'atasan_id', 'managerEmployeeId', 'manager_employee_id', 'approvalLineId', 'approval_line_id'];
+  var attMgr = '';
+  for (var j = 0; j < attKeys.length; j++) {
+    var av = row[attKeys[j]];
+    if (av !== undefined && av !== null && String(av).trim()) { attMgr = String(av).trim().toUpperCase(); break; }
+  }
+  if (attStatus === 'PENDING_ATASAN') return (role === 'KARYAWAN' || role === 'SUPERADMIN') && matchesManager(attMgr);
+  return isSuperEffective && attStatus === 'PENDING_HR';
+}
+
 function rhApplyWorkRuleRowMutation(employeeAreaRules, nik, areaValue, checked, isAllToggle, standardAreaValues, defaultOptions) {
   var next = Object.assign({}, employeeAreaRules && typeof employeeAreaRules === 'object' ? employeeAreaRules : {});
   var key = String(nik || '').trim();
@@ -5165,6 +5411,14 @@ window.rhEnrichIncentiveExtraTransport = rhEnrichIncentiveExtraTransport;
 window.rhShouldAutoReloadUpdate = rhShouldAutoReloadUpdate;
 window.rhParseAttendanceAdjustmentMeta = rhParseAttendanceAdjustmentMeta;
 window.rhFormatManageTimeOffRow = rhFormatManageTimeOffRow;
+window.rhNormalizeAttendanceEventType = rhNormalizeAttendanceEventType;
+window.rhMergeAttendanceEnrichment = rhMergeAttendanceEnrichment;
+window.rhNormalizeApprovalDelegations = rhNormalizeApprovalDelegations;
+window.rhActiveApprovalDelegations = rhActiveApprovalDelegations;
+window.rhDelegatedFromNiksForUser = rhDelegatedFromNiksForUser;
+window.rhHasSuperadminDelegationForUser = rhHasSuperadminDelegationForUser;
+window.rhIsEffectiveApproverUser = rhIsEffectiveApproverUser;
+window.rhCanActApprovalWithDelegation = rhCanActApprovalWithDelegation;
 window.rhApplyWorkRuleRowMutation = rhApplyWorkRuleRowMutation;
 
 window.rhWorkRules = {
@@ -5182,6 +5436,10 @@ window.rhWorkRules = {
   getSecondaryOfficesForUser: rhGetSecondaryOfficesForUser,
   applySecondaryOfficeMutation: rhApplySecondaryOfficeMutation,
   populateAreaSelect: rhPopulateAreaSelect,
+  normalizeDelegations: rhNormalizeApprovalDelegations,
+  activeDelegationsForUser: function (nik, todayIso) { return rhActiveApprovalDelegations(RH_WORK_RULES, nik, todayIso); },
+  delegatedFromNiksForUser: function (nik, todayIso) { return rhDelegatedFromNiksForUser(RH_WORK_RULES, nik, todayIso); },
+  hasSuperadminDelegation: function (nik, empList, todayIso) { return rhHasSuperadminDelegationForUser(RH_WORK_RULES, nik, empList, todayIso); },
   applyRowMutation: rhApplyWorkRuleRowMutation
 };
 
@@ -7417,15 +7675,16 @@ async function refreshAttendanceContext(forceOfficeList) {
   S.sisaCT = bootstrap.sisaCuti;
   S.face = bootstrap.faceStatus || { registered: false, canRegister: false };
   var currentRole = String(S.user.role || '').toUpperCase();
-  S.approver = currentRole === 'ADMIN' || currentRole === 'SUPERADMIN' || (currentRole === 'KARYAWAN' && bootstrap.hasSubordinates === true);
   S.pendingTotal = currentRole === 'ADMIN' ? 0 : (bootstrap.pendingTotal || 0);
   await rhLoadWorkRules(true).catch(function () {});
+  S.approver = rhIsEffectiveApproverUser(S.user, bootstrap.hasSubordinates === true, RH_WORK_RULES, (DATA.karList || []).concat(DATA.empList || []));
   S.office = await resolveOfficeForBranch(bootstrap.profile, bootstrap.office, !!forceOfficeList);
   var secRes = await resolveSecondaryOfficesForUser(bootstrap.profile, S.office, !!forceOfficeList);
   S.secondaryOffices = secRes.secondaryOffices;
   S.pmPasuruanOffice = secRes.pmPasuruanOffice;
   saveSession();
   applyRoleMenus();
+  if (typeof window.refreshDesktopShellRoles === 'function') window.refreshDesktopShellRoles();
   renderHome();
   syncReimbursementMenuVisibility();
   updateBadges();
@@ -7590,10 +7849,11 @@ function loadBootstrap(options) {
     S.sisaCT = b.sisaCuti;
     S.face = b.faceStatus || { registered: false, canRegister: false };
     var currentRole = String(S.user.role || '').toUpperCase();
-    S.approver = currentRole === 'ADMIN' || currentRole === 'SUPERADMIN' || (currentRole === 'KARYAWAN' && b.hasSubordinates === true);
+    S.approver = rhIsEffectiveApproverUser(S.user, b.hasSubordinates === true, RH_WORK_RULES, (DATA.karList || []).concat(DATA.empList || []));
     S.pendingTotal = currentRole === 'ADMIN' ? 0 : (b.pendingTotal || 0);
     saveSession();
     applyRoleMenus();
+    if (typeof window.refreshDesktopShellRoles === 'function') window.refreshDesktopShellRoles();
     var cur = currentScr();
     var g = ROLE_GATE[cur];
     if (g && g.indexOf(S.user.role) < 0) { go('s-home'); }
@@ -7873,9 +8133,10 @@ function leafletBase(elId, key, opts, retry) {
 
 function userMarkerIcon() {
   var cfg = MAP_CONFIG.userMarker;
-  var inner = avaInner(S.user.nik, S.user.nama, faceVerOf(S.user.nik));
+  var ver = faceVerOf(S.user.nik);
+  var inner = avaInner(S.user.nik, S.user.nama, ver);
   var bg = (inner.indexOf('<img') === 0) ? 'transparent' : cfg.fallbackBg;
-  var html = '<div style="width:' + cfg.size + 'px;height:' + cfg.size + 'px;border-radius:50%;overflow:hidden;border:' + cfg.borderWeight + 'px solid ' + cfg.borderColor + ';box-shadow:0 3px 10px rgba(0,40,26,0.35);background:' + bg + ';color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">' + inner + '</div>';
+  var html = '<div class="rh-map-user-pin"' + faceWrap(S.user.nik, S.user.nama, ver) + ' style="width:' + cfg.size + 'px;height:' + cfg.size + 'px;border-radius:50%;overflow:hidden;border:' + cfg.borderWeight + 'px solid ' + cfg.borderColor + ';box-shadow:0 3px 10px rgba(0,40,26,0.35);background:' + bg + ';color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">' + inner + '</div>';
   return L.divIcon({ className: '', html: html, iconSize: [cfg.size, cfg.size], iconAnchor: [cfg.size / 2, cfg.size / 2] });
 }
 
@@ -7948,6 +8209,7 @@ function initAttMap(p, chk) {
       fillColor: MAP_CONFIG.accuracyCircle.fillColor, fillOpacity: MAP_CONFIG.accuracyCircle.fillOpacity
     }).addTo(m);
     ATT_MAP.userMarker = L.marker([p.latitude, p.longitude], { icon: userMarkerIcon() }).addTo(m);
+    try { hydrateFaces(); } catch (e) {}
     if (GPS.cached) {
       // Posisi GPS cache hanya pratinjau; mulai dari kantor agar reload tidak terasa kehilangan lokasi.
       m.setView([displayOffice.latitude, displayOffice.longitude], MAP_CONFIG.zoom.attendanceFallback);
@@ -8040,6 +8302,7 @@ function updateAttMap(p, chk) {
     }
     if (!ATT_MAP.userMarker) {
       ATT_MAP.userMarker = L.marker(ll, { icon: userMarkerIcon() }).addTo(ATT_MAP.map);
+      try { hydrateFaces(); } catch (e) {}
     }
     ATT_MAP.lastLat = p.latitude; ATT_MAP.lastLon = p.longitude;
     fitAttMap(p, chk);
@@ -8047,6 +8310,7 @@ function updateAttMap(p, chk) {
   }
   ATT_MAP.userMarker.setLatLng(ll);
   ATT_MAP.userMarker.setIcon(userMarkerIcon());
+  try { hydrateFaces(); } catch (e) {}
   ATT_MAP.accCircle.setLatLng(ll);
   ATT_MAP.accCircle.setRadius(Math.max(p.accuracy, 5));
   if (ATT_MAP.fitted && MAP_CONFIG.follow.animate) {
@@ -9837,7 +10101,10 @@ function isCurrentUserDirectManager(row, kind) {
   var actor = approvalCurrentEmployeeId();
   var manager = approvalAssignedManagerId(row, kind);
   var requester = String(row && (row.nik || row.employee_id || row.employeeId) || '').trim().toUpperCase();
-  return !!actor && !!manager && actor === manager && actor !== requester;
+  if (!actor || !manager || actor === requester) return false;
+  if (actor === manager) return true;
+  var delegators = rhDelegatedFromNiksForUser(RH_WORK_RULES, actor);
+  return delegators.indexOf(manager) >= 0;
 }
 function canActAsDirectManager(role, row, kind) {
   role = String(role || '').toUpperCase();
@@ -9931,9 +10198,10 @@ function openCutiDetail(id, fromAppr) {
   var managerApproved = /^(DISETUJUI|APPROVED)$/i.test(String(x.statusAtasan || ''));
   var finalPending = /^(PENDING)$/i.test(String(x.statusHR || 'PENDING'));
   var canApproveAsManager = !!fromAppr && !!S.approver && managerPending && canActAsDirectManager(actorRole, x, 'cuti');
-  var canApproveAsSuperadmin = !!fromAppr && actorRole === 'SUPERADMIN' && managerApproved && finalPending;
+  var effectiveSuperadmin = actorRole === 'SUPERADMIN' || rhHasSuperadminDelegationForUser(RH_WORK_RULES, S.user && S.user.nik, (DATA.karList || []).concat(DATA.empList || []));
+  var canApproveAsSuperadmin = !!fromAppr && effectiveSuperadmin && managerApproved && finalPending && String(S.user && S.user.nik || '').trim().toUpperCase() !== String(x.nik || '').trim().toUpperCase();
   var isAppr = canApproveAsManager || canApproveAsSuperadmin;
-  var waitingForManager = !!fromAppr && managerPending && (actorRole === 'SUPERADMIN' || actorRole === 'ADMIN') && !canApproveAsManager;
+  var waitingForManager = !!fromAppr && managerPending && (effectiveSuperadmin || actorRole === 'ADMIN') && !canApproveAsManager;
   var attachmentMarkup = timeOffAttachment ? '<div class="det-row"><small>Lampiran pengajuan</small><div id="cdetFilePreview" data-request-id="' + esc(id) + '" class="rh-mobile-file-preview"><div class="rh-mobile-file-message">Memuat lampiran…</div></div><div id="cdetFileOpen"></div></div>' : '';
   var html = '<div class="det-hero"><div class="det-pill">' + statusPill(x.statusHR === 'PENDING' && x.statusAtasan === 'DISETUJUI' ? 'PENDING_HR' : (x.statusAtasan === 'PENDING' ? 'PENDING_ATASAN' : (x.statusAtasan === 'DITOLAK' || x.statusHR === 'DITOLAK' ? 'DITOLAK' : 'DISETUJUI'))) + '</div></div><div class="det-body"><div class="req-item" style="padding:0 0 14px;border:none"><div class="req-ava"' + faceWrap(x.nik, x.nama, faceVerOf(x.nik)) + '>' + avaInner(x.nik, x.nama, faceVerOf(x.nik)) + '</div><div class="req-body"><b style="font-size:17px">' + esc(x.nama) + '</b><div class="sub">' + esc(x.waktuPengajuan || '') + '</div></div></div><div class="det-row"><small>Time Off</small><div><b>' + esc(x.keterangan) + '</b></div><div style="color:#555">' + esc(tglID(x.tanggalMulai)) + ' sampai ' + esc(tglID(x.tanggalSelesai)) + ' (' + x.totalHari + ' hari)</div></div>' + (x.dinasLuarSakit ? '<div class="det-row"><small>Lokasi sakit</small><div>Dinas luar · ' + esc(x.areaSakit || 'Area belum tersedia') + '</div></div>' : '') + '<div class="det-row"><small>Alasan</small><div>' + esc(x.alasan) + '</div></div>' + attachmentMarkup + (x.delegateTo ? '<div class="det-row"><small>Delegasi ke</small><div>' + esc(x.delegateToName || x.delegateTo) + '</div></div>' : '<div class="det-row"><small>Delegasi ke</small><div>Tanpa delegasi</div></div>') + '<div class="det-row"><small>Status pengajuan</small><div class="tl">' + tlItem('base', 'Diajukan oleh ' + esc(x.nama), x.waktuPengajuan || '') + (x.statusAtasan === 'PENDING' ? tlItem('wait', 'Menunggu persetujuan atasan langsung', '') : x.statusAtasan === 'DISETUJUI' ? tlItem('ok', 'Disetujui atasan langsung', '') : tlItem('no', 'Ditolak atasan langsung', x.alasanAtasan || '')) + (x.statusAtasan === 'DISETUJUI' ? (x.statusHR === 'PENDING' ? tlItem('wait', 'Menunggu persetujuan Superadmin', '') : x.statusHR === 'DISETUJUI' ? tlItem('ok', 'Disetujui Superadmin', '') : tlItem('no', 'Ditolak Superadmin', x.alasanHR || '')) : '') + '</div></div>' + (waitingForManager ? '<div class="warn-banner" style="margin:0 0 14px;border-radius:10px"><span>Pengajuan menunggu persetujuan atasan langsung. Anda dapat meninjau pengajuan ini. Tombol Setujui/Tolak tersedia setelah atasan memperbarui status.</span></div>' : '') + '<div class="field" id="cdNoteWrap" style="' + (isAppr ? '' : 'display:none') + '"><label>Catatan (opsional)</label><input id="cdNote" placeholder="Catatan keputusan"></div>' + (isAppr ? '<div class="det-actions"><button class="btn btn-blue" onclick="actCuti(\'' + x.id + '\',true)">Setujui</button><button class="btn btn-ghost" onclick="actCuti(\'' + x.id + '\',false)">Tolak</button></div>' : '') + '</div>';
   if (RH_MOBILE_CUTI_OBJECT_URL) { try { URL.revokeObjectURL(RH_MOBILE_CUTI_OBJECT_URL); } catch (_) {} RH_MOBILE_CUTI_OBJECT_URL = ''; }
@@ -9955,7 +10223,8 @@ function actCuti(id, approve) {
   if (!target) { toast('Pengajuan tidak lagi berada dalam antrean persetujuan. Muat ulang dan coba lagi.'); return; }
   var role = String(S.user && S.user.role || '').toUpperCase();
   var managerStage = /^PENDING$/i.test(String(target.statusAtasan || 'PENDING')) && canActAsDirectManager(role, target, 'cuti');
-  var finalStage = role === 'SUPERADMIN' && /^(DISETUJUI|APPROVED)$/i.test(String(target.statusAtasan || '')) && /^PENDING$/i.test(String(target.statusHR || 'PENDING'));
+  var effectiveSuperadmin = role === 'SUPERADMIN' || rhHasSuperadminDelegationForUser(RH_WORK_RULES, S.user && S.user.nik, (DATA.karList || []).concat(DATA.empList || []));
+  var finalStage = effectiveSuperadmin && /^(DISETUJUI|APPROVED)$/i.test(String(target.statusAtasan || '')) && /^PENDING$/i.test(String(target.statusHR || 'PENDING')) && String(S.user && S.user.nik || '').trim().toUpperCase() !== String(target.nik || '').trim().toUpperCase();
   if (!managerStage && !finalStage) { toast('Anda tidak memiliki akses untuk memproses persetujuan ini.'); return; }
   var note = ($('cdNote') ? $('cdNote').value.trim() : '');
   if (!approve && !note) {
@@ -11628,7 +11897,7 @@ async function openAbsenDetail(id, fromAppr) {
 function renderAbsenDetail(a, fromAppr) {
   normalizeAbsensiEvidence(a);
   var approvalRole = String(S.user.role || '').toUpperCase();
-  var canAct = !!fromAppr && ((a.statusApproval === 'PENDING_ATASAN' && canActAsDirectManager(approvalRole, a, 'absensi')) || (approvalRole === 'SUPERADMIN' && a.statusApproval === 'PENDING_HR'));
+  var canAct = !!fromAppr && rhCanActApprovalWithDelegation('absensi', a, S.user, RH_WORK_RULES, (DATA.karList || []).concat(DATA.empList || []));
   var alasan = alasanOf(a);
   var hero;
   var evidenceMarkup = mobileEvidenceBoxHtml(a);
@@ -11673,9 +11942,8 @@ function actAbsen(id, approve) {
   var target = ((DATA.appr && DATA.appr.absensi) || []).find(function(row) { return String(row.id) === String(id); });
   if (!target) { toast('Pengajuan presensi tidak lagi berada dalam antrean persetujuan. Muat ulang dan coba lagi.'); return; }
   var role = String(S.user && S.user.role || '').toUpperCase();
-  var managerStage = String(target.statusApproval || '').toUpperCase() === 'PENDING_ATASAN' && canActAsDirectManager(role, target, 'absensi');
-  var finalStage = role === 'SUPERADMIN' && String(target.statusApproval || '').toUpperCase() === 'PENDING_HR';
-  if (isAdminReadOnly() || (!managerStage && !finalStage)) { toast(isAdminReadOnly() ? 'Akses ubah data tidak tersedia untuk akun ini.' : 'Anda tidak memiliki akses untuk memproses persetujuan ini.'); return; }
+  var canActRow = rhCanActApprovalWithDelegation('absensi', target, S.user, RH_WORK_RULES, (DATA.karList || []).concat(DATA.empList || []));
+  if (isAdminReadOnly() || !canActRow) { toast(isAdminReadOnly() ? 'Akses ubah data tidak tersedia untuk akun ini.' : 'Anda tidak memiliki akses untuk memproses persetujuan ini.'); return; }
   var returnToApproval = _backTo === 's-appr';
   var note = ($('adNote') ? $('adNote').value.trim() : '');
   if (!approve && !note) {
@@ -13414,6 +13682,7 @@ function downloadAppHtml() {
     <section class="rk-page" id="rkp-loc"></section>
     <section class="rk-page" id="rkp-settings"></section>
     <section class="rk-page" id="rkp-rules"></section>
+    <section class="rk-page" id="rkp-delegation"></section>
     <section class="rk-page" id="rkp-attset"></section>
     <section class="rk-page" id="rkp-calendar"></section>
     <section class="rk-page" id="rkp-pfile"></section>
@@ -13494,6 +13763,7 @@ function downloadAppHtml() {
     calendar: ['Kalender Kerja', ''],
     settings: ['Settings', ''],
     rules: ['Aturan Pekerjaan & Area', ''],
+    delegation: ['Delegasi Approval', ''],
     cuti: ['Rekap Time Off', 'Rekapitulasi Ketidak Hadiran Karyawan'],
     timeoffRequest: ['Cuti Karyawan', 'Daftar pengajuan cuti karyawan'],
     reimbursementRequest: ['Pengajuan Reimbursement', 'Pengajuan dan riwayat reimbursement untuk karyawan Hybrid dan Superadmin'],
@@ -13537,7 +13807,14 @@ function downloadAppHtml() {
   function desktopRole(){return String(window.S&&S.user&&S.user.role||'').toUpperCase();}
   function isDesktopAdmin(){return ['HR','ADMIN','SUPERADMIN'].indexOf(desktopRole())>=0;}
   function isDesktopFullAccess(){return ['HR','ADMIN','SUPERADMIN'].indexOf(desktopRole())>=0;}
-  function isDesktopApprover(){return desktopRole()==='KARYAWAN'&&!!(window.S&&S.approver);}
+  function isDesktopApprover(){
+    if (desktopRole()!=='KARYAWAN') return false;
+    if (window.S&&S.approver) return true;
+    try {
+      var rules = window.rhWorkRules && typeof window.rhWorkRules.get === 'function' ? window.rhWorkRules.get() : null;
+      return typeof rhActiveApprovalDelegations === 'function' && rhActiveApprovalDelegations(rules, window.S && S.user && S.user.nik).length > 0;
+    } catch (e) { return false; }
+  }
   function isDesktopLimited(){return !!(window.S&&S.user)&&!isDesktopFullAccess();}
   function isDesktopHybrid(){try{return typeof window.rhIsHybridUser==='function'&&window.rhIsHybridUser();}catch(e){return false;}}
   function desktopPageAllowed(page){
@@ -13594,6 +13871,9 @@ function downloadAppHtml() {
     if (!window.S || !S.user) { deactivate(); document.body.classList.remove('rh-role-staff'); return; }
     activate();
   }
+  window.refreshDesktopShellRoles = function () {
+    if (typeof evaluate === 'function') evaluate();
+  };
 
   function fillUser() {
     if (!S.user) return;
@@ -13611,7 +13891,7 @@ function downloadAppHtml() {
     }
   }
 
-  var SETTINGS_SUBPAGES = ['rules', 'attset', 'calendar', 'manage', 'users', 'lap'];
+  var SETTINGS_SUBPAGES = ['rules', 'delegation', 'attset', 'calendar', 'manage', 'users', 'lap'];
   function updateTopDashDecor(isDashActive) {
     var topBar = document.querySelector('#rhDesk .rk-top');
     var decor = document.getElementById('rkTopDashDecor');
@@ -13692,6 +13972,7 @@ function downloadAppHtml() {
       'incentive-employee': ['Rekap Insentif', 'Rincian nominal, perhitungan harian, dan persetujuan'],
       settings: ['Settings', ''],
       rules: ['Aturan Pekerjaan & Area', ''],
+      delegation: ['Delegasi Approval', ''],
       attset: ['Aturan Kehadiran', ''],
       calendar: ['Kalender Kerja', ''],
       users: ['Manajemen User', ''],
@@ -13717,6 +13998,7 @@ function downloadAppHtml() {
       if (p === 'my-approvals') renderMyApprovalsPage();
       if (p === 'settings') renderSettingsHubPage();
       if (p === 'rules') renderWorkRulesPage();
+      if (p === 'delegation') renderApprovalDelegationPage();
       if (p === 'loc') renderLocPage();
       if (p === 'attset') renderAttendanceRulesPage();
       if (p === 'calendar') renderWorkingCalendarPage();
@@ -13758,6 +14040,9 @@ function downloadAppHtml() {
       : (rules && rules.employeeSecondaryOffices
         ? Object.keys(rules.employeeSecondaryOffices).filter(function (k) { return Array.isArray(rules.employeeSecondaryOffices[k]) && rules.employeeSecondaryOffices[k].length > 0; }).length
         : 0);
+    var activeDelegationCount = (rules && Array.isArray(rules.approvalDelegations))
+      ? rules.approvalDelegations.filter(function (d) { return d && d.active !== false; }).length
+      : 0;
     var cards = [
       {
         p: 'rules',
@@ -13774,6 +14059,13 @@ function downloadAppHtml() {
         badge: secondaryOfficeCount ? (secondaryOfficeCount + ' multi-lokasi') : 'Home Base Kedua',
         tone: 'emerald',
         icon: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
+      },
+      {
+        p: 'delegation',
+        title: 'Delegasi Approval',
+        badge: activeDelegationCount ? (activeDelegationCount + ' aktif') : 'Belum diatur',
+        tone: 'emerald',
+        icon: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
       },
       {
         p: 'attset',
@@ -14092,9 +14384,6 @@ function downloadAppHtml() {
         '<div class="rk-rules-grid">' +
           '<section class="rk-card rk-rules-card">' +
             '<div class="rk-section-head"><h3>Konfigurasi Lokasi Karyawan (Home Base Utama &amp; Kedua)</h3><span class="rk-pill" id="rkRuleSecondaryCount">' + (secondaryCount ? (secondaryCount + ' multi-lokasi') : '1 lokasi saja') + '</span></div>' +
-            '<div class="rk-rules-info">' +
-              '<b>Aturan Home Base Kedua:</b> Nama <b>Home Base Utama</b> pada profil karyawan tetap tidak berubah. Lokasi cabang yang dicentang sebagai <b>Home Base Kedua</b> mengizinkan karyawan Clock In/Out di lokasi kantor tersebut <b>tanpa konfirmasi luar area</b>. Secara default, <b>PM</b> ber-home base non-Pasuruan terhubung ke <b>Pasuruan</b> agar tidak perlu konfirmasi area saat kunjungan namun tetap berhak atas <b>Ekstra Transport Pasuruan</b> (contoh: M. Chadaffi · Home Base Surabaya).' +
-            '</div>' +
             '<div class="rk-rules-matrix-toolbar">' +
               '<input type="search" id="rkRuleOfficeSearch" class="rk-in" placeholder="Cari NIK, nama karyawan, jobcode, departemen, home base…" value="' + escH(workRulesUI.officeQuery) + '">' +
               (canWrite ? '<button type="button" class="rk-btn ghost" id="rkRulesResetOfficesBtn">Reset Default Lokasi</button>' : '') +
@@ -14417,6 +14706,196 @@ function downloadAppHtml() {
     shade.dataset.requestId = info.id;
     shade.classList.add('on');
   }
+  /* ---------------- Delegasi Approval (Sistem & Laporan) ---------------- */
+  var delegationUI = { draft: null, saving: false };
+  function renderApprovalDelegationPage() {
+    var root = document.getElementById('rkp-delegation');
+    if (!root) return;
+    if (!isDesktopAdmin()) {
+      root.innerHTML = '<section class="rk-card"><div class="rk-empty">Halaman ini hanya tersedia untuk HR, Admin, dan Superadmin.</div></section>';
+      return;
+    }
+    var wr = window.rhWorkRules;
+    if (!wr) {
+      root.innerHTML = '<section class="rk-card"><div class="rk-empty">Modul aturan pekerjaan tidak ditemukan.</div></section>';
+      return;
+    }
+    if (!delegationUI.draft) delegationUI.draft = cloneRules(wr.get());
+    wr.load(false).then(function (fresh) {
+      if (!delegationUI.saving) delegationUI.draft = cloneRules(fresh);
+      if (cur === 'delegation') paintApprovalDelegationPage();
+    }).catch(function () { if (cur === 'delegation') paintApprovalDelegationPage(); });
+    Promise.allSettled([syncEmpDirectory(false), ensureKar(false)]).then(function () {
+      if (cur === 'delegation') paintApprovalDelegationPage();
+    }).catch(function () {});
+    paintApprovalDelegationPage();
+  }
+  function paintApprovalDelegationPage() {
+    var root = document.getElementById('rkp-delegation');
+    if (!root || !window.rhWorkRules) return;
+    var wr = window.rhWorkRules;
+    var draft = delegationUI.draft || cloneRules(wr.get());
+    draft.approvalDelegations = rhNormalizeApprovalDelegations(draft.approvalDelegations);
+    delegationUI.draft = draft;
+    var canWrite = isSuperAdminRole();
+    var disabledAttr = canWrite ? '' : ' disabled';
+    var people = getActiveWorkRulesEmployees();
+    var empByNik = Object.create(null);
+    people.forEach(function (emp) {
+      var k = String(emp.nik || '').trim().toUpperCase();
+      if (k) empByNik[k] = emp;
+    });
+    var optionHtml = people.map(function (emp) {
+      var roleTag = String(emp.role || '').trim().toUpperCase();
+      var pos = String(emp.jobPosition || emp.posisi || roleTag || '').trim();
+      return '<option value="' + escH(emp.nik) + '">' + escH((emp.nama || emp.nik) + ' (' + emp.nik + (pos ? ' · ' + pos : '') + ')') + '</option>';
+    }).join('');
+    var list = draft.approvalDelegations || [];
+    var today = rhTodayLocalIso();
+    var activeCount = list.filter(function (d) {
+      if (!d || d.active === false) return false;
+      if (d.startDate && today < d.startDate) return false;
+      if (d.endDate && today > d.endDate) return false;
+      return true;
+    }).length;
+    var html =
+      '<section class="rk-card rk-rules-hero">' +
+        '<div class="rk-rules-hero-head">' +
+          '<h2>Delegasi Approval</h2>' +
+          '<span class="rk-formula-role-pill">' + (activeCount ? (activeCount + ' aktif') : 'Belum ada delegasi aktif') + '</span>' +
+        '</div>' +
+      '</section>' +
+      '<section class="rk-card rk-rules-card" style="margin-bottom:14px">' +
+        '<div class="rk-section-head"><h3>Tambah Delegasi Persetujuan</h3><span class="rk-pill">' + (canWrite ? 'SUPERADMIN' : escH(desktopRole())) + '</span></div>' +
+        '<div class="rk-attset-form">' +
+          '<label>Pemberi Delegasi<select class="rk-in" id="rkDelDelegator"' + disabledAttr + '><option value="">Pilih pemberi delegasi…</option>' + optionHtml + '</select></label>' +
+          '<label>Penerima Delegasi<select class="rk-in" id="rkDelDelegate"' + disabledAttr + '><option value="">Pilih penerima delegasi…</option>' + optionHtml + '</select></label>' +
+          '<label>Mulai Berlaku (opsional)<input type="date" class="rk-in" id="rkDelStart"' + disabledAttr + '></label>' +
+          '<label>Berakhir (opsional)<input type="date" class="rk-in" id="rkDelEnd"' + disabledAttr + '></label>' +
+          '<label class="rk-attset-wide">Catatan (opsional)<input type="text" class="rk-in" id="rkDelNote" placeholder="Contoh: Delegasi approval Direktur selama dinas luar"' + disabledAttr + '></label>' +
+          '<div class="rk-attset-actions"><button type="button" class="rk-btn" id="rkDelAddBtn"' + disabledAttr + '>+ Tambah Delegasi</button></div>' +
+        '</div>' +
+      '</section>' +
+      '<section class="rk-card rk-rules-card">' +
+        '<div class="rk-section-head"><h3>Daftar Delegasi Approval</h3><span class="rk-pill">' + list.length + ' data</span></div>' +
+        '<div class="rk-table-wrap"><table class="rk-table"><thead><tr><th>Pemberi Delegasi</th><th>Penerima Delegasi</th><th>Cakupan Persetujuan</th><th>Periode</th><th>Status</th><th style="width:180px">Aksi</th></tr></thead><tbody>' +
+        (list.length ? list.map(function (d) {
+          var dEmp = empByNik[String(d.delegatorNik || '').toUpperCase()] || {};
+          var gEmp = empByNik[String(d.delegateNik || '').toUpperCase()] || {};
+          var dRole = String(d.delegatorRole || dEmp.role || '').toUpperCase();
+          var dName = d.delegatorName || dEmp.nama || d.delegatorNik;
+          var gName = d.delegateName || gEmp.nama || d.delegateNik;
+          var scopeText = dRole === 'SUPERADMIN' ? 'Semua Persetujuan (Atasan &amp; Superadmin)' : 'Persetujuan Atasan Langsung';
+          var periodText = (d.startDate || d.endDate) ? ((d.startDate || 'Sekarang') + ' – ' + (d.endDate || 'Seterusnya')) : 'Berlaku seterusnya';
+          var inWindow = d.active !== false && (!d.startDate || today >= d.startDate) && (!d.endDate || today <= d.endDate);
+          var stPill = d.active === false
+            ? '<span class="rk-pill no">Nonaktif</span>'
+            : (inWindow ? '<span class="rk-pill ok">Aktif</span>' : '<span class="rk-pill info">Terjadwal / Selesai</span>');
+          return '<tr>' +
+            '<td><b>' + escH(dName) + '</b><br><small>' + escH(d.delegatorNik) + (dRole ? ' · ' + escH(dRole) : '') + '</small></td>' +
+            '<td><b>' + escH(gName) + '</b><br><small>' + escH(d.delegateNik) + '</small></td>' +
+            '<td>' + scopeText + (d.note ? '<br><small>' + escH(d.note) + '</small>' : '') + '</td>' +
+            '<td>' + escH(periodText) + '</td>' +
+            '<td>' + stPill + '</td>' +
+            '<td><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+              '<button type="button" class="rk-mini" data-rk-del-toggle="' + escH(d.id) + '"' + disabledAttr + '>' + (d.active === false ? 'Aktifkan' : 'Nonaktifkan') + '</button>' +
+              '<button type="button" class="rk-mini danger" data-rk-del-remove="' + escH(d.id) + '"' + disabledAttr + '>Hapus</button>' +
+            '</div></td>' +
+          '</tr>';
+        }).join('') : '<tr><td colspan="6"><div class="rk-empty">Belum ada konfigurasi delegasi approval.</div></td></tr>') +
+        '</tbody></table></div>' +
+      '</section>' +
+      '<div class="rk-rules-footer">' +
+        '<div class="rk-card-sub">' + (draft.updatedAt ? ('Diperbarui: ' + escH(draft.updatedBy || 'SUPERADMIN') + ' · ' + escH(new Date(draft.updatedAt).toLocaleString('id-ID'))) : '') + '</div>' +
+        '<div class="rk-toolbar">' +
+          '<button type="button" class="rk-btn ghost" id="rkDelReloadBtn">Muat Ulang</button>' +
+          '<button type="button" class="rk-btn" id="rkDelSaveBtn"' + disabledAttr + '>' + (delegationUI.saving ? 'Menyimpan…' : 'Simpan Perubahan') + '</button>' +
+        '</div>' +
+      '</div>';
+    root.innerHTML = html;
+    if (!root.__rhDelegationBound) {
+      root.__rhDelegationBound = true;
+      root.addEventListener('click', async function (ev) {
+        if (ev.target && ev.target.id === 'rkDelAddBtn') {
+          if (!isSuperAdminRole()) { rkToast('Hanya Superadmin yang dapat mengatur delegasi.'); return; }
+          var delegatorNik = String((document.getElementById('rkDelDelegator') || {}).value || '').trim();
+          var delegateNik = String((document.getElementById('rkDelDelegate') || {}).value || '').trim();
+          var startDate = String((document.getElementById('rkDelStart') || {}).value || '').trim();
+          var endDate = String((document.getElementById('rkDelEnd') || {}).value || '').trim();
+          var note = String((document.getElementById('rkDelNote') || {}).value || '').trim();
+          if (!delegatorNik || !delegateNik) { rkToast('Pilih pemberi dan penerima delegasi terlebih dahulu.'); return; }
+          if (delegatorNik.toUpperCase() === delegateNik.toUpperCase()) { rkToast('Pemberi dan penerima delegasi tidak boleh sama.'); return; }
+          if (startDate && endDate && endDate < startDate) { rkToast('Tanggal berakhir tidak boleh lebih awal dari tanggal mulai.'); return; }
+          var activePeople = getActiveWorkRulesEmployees();
+          var delegatorEmp = activePeople.find(function (p) { return String(p.nik || '').trim().toUpperCase() === delegatorNik.toUpperCase(); }) || {};
+          var delegateEmp = activePeople.find(function (p) { return String(p.nik || '').trim().toUpperCase() === delegateNik.toUpperCase(); }) || {};
+          var nextList = (delegationUI.draft.approvalDelegations || []).slice();
+          nextList.push({
+            id: 'del-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            delegatorNik: delegatorNik,
+            delegatorName: delegatorEmp.nama || delegatorNik,
+            delegatorRole: String(delegatorEmp.role || '').trim().toUpperCase(),
+            delegateNik: delegateNik,
+            delegateName: delegateEmp.nama || delegateNik,
+            startDate: startDate,
+            endDate: endDate,
+            active: true,
+            note: note
+          });
+          delegationUI.draft.approvalDelegations = rhNormalizeApprovalDelegations(nextList);
+          paintApprovalDelegationPage();
+          rkToast('Delegasi ditambahkan ke daftar. Klik Simpan Perubahan untuk menyimpan ke server.');
+          return;
+        }
+        var toggleBtn = ev.target.closest ? ev.target.closest('[data-rk-del-toggle]') : null;
+        if (toggleBtn) {
+          if (!isSuperAdminRole()) return;
+          var tid = toggleBtn.getAttribute('data-rk-del-toggle');
+          delegationUI.draft.approvalDelegations = (delegationUI.draft.approvalDelegations || []).map(function (item) {
+            return String(item.id) === String(tid) ? Object.assign({}, item, { active: item.active === false }) : item;
+          });
+          paintApprovalDelegationPage();
+          return;
+        }
+        var removeBtn = ev.target.closest ? ev.target.closest('[data-rk-del-remove]') : null;
+        if (removeBtn) {
+          if (!isSuperAdminRole()) return;
+          var rid = removeBtn.getAttribute('data-rk-del-remove');
+          delegationUI.draft.approvalDelegations = (delegationUI.draft.approvalDelegations || []).filter(function (item) {
+            return String(item.id) !== String(rid);
+          });
+          paintApprovalDelegationPage();
+          return;
+        }
+        if (ev.target && ev.target.id === 'rkDelReloadBtn') {
+          var loaded = await window.rhWorkRules.load(true);
+          delegationUI.draft = cloneRules(loaded);
+          paintApprovalDelegationPage();
+          rkToast('Delegasi berhasil dimuat ulang.');
+          return;
+        }
+        if (ev.target && ev.target.id === 'rkDelSaveBtn') {
+          if (!isSuperAdminRole()) { rkToast('Hanya Superadmin yang dapat menyimpan delegasi.'); return; }
+          delegationUI.saving = true;
+          paintApprovalDelegationPage();
+          try {
+            var baseRules = cloneRules(window.rhWorkRules.get());
+            baseRules.approvalDelegations = rhNormalizeApprovalDelegations(delegationUI.draft && delegationUI.draft.approvalDelegations);
+            var res = await window.rhWorkRules.save(baseRules);
+            delegationUI.draft = cloneRules(res.rules);
+            workRulesUI.draft = cloneRules(res.rules);
+            rkToast(res.remoteSynced ? 'Delegasi approval tersimpan ke server.' : 'Tersimpan lokal saja — gagal sinkron ke server.');
+          } catch (e) {
+            rkToast('Gagal menyimpan delegasi: ' + (e && e.message || e));
+          } finally {
+            delegationUI.saving = false;
+            paintApprovalDelegationPage();
+          }
+        }
+      });
+    }
+  }
+
   function renderAdminManagementPage() {
     var root = document.getElementById('rkp-manage');
     if (!root) return;
@@ -14547,7 +15026,9 @@ function downloadAppHtml() {
         var enrichCalls = [
           api('hrGetEmployeeHistory', [nik, year, month], 25000),
           typeof window.rhRpc === 'function' ? window.rhRpc('hr_get_attendance_monitoring', { p_start_date: monthStart, p_end_date: monthEnd }, 30000) : Promise.resolve(null),
-          typeof window.rhRpc === 'function' ? window.rhRpc('hr_get_attendance_summary', { p_start_date: monthStart, p_end_date: monthEnd }, 30000) : Promise.resolve(null)
+          typeof window.rhRpc === 'function' ? window.rhRpc('hr_get_attendance_summary', { p_start_date: monthStart, p_end_date: monthEnd }, 30000) : Promise.resolve(null),
+          typeof window.rhRpc === 'function' ? window.rhRpc('hr_get_pending_approval_tracking', {}, 15000) : Promise.resolve(null),
+          api('getPendingApprovalsFull', [], 15000)
         ];
         var primaryPromise = api('adminGetHistory', [nik, year, month], 30000);
         var settled = await Promise.allSettled([primaryPromise].concat(enrichCalls));
@@ -14561,58 +15042,90 @@ function downloadAppHtml() {
         var collectEnrichList = function (payload) {
           if (!payload) return [];
           if (Array.isArray(payload)) return payload;
-          return payload.records || payload.rows || payload.list || (payload.data && (payload.data.records || payload.data.rows || payload.data.list)) || [];
+          if (Array.isArray(payload.absensi)) return payload.absensi;
+          return payload.records || payload.rows || payload.list || (payload.data && (payload.data.records || payload.data.rows || payload.data.list || payload.data.absensi)) || [];
+        };
+        var putById = function (idKey, obj) {
+          if (!idKey) return;
+          enrichById[idKey] = rhMergeAttendanceEnrichment(enrichById[idKey], obj);
+        };
+        var putByKey = function (keyStr, obj) {
+          if (!keyStr) return;
+          enrichByKey[keyStr] = rhMergeAttendanceEnrichment(enrichByKey[keyStr], obj);
         };
         var registerEnrichRow = function (er) {
           if (!er || typeof er !== 'object') return;
+          var erKind = String(er.kind || '').trim().toUpperCase();
+          if (erKind && erKind !== 'ABSENSI' && erKind !== 'PRESENSI') return;
           var erNik = String(er.nik || er.employee_id || er.employeeId || '').trim().toUpperCase();
           if (erNik && erNik !== targetNikKey) return;
-          var erId = String(er.id || er.attendance_id || er.absensi_id || '').trim();
-          var erDate = String(er.tanggal || er.date || er.work_date || '').slice(0, 10);
-          var erType = String(er.tipe || er.type || er.clock_type || '').trim().toUpperCase();
-          var erTime = String(er.jam || er.time || '').slice(0, 5);
-          if (erId && !enrichById[erId]) enrichById[erId] = Object.assign({}, er);
+          var erId = String(er.id || er.attendance_id || er.absensi_id || er.absensiId || er.request_id || er.requestId || '').trim();
+          var erDate = String(er.tanggal || er.date || er.work_date || er.attendance_date || er.tanggal_absensi || er.waktu || er.timestamp || er.created_at || '').slice(0, 10);
+          var erType = rhNormalizeAttendanceEventType(er.tipe || er.type || er.clock_type || er.event_type || er.jenis || '');
+          var erTimeRaw = String(er.jam || er.time || er.attendance_time || er.waktu_absen || er.clock_time || '').trim();
+          if (!erTimeRaw) {
+            var tsMatch = String(er.waktu || er.timestamp || er.created_at || '').match(/(?:T|\s)(\d{2}:\d{2})/);
+            if (tsMatch) erTimeRaw = tsMatch[1];
+          }
+          var erTime = erTimeRaw.slice(0, 5);
+          if (erId) putById(erId, er);
           if (erDate && erType) {
-            if (erTime && !enrichByKey[erDate + '|' + erType + '|' + erTime]) enrichByKey[erDate + '|' + erType + '|' + erTime] = er;
-            if (!enrichByKey[erDate + '|' + erType]) enrichByKey[erDate + '|' + erType] = er;
+            if (erTime) putByKey(erDate + '|' + erType + '|' + erTime, er);
+            putByKey(erDate + '|' + erType, er);
           }
           if (erDate) {
-            enrichByDay[erDate] = Object.assign(enrichByDay[erDate] || {}, er);
-            var inId = String(er.clock_in_id || er.in_id || '').trim();
-            if (inId) enrichById[inId] = Object.assign({}, er, {
+            enrichByDay[erDate] = rhMergeAttendanceEnrichment(enrichByDay[erDate], er);
+            var inObj = Object.assign({}, er, {
               tipe: 'MASUK',
               area: er.clock_in_area != null ? er.clock_in_area : er.area,
               outside_location: er.clock_in_outside != null ? er.clock_in_outside : er.outside_location,
               attendance_code: er.clock_in_code != null ? er.clock_in_code : er.attendance_code,
               attendance_mode: er.clock_in_mode != null ? er.clock_in_mode : er.attendance_mode,
               location_gps_name: er.clock_in_gps_name || er.location_gps_name || er.gps_location_name || er.office_branch || er.branch_target,
-              catatan: er.clock_in_note || er.catatan || er.note
+              catatan: er.clock_in_note || er.catatan || er.note || er.detail
             });
-            var outId = String(er.clock_out_id || er.out_id || '').trim();
-            if (outId) enrichById[outId] = Object.assign({}, er, {
+            var outObj = Object.assign({}, er, {
               tipe: 'PULANG',
               area: er.clock_out_area != null ? er.clock_out_area : er.area,
               outside_location: er.clock_out_outside != null ? er.clock_out_outside : er.outside_location,
               attendance_code: er.clock_out_code != null ? er.clock_out_code : er.attendance_code,
               attendance_mode: er.clock_out_mode != null ? er.clock_out_mode : er.attendance_mode,
               location_gps_name: er.clock_out_gps_name || er.location_gps_name || er.gps_location_name || er.office_branch || er.branch_target,
-              catatan: er.clock_out_note || er.catatan || er.note
+              catatan: er.clock_out_note || er.catatan || er.note || er.detail
             });
+            var inId = String(er.clock_in_id || er.in_id || '').trim();
+            if (inId) putById(inId, inObj);
+            var inTime = String(er.clock_in || er.check_in || er.clock_in_time || '').slice(0, 5);
+            if (inTime || er.clock_in_area != null || er.clock_in_outside != null || er.clock_in_code != null) {
+              if (inTime) putByKey(erDate + '|MASUK|' + inTime, inObj);
+              putByKey(erDate + '|MASUK', inObj);
+            }
+            var outId = String(er.clock_out_id || er.out_id || '').trim();
+            if (outId) putById(outId, outObj);
+            var outTime = String(er.clock_out || er.check_out || er.clock_out_time || '').slice(0, 5);
+            if (outTime || er.clock_out_area != null || er.clock_out_outside != null || er.clock_out_code != null) {
+              if (outTime) putByKey(erDate + '|PULANG|' + outTime, outObj);
+              putByKey(erDate + '|PULANG', outObj);
+            }
           }
         };
-        [1, 2, 3].forEach(function (idx) {
-          if (settled[idx].status === 'fulfilled') collectEnrichList(settled[idx].value).forEach(registerEnrichRow);
+        [1, 2, 3, 4, 5].forEach(function (idx) {
+          if (settled[idx] && settled[idx].status === 'fulfilled') collectEnrichList(settled[idx].value).forEach(registerEnrichRow);
         });
         rows = rows.map(function (row) {
           var id = String(row.id || '').trim();
           var d = String(row.tanggal || '').slice(0, 10);
-          var typ = String(row.tipe || 'MASUK').trim().toUpperCase();
+          var typ = rhNormalizeAttendanceEventType(row.tipe || 'MASUK');
           var tm = String(row.jam || '').slice(0, 5);
-          var match = (id && enrichById[id]) ||
-            (d && typ && tm && enrichByKey[d + '|' + typ + '|' + tm]) ||
-            (d && typ && enrichByKey[d + '|' + typ]) ||
-            (d && enrichByDay[d]) ||
-            null;
+          var candidates = [
+            id ? enrichById[id] : null,
+            (d && typ && tm) ? enrichByKey[d + '|' + typ + '|' + tm] : null,
+            (d && typ) ? enrichByKey[d + '|' + typ] : null,
+            d ? enrichByDay[d] : null
+          ].filter(Boolean);
+          var match = candidates.reduce(function (acc, item) {
+            return rhMergeAttendanceEnrichment(acc, item);
+          }, {});
           return Object.assign({}, row, { _meta: rhParseAttendanceAdjustmentMeta(row, match) });
         });
         adminManageUI.historyRows = rows;
@@ -17194,15 +17707,13 @@ function renderMyApprovalsPage(){
   function desktopCanActAsDirectManager(role, row, kind) {
     role = String(role || '').toUpperCase();
     row = row || {};
-    // Prefer the shared canonical rule, but retain a local fallback because this console is
-    // a classic script and the core application helper is declared inside a module script.
     if (typeof window.canActAsDirectManager === 'function') {
       return window.canActAsDirectManager(role, row, kind);
     }
     var user = window.S && window.S.user ? window.S.user : null;
     var actor = String(user && (user.nik || user.employee_id || user.employeeId) || '').trim().toUpperCase();
     var requesterId = String(row.nik || row.employee_id || row.employeeId || '').trim().toUpperCase();
-    if (actor && requesterId && actor === requesterId) return false;
+    if (!actor || (requesterId && actor === requesterId)) return false;
     var keys = kind === 'absensi'
       ? ['atasanId', 'atasan_id', 'managerEmployeeId', 'manager_employee_id']
       : ['approvalLineId', 'approval_line_id', 'approvalLineID', 'atasanId', 'manager_employee_id'];
@@ -17217,14 +17728,21 @@ function renderMyApprovalsPage(){
       var requester = empFind(row.nik);
       manager = String(requester && (requester.atasanId || requester.atasan_id || requester.managerEmployeeId || requester.manager_employee_id) || '').trim().toUpperCase();
     }
-    return (role === 'KARYAWAN' || role === 'SUPERADMIN') && !!actor && !!manager && actor === manager;
+    var rules = window.rhWorkRules && typeof window.rhWorkRules.get === 'function' ? window.rhWorkRules.get() : null;
+    var delegators = typeof window.rhDelegatedFromNiksForUser === 'function' ? window.rhDelegatedFromNiksForUser(rules, actor) : [];
+    return (role === 'KARYAWAN' || role === 'SUPERADMIN') && !!manager && (actor === manager || delegators.indexOf(manager) >= 0);
   }
 
   function desktopCanActApprovalRow(kind, row) {
     if (!row || !S.user) return false;
+    var rules = window.rhWorkRules && typeof window.rhWorkRules.get === 'function' ? window.rhWorkRules.get() : null;
+    var empPool = (typeof DATA !== 'undefined' && DATA ? (DATA.karList || []).concat(DATA.empList || []) : []);
+    if (typeof window.rhCanActApprovalWithDelegation === 'function') {
+      return window.rhCanActApprovalWithDelegation(kind, row, S.user, rules, empPool);
+    }
     var role = String(S.user.role || '').toUpperCase();
     if (role === 'ADMIN') return false;
-    if (kind === 'reimbursement') return reimbursementCanActApprovalRow(row,S.user);
+    if (kind === 'reimbursement') return reimbursementCanActApprovalRow(row, S.user);
     if (kind === 'cuti') {
       var managerStatus = String(row.statusAtasan || row.status_atasan || 'PENDING').toUpperCase();
       var finalStatus = String(row.statusHR || row.status_hr || 'PENDING').toUpperCase();
@@ -17732,7 +18250,6 @@ function renderMyApprovalsPage(){
     var el=document.getElementById('rkp-attset');if(!el)return;
     el.innerHTML=
       '<div class="rk-card"><h3>Aturan Presensi &amp; Shift</h3>'+
-      (!isSuperAdminRole()?'<div class="rk-note"></div>':'')+
       '<div class="rk-attset-form">'+
       '<label>Cabang<select class="rk-in" id="rkRuleBranch">'+profileBranchOptions(attendanceRulesUi.branch,false)+'</select></label>'+
       '<label>Hari<select class="rk-in" id="rkRuleDay">'+ISO_DAYS.map(function(d){return '<option value="'+d.v+'">'+d.t+'</option>';}).join('')+'</select></label>'+
@@ -18319,13 +18836,19 @@ function renderMyApprovalsPage(){
     var a = String(x.statusAtasan || 'PENDING').toUpperCase();
     var h = String(x.statusHR || 'PENDING').toUpperCase();
     var actorId = String(S.user.nik || S.user.employee_id || S.user.employeeId || '').trim().toUpperCase();
+    var requesterId = String(x.nik || x.employee_id || x.employeeId || '').trim().toUpperCase();
+    if (!actorId || (requesterId && actorId === requesterId)) return '';
+    var rules = window.rhWorkRules && typeof window.rhWorkRules.get === 'function' ? window.rhWorkRules.get() : null;
+    var delegators = typeof window.rhDelegatedFromNiksForUser === 'function' ? window.rhDelegatedFromNiksForUser(rules, actorId) : [];
     var managerId = String(x.approvalLineId || x.approval_line_id || x.approvalLineID || x.atasanId || '').trim().toUpperCase();
     if (!managerId && x.nik && typeof empFind === 'function') {
       var requester = empFind(x.nik);
       managerId = String(requester && requester.atasanId || '').trim().toUpperCase();
     }
-    if (a === 'PENDING' && actorId && managerId && actorId === managerId && (role === 'KARYAWAN' || role === 'SUPERADMIN')) return 'manager';
-    if (/^(DISETUJUI|APPROVED)$/.test(a) && h === 'PENDING' && role === 'SUPERADMIN') return 'superadmin';
+    if (a === 'PENDING' && managerId && (actorId === managerId || delegators.indexOf(managerId) >= 0) && (role === 'KARYAWAN' || role === 'SUPERADMIN')) return 'manager';
+    var empPool = (typeof DATA !== 'undefined' && DATA ? (DATA.karList || []).concat(DATA.empList || []) : []);
+    var effectiveSuperadmin = role === 'SUPERADMIN' || (typeof window.rhHasSuperadminDelegationForUser === 'function' && window.rhHasSuperadminDelegationForUser(rules, actorId, empPool));
+    if (/^(DISETUJUI|APPROVED)$/.test(a) && h === 'PENDING' && effectiveSuperadmin) return 'superadmin';
     return '';
   }
   function desktopCutiCanSuperadminAct(x) {
@@ -19242,14 +19765,12 @@ function renderMyApprovalsPage(){
     var el=document.getElementById('rkp-incentive-signatories');if(!el)return;
     var build=function(){
       var rows=empCurrentList().map(empNormalize).filter(function(x){return x.nik;});
-      el.innerHTML='<div class="rk-sig-intro"><div class="rk-sig-kicker">PENGATURAN DOKUMEN INSENTIF</div><h2>Setting Dokumen Insentif</h2></div>'+
-        '<div class="rk-note">Pengaturan tanda tangan slip dapat memakai cakupan semua karyawan atau override per karyawan. Penandatangan Cetak Rekap dan PDF Reimbursement diatur terpisah pada bagian khusus di bawah.</div>'+
+      el.innerHTML='<div class="rk-sig-intro"><h2>Setting Dokumen Insentif</h2></div>'+
         '<div class="rk-card rk-sig-card"><div class="rk-sig-section-head"><div><h3>Cakupan pengaturan</h3></div><span class="rk-sig-lock">'+(isSuperAdminRole()?'Superadmin':'Hanya lihat')+'</span></div><div class="rk-incentive-grid"><label>Pilih karyawan<select class="rk-in" id="rkSigScope"><option value="ALL">Semua karyawan</option>'+signatoryEmployeeOptions(incentiveUI.signatoryScope==='ALL'?'':incentiveUI.signatoryScope,true)+'</select></label></div></div>'+
         '<div class="rk-sig-grid"><section class="rk-card rk-sig-person-card"><div class="rk-sig-number">01</div><h3>Diajukan Oleh</h3><label>Diajukan Oleh<select class="rk-in" id="rkSigPreparedBy" '+(isSuperAdminRole()?'':'disabled')+'>'+signatoryEmployeeOptions(incentiveUI.signatoryIds.prepared,true)+'</select></label></section>'+
         '<section class="rk-card rk-sig-person-card"><div class="rk-sig-number">02</div><h3>Disetujui oleh</h3><label>Nama penyetuju<select class="rk-in" id="rkSigApprovedBy" '+(isSuperAdminRole()?'':'disabled')+'>'+signatoryEmployeeOptions(incentiveUI.signatoryIds.approved,true)+'</select></label></section>'+
         '<section class="rk-card rk-sig-person-card"><div class="rk-sig-number">03</div><h3>Diterima oleh</h3><label>Nama penerima<input class="rk-in" id="rkSigReceivedBy" readonly value="Otomatis mengikuti karyawan yang sedang diproses"></label></section></div>'+
-        '<section class="rk-card rk-sig-card" style="margin-top:14px"><div class="rk-sig-section-head"><div><h3>Penandatangan Cetak Rekap &amp; Reimbursement</h3><small>Pengaturan global, terpisah dari penandatangan slip karyawan.</small></div><span class="rk-sig-lock">'+(isSuperAdminRole()?'Superadmin':'Hanya lihat')+'</span></div><div class="rk-incentive-grid"><label>Dibuat oleh<select class="rk-in" id="rkSigRecapPreparedBy" '+(isSuperAdminRole()?'' :'disabled')+'>'+signatoryEmployeeOptions(incentiveUI.signatoryRecapIds.prepared,true)+'</select></label><label>Disetujui oleh<select class="rk-in" id="rkSigRecapApprovedBy" '+(isSuperAdminRole()?'' :'disabled')+'>'+signatoryEmployeeOptions(incentiveUI.signatoryRecapIds.approved,true)+'</select></label></div><small class="rk-note">Nama ini digunakan pada Cetak Rekap Insentif dan PDF Reimbursement. Berlaku untuk seluruh karyawan.</small></section>'+
-        ''+
+        '<section class="rk-card rk-sig-card" style="margin-top:14px"><div class="rk-sig-section-head"><div><h3>Penandatangan Cetak Rekap &amp; Reimbursement</h3></div><span class="rk-sig-lock">'+(isSuperAdminRole()?'Superadmin':'Hanya lihat')+'</span></div><div class="rk-incentive-grid"><label>Dibuat oleh<select class="rk-in" id="rkSigRecapPreparedBy" '+(isSuperAdminRole()?'' :'disabled')+'>'+signatoryEmployeeOptions(incentiveUI.signatoryRecapIds.prepared,true)+'</select></label><label>Disetujui oleh<select class="rk-in" id="rkSigRecapApprovedBy" '+(isSuperAdminRole()?'' :'disabled')+'>'+signatoryEmployeeOptions(incentiveUI.signatoryRecapIds.approved,true)+'</select></label></div></section>'+
         '<div class="rk-toolbar rk-sig-actions"><div id="rkSigNotice" class="rk-incentive-note" aria-live="polite">Memuat setting dokumen...</div><span style="flex:1"></span><button class="rk-btn ghost" id="rkSigReload" type="button">Muat Ulang</button><button class="rk-btn" id="rkSigSave" type="button" '+(isSuperAdminRole()?'':'disabled')+'>Simpan Setting (Superadmin)</button></div>';
       var scope=document.getElementById('rkSigScope');
       if(scope){scope.value=incentiveUI.signatoryScope||'ALL';scope.addEventListener('change',function(){incentiveUI.signatoryScope=this.value||'ALL';updateSignatoryRecipient();loadIncentiveSignatories();});}
@@ -19435,18 +19956,16 @@ function saveReimbursementLimits(){
 }
 function renderIncentiveLimitsPage(){
   var el=document.getElementById('rkp-incentive-reimbursement');if(!el)return;
-  el.innerHTML='<div class="rk-formula-intro"><div><span class="rk-sig-kicker">KONFIGURASI REIMBURSEMENT</span><h2>Batas Reimbursement</h2><p>Atur batas per kategori untuk pengeluaran karyawan HYBRID dan Superadmin saat menjamu buyer atau tamu. Batas mengikuti periode payroll tanggal 6–5, berdiri sendiri, dan tidak dapat saling dipinjam.</p></div><div class="rk-formula-role-pill">'+(isSuperAdminRole()?'MODE UBAH · SUPERADMIN':'MODE LIHAT')+'</div></div>'+
-    '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>Batas bulanan per kategori</h3><p>Realisasi yang disetujui menjadi nilai yang masuk rekap insentif. Saldo dan batas bukan komponen payroll.</p></div><span class="rk-formula-tag">HYBRID &amp; SUPERADMIN</span></div><div class="rk-incentive-grid"><label>Entertain per periode payroll (Rp)<input class="rk-in" id="rkReimbursementEntertainLimit" type="number" min="0" step="1000" value="1800000" '+(isSuperAdminRole()?'':'disabled')+'></label><label>Transport per periode payroll (Rp)<input class="rk-in" id="rkReimbursementTransportLimit" type="number" min="0" step="1000" value="1200000" '+(isSuperAdminRole()?'':'disabled')+'></label></div><div class="rk-toolbar"><div id="rkReimbursementLimitNote" class="rk-incentive-note">Memuat batas tersimpan...</div><span style="flex:1"></span><button class="rk-btn" id="rkReimbursementLimitSave" type="button" '+(isSuperAdminRole()?'':'disabled')+'>Simpan Batas Reimbursement</button></div></section>'+
-    '<div class="rk-note" style="margin-top:12px">Overbudget tetap melalui alur persetujuan yang saat ini berlaku. Tidak ada perubahan spending authority dalam rilis ini.</div>';
+  el.innerHTML='<div class="rk-formula-intro"><div><h2>Batas Reimbursement</h2></div><div class="rk-formula-role-pill">'+(isSuperAdminRole()?'MODE UBAH · SUPERADMIN':'MODE LIHAT')+'</div></div>'+
+    '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>Batas bulanan per kategori</h3></div><span class="rk-formula-tag">HYBRID &amp; SUPERADMIN</span></div><div class="rk-incentive-grid"><label>Entertain per periode payroll (Rp)<input class="rk-in" id="rkReimbursementEntertainLimit" type="number" min="0" step="1000" value="1800000" '+(isSuperAdminRole()?'':'disabled')+'></label><label>Transport per periode payroll (Rp)<input class="rk-in" id="rkReimbursementTransportLimit" type="number" min="0" step="1000" value="1200000" '+(isSuperAdminRole()?'':'disabled')+'></label></div><div class="rk-toolbar"><div id="rkReimbursementLimitNote" class="rk-incentive-note">Memuat batas tersimpan...</div><span style="flex:1"></span><button class="rk-btn" id="rkReimbursementLimitSave" type="button" '+(isSuperAdminRole()?'':'disabled')+'>Simpan Batas Reimbursement</button></div></section>';
   loadReimbursementLimits();
   var save=document.getElementById('rkReimbursementLimitSave');if(save)save.addEventListener('click',saveReimbursementLimits);
 }
 function renderIncentiveFormulaPage(){
     var el=document.getElementById('rkp-incentive-formula');if(!el)return;var d=INCENTIVE_DEFAULTS;
-    var html='<div class="rk-formula-intro"><div><span class="rk-sig-kicker">KONTROL PERHITUNGAN</span><h2>Formula Insentif</h2><p>Atur nominal, ambang hari, tarif dinas luar, dan faktor kelayakan.</p></div><div class="rk-formula-role-pill">'+(isSuperAdminRole()?'MODE UBAH · SUPERADMIN':'MODE LIHAT')+'</div></div>'+
-      '<div class="rk-formula-guide"><strong>Alur hitung</strong><div class="rk-formula-guide-grid"><div><b>1. Data kehadiran</b><span>Berdasarkan presensi, kalender, lokasi, dan kode.</span></div><div><b>2. Kelayakan</b><span>Mengikuti faktor kelayakan yang aktif.</span></div><div><b>3. Nominal</b><span>Mengikuti tarif, batas, Kode Jabatan, dan area.</span></div></div></div>'+
-      '<div class="rk-formula-grid"><section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>01 · Subsidi</h3><p>Nominal dasar dan ambang hari untuk setiap komponen.</p></div><span class="rk-formula-tag">Rupiah</span></div><div class="rk-incentive-grid">'+formulaField('rkFormulaMealOther','Uang makan selain OB (Rp)',d.meal_other)+formulaField('rkFormulaMealOb','Uang makan OB (Rp)',d.meal_ob)+formulaField('rkFormulaTransportDaily','Transport per hari (Rp)',d.transport_daily)+formulaField('rkFormulaTransportCap','Batas transport pada ambang hari (Rp)',d.transport_cap)+formulaField('rkFormulaTransportThreshold','Ambang hari transport',d.transport_threshold)+formulaField('rkFormulaPhoneDaily','Pulsa per hari (Rp)',d.phone_daily)+formulaField('rkFormulaPhoneCap','Batas pulsa pada ambang hari (Rp)',d.phone_cap)+formulaField('rkFormulaPhoneThreshold','Ambang hari pulsa',d.phone_threshold)+'</div><div class="rk-formula-explain"><b>Logika default</b><span>Uang makan: Rp20.000 per hari tepat waktu (OB Rp10.000). Transport: Rp15.385 per hari, maksimum Rp400.000 mulai 25 hari. Pulsa: Rp3.846 per hari, maksimum Rp100.000 mulai 25 hari.</span></div></section>'+
-      '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>02 · Faktor kelayakan</h3><p>Centang untuk mengaktifkan aturan. Perubahan diterapkan oleh backend setelah disimpan.</p></div><span class="rk-formula-tag">Aturan</span></div><div class="rk-formula-check-list">'+formulaCheckbox('rkFormulaMealOnTime','Uang makan: EARLY dan ON_TIME memenuhi syarat; LATE tidak',true)+formulaCheckbox('rkFormulaMealExcludeOutside','Uang makan tidak dihitung saat dinas luar / di luar lokasi',true)+formulaCheckbox('rkFormulaTransportExcludeOutside','Transport tidak dihitung saat dinas luar / di luar lokasi',true)+formulaCheckbox('rkFormulaPhoneIncludeOutside','Subsidi pulsa tetap dihitung saat dinas luar / di luar lokasi',true)+formulaCheckbox('rkFormulaOutsideEitherEvent','Dinas luar dapat dihitung dari Clock In atau Clock Out dengan Area tervalidasi',true)+formulaCheckbox('rkFormulaOutsideIgnoreLate','Dinas luar tidak dipengaruhi keterlambatan atau pulang cepat',true)+formulaCheckbox('rkFormulaStandbyPaid','Standby pada hari libur dibayar dengan tarif dinas luar',true)+formulaCheckbox('rkFormulaPiketPaid','Piket pada hari libur masuk perhitungan insentif',true)+'</div></section></div>'+
+    var html='<div class="rk-formula-intro"><div><h2>Formula Insentif</h2></div><div class="rk-formula-role-pill">'+(isSuperAdminRole()?'MODE UBAH · SUPERADMIN':'MODE LIHAT')+'</div></div>'+
+      '<div class="rk-formula-grid"><section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>01 · Subsidi</h3></div><span class="rk-formula-tag">Rupiah</span></div><div class="rk-incentive-grid">'+formulaField('rkFormulaMealOther','Uang makan selain OB (Rp)',d.meal_other)+formulaField('rkFormulaMealOb','Uang makan OB (Rp)',d.meal_ob)+formulaField('rkFormulaTransportDaily','Transport per hari (Rp)',d.transport_daily)+formulaField('rkFormulaTransportCap','Batas transport pada ambang hari (Rp)',d.transport_cap)+formulaField('rkFormulaTransportThreshold','Ambang hari transport',d.transport_threshold)+formulaField('rkFormulaPhoneDaily','Pulsa per hari (Rp)',d.phone_daily)+formulaField('rkFormulaPhoneCap','Batas pulsa pada ambang hari (Rp)',d.phone_cap)+formulaField('rkFormulaPhoneThreshold','Ambang hari pulsa',d.phone_threshold)+'</div></section>'+
+      '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>02 · Faktor kelayakan</h3></div><span class="rk-formula-tag">Aturan</span></div><div class="rk-formula-check-list">'+formulaCheckbox('rkFormulaMealOnTime','Uang makan: EARLY dan ON_TIME memenuhi syarat; LATE tidak',true)+formulaCheckbox('rkFormulaMealExcludeOutside','Uang makan tidak dihitung saat dinas luar / di luar lokasi',true)+formulaCheckbox('rkFormulaTransportExcludeOutside','Transport tidak dihitung saat dinas luar / di luar lokasi',true)+formulaCheckbox('rkFormulaPhoneIncludeOutside','Subsidi pulsa tetap dihitung saat dinas luar / di luar lokasi',true)+formulaCheckbox('rkFormulaOutsideEitherEvent','Dinas luar dapat dihitung dari Clock In atau Clock Out dengan Area tervalidasi',true)+formulaCheckbox('rkFormulaOutsideIgnoreLate','Dinas luar tidak dipengaruhi keterlambatan atau pulang cepat',true)+formulaCheckbox('rkFormulaStandbyPaid','Standby pada hari libur dibayar dengan tarif dinas luar',true)+formulaCheckbox('rkFormulaPiketPaid','Piket pada hari libur masuk perhitungan insentif',true)+'</div></section></div>'+
       '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>03 · Tarif dinas luar berdasarkan Area &amp; Kode Jabatan</h3></div><span class="rk-formula-tag">Area 1–4 + Lain</span></div><div class="rk-table-wrap"><table class="rk-incentive-table rk-formula-rate-table"><thead><tr><th>Area</th>'+INCENTIVE_OUTSIDE_JOB_CODES.map(function(role){return '<th>'+escH(role)+' (Rp)</th>';}).join('')+'</tr></thead><tbody>';
     ['AREA 1','AREA 2','AREA 3','AREA 4','AREA LAIN'].forEach(function(area,i){
       var areaRates=d.outside_rates[area]||{};
@@ -19456,14 +19975,13 @@ function renderIncentiveFormulaPage(){
       }).join('')+'</tr>';
     });
     html+='</tbody></table></div></section>'+
-      '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>04 · Aturan Piket aktif</h3><p>Ketentuan ini dikunci sesuai keputusan perusahaan dan dihitung backend berdasarkan pasangan Clock In–Clock Out yang disetujui.</p></div><span class="rk-formula-tag">Aktif</span></div><div class="rk-incentive-grid"><label>Tarif per jam<input class="rk-in" disabled value="Rp 15.000"></label><label>Minimal durasi<input class="rk-in" disabled value="4 jam (di bawahnya Rp 0)"></label><label>Maksimal durasi per hari<input class="rk-in" disabled value="8 jam"></label><label>Pembulatan<input class="rk-in" disabled value="Kelipatan 1 jam, dibulatkan ke bawah"></label></div><div class="rk-formula-explain"><b>Transport &amp; Pulsa</b><span>Piket kantor: tetap mendapat transport dan pulsa harian. Piket dinas luar P1–P4/PL: tidak mendapat transport, tetap mendapat pulsa. P1–P4/PL pada kandidat ini dihitung sebagai Piket per jam tanpa tambahan tarif DL harian untuk mencegah pembayaran ganda; klausul kombinasi tarif DL perlu ditinjau terpisah.</span></div></section>'+
-      '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>05 · Klausul Ekstra Transport PM (Kunjungan ke Kantor Pasuruan)</h3><p>Berlaku bagi karyawan dengan Kode Jabatan <b>PM</b> dan Home Base Utama selain Pasuruan saat melakukan kunjungan &amp; presensi di Kantor Pasuruan.</p></div><span class="rk-formula-tag">PM · Pasuruan</span></div><div class="rk-incentive-grid"><label>Tarif ekstra transport PM ke Pasuruan per kunjungan (Rp)<input class="rk-in" id="rkFormulaExtraTransportPmPasuruan" type="number" min="0" step="1000" placeholder="Kosongkan bila dihitung manual / belum aktif" value="'+(d.extra_transport_pm_pasuruan==null?(d.extras&&d.extras.extra_transport!=null?escH(d.extras.extra_transport):''):escH(d.extra_transport_pm_pasuruan))+'" '+(isSuperAdminRole()?'':'disabled')+'></label></div><div class="rk-formula-explain"><b>Klausul Home Base Kedua</b><span>Jika <b>Pasuruan</b> diset sebagai <b>Home Base Kedua</b> pada menu <i>Settings → Lokasi Karyawan (Home Base)</i>, nama <b>Home Base Utama</b> (misal <i>Surabaya</i> untuk M. Chadaffi) tetap terjaga. Karyawan tidak perlu konfirmasi area luar saat Clock In/Out di Kantor Pasuruan dan tetap tercatat memenuhi klausul Ekstra Transport PM Pasuruan.</span></div></section>' +
-      '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>06 · Komponen yang masih placeholder</h3><p>Ditampilkan untuk persiapan, tetapi tidak dihitung ke total sampai aturan resminya ditetapkan.</p></div><span class="rk-formula-tag muted">Tidak dihitung</span></div><div class="rk-incentive-grid"><label>Kompensasi pulang ke keluarga<input class="rk-in" disabled value="Belum didefinisikan"></label><label>Kurang bayar bulan lalu<input class="rk-in" disabled value="Belum didefinisikan"></label></div></section>' +
+      '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>04 · Aturan Piket aktif</h3></div><span class="rk-formula-tag">Aktif</span></div><div class="rk-incentive-grid"><label>Tarif per jam<input class="rk-in" disabled value="Rp 15.000"></label><label>Minimal durasi<input class="rk-in" disabled value="4 jam (di bawahnya Rp 0)"></label><label>Maksimal durasi per hari<input class="rk-in" disabled value="8 jam"></label><label>Pembulatan<input class="rk-in" disabled value="Kelipatan 1 jam, dibulatkan ke bawah"></label></div></section>'+
+      '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>05 · Klausul Ekstra Transport PM (Kunjungan ke Kantor Pasuruan)</h3></div><span class="rk-formula-tag">PM · Pasuruan</span></div><div class="rk-incentive-grid"><label>Tarif ekstra transport PM ke Pasuruan per kunjungan (Rp)<input class="rk-in" id="rkFormulaExtraTransportPmPasuruan" type="number" min="0" step="1000" placeholder="Kosongkan bila dihitung manual / belum aktif" value="'+(d.extra_transport_pm_pasuruan==null?(d.extras&&d.extras.extra_transport!=null?escH(d.extras.extra_transport):''):escH(d.extra_transport_pm_pasuruan))+'" '+(isSuperAdminRole()?'':'disabled')+'></label></div></section>' +
+      '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>06 · Komponen yang masih placeholder</h3></div><span class="rk-formula-tag muted">Tidak dihitung</span></div><div class="rk-incentive-grid"><label>Kompensasi pulang ke keluarga<input class="rk-in" disabled value="Belum didefinisikan"></label><label>Kurang bayar bulan lalu<input class="rk-in" disabled value="Belum didefinisikan"></label></div></section>' +
       '<div class="rk-formula-footer"><div class="rk-incentive-note" id="rkFormulaNote">Memeriksa formula tersimpan...</div><div class="rk-toolbar"><button class="rk-btn ghost" id="rkFormulaReload" type="button">Muat Formula Tersimpan</button><span style="flex:1"></span><button class="rk-btn" id="rkFormulaSave" type="button" '+(isSuperAdminRole()?'':'disabled')+'>Simpan Formula (Superadmin)</button></div></div>';
     el.innerHTML=html;
     loadReimbursementLimits();
     var capSave=document.getElementById('rkReimbursementLimitSave');if(capSave)capSave.addEventListener('click',saveReimbursementLimits);
-    if(!isSuperAdminRole())el.insertAdjacentHTML('afterbegin','<div class="rk-note">Anda hanya dapat melihat formula. Hanya Superadmin yang dapat mengubah angka, faktor, dan menyimpan konfigurasi.</div>');
     ['rkFormulaMealOnTime','rkFormulaMealExcludeOutside','rkFormulaTransportExcludeOutside','rkFormulaPhoneIncludeOutside','rkFormulaOutsideEitherEvent','rkFormulaOutsideIgnoreLate','rkFormulaStandbyPaid','rkFormulaPiketPaid'].forEach(function(id){var x=document.getElementById(id);if(x){x.disabled=!isSuperAdminRole();}});
     Array.prototype.forEach.call(el.querySelectorAll('input'),function(inp){
       var mark=function(){incentiveUI.formulaDirty=true;var note=document.getElementById('rkFormulaNote');if(note)note.textContent='Ada perubahan yang belum disimpan. Klik Simpan Formula untuk meninjau dan mengonfirmasi.';};
@@ -19767,7 +20285,7 @@ function renderIncentiveFormulaPage(){
     var el = document.getElementById('rkp-incentive-exclusions');
     if (!el || el.dataset.built === '1') return;
     el.dataset.built = '1';
-    el.innerHTML = '<div class="rk-sig-intro"><div class="rk-sig-kicker">KELAYAKAN PENERIMA</div><h2>Pengecualian Insentif</h2></div>' +
+    el.innerHTML = '<div class="rk-sig-intro"><h2>Pengecualian Insentif</h2></div>' +
       '<section class="rk-card rk-sig-card"><div class="rk-sig-section-head"><div><h3>Tambah pengecualian</h3></div><span class="rk-sig-lock">' + (isSuperAdminRole() ? 'Superadmin' : 'Hanya lihat') + '</span></div>' +
       '<div class="rk-incentive-exclusion-toolbar"><label>Nama karyawan<select class="rk-in" id="rkIncExclusionEmployee" ' + (isSuperAdminRole() ? '' : 'disabled') + '><option value="">Memuat karyawan...</option></select></label>' +
       '<button type="button" class="rk-btn" id="rkIncExclusionAdd" ' + (isSuperAdminRole() ? '' : 'disabled') + '>Kecualikan</button></div></section>' +
