@@ -589,7 +589,7 @@ test('Secondary homebase Settings UI and PM Pasuruan Extra Transport clause are 
   assert.ok(html.includes('id="rkRulesResetOfficesBtn"'), 'Reset Default Lokasi button exists');
   assert.ok(html.includes('id="rkFormulaExtraTransportPmPasuruan"'), 'PM Pasuruan extra transport rate field exists');
   assert.ok(html.includes('employeeSecondaryOffices'), 'Rules state persists employeeSecondaryOffices');
-  assert.ok(sw.includes('v87-hris-delegation') && html.includes('v14.10.0-hris-delegation'), 'Release markers synchronized');
+  assert.ok(sw.includes('v88-hris-area-nav') && html.includes('v14.10.1-hris-area-nav'), 'Release markers synchronized');
 });
 
 test('rhFindMapEntryByNik and rhResolveEmployeeSecondaryOffices handle NIK case and whitespace tolerance', () => {
@@ -824,6 +824,84 @@ test('SQL migrations in database/migrations match real Supabase auth/attendance 
   assert.ok(delegationSql.includes("'approvalDelegations', '[]'::jsonb"));
   assert.ok(delegationSql.includes('public.session_karyawan(p_token)'));
   assert.ok(delegationSql.includes("NOTIFY pgrst, 'reload schema';"));
+
+  const areaCheckSql = fs.readFileSync(
+    new URL('../database/migrations/20261202_fix_absensi_area_check.sql', import.meta.url),
+    'utf8'
+  );
+  assert.ok(areaCheckSql.includes('CREATE OR REPLACE FUNCTION public.rh_normalize_absensi_area('));
+  assert.ok(areaCheckSql.includes('p_outside_location boolean DEFAULT NULL'));
+  assert.ok(areaCheckSql.includes('DROP CONSTRAINT IF EXISTS absensi_area_check'));
+  assert.ok(areaCheckSql.includes('DISABLE TRIGGER %I') && areaCheckSql.includes('ENABLE TRIGGER %I'));
+  assert.ok(areaCheckSql.includes('ADD CONSTRAINT absensi_area_check CHECK'));
+  assert.ok(areaCheckSql.includes("'Area Sekitar'"));
+  assert.ok(areaCheckSql.includes("'Surabaya & sekitarnya'"));
+  assert.ok(areaCheckSql.includes("'Area lainnya'"));
+  assert.ok(areaCheckSql.includes('CREATE TRIGGER aaa_rh_normalize_absensi_area_trg'));
+  assert.ok(areaCheckSql.includes('CREATE TRIGGER zzz_rh_normalize_absensi_area_trg'));
+  assert.ok(areaCheckSql.includes('migration_key'));
+  assert.ok(areaCheckSql.includes("NOTIFY pgrst, 'reload schema';"));
 });
+
+test('rhNormalizeAbsensiAreaValue and rhFormatAttendanceApprovalError handle area aliases and constraint errors', () => {
+  const { rhNormalizeAbsensiAreaValue, rhFormatAttendanceApprovalError } = loadPureHelpersFromHtml();
+  assert.equal(rhNormalizeAbsensiAreaValue('Area 1'), 'Area 1');
+  assert.equal(rhNormalizeAbsensiAreaValue('A3'), 'Area 3');
+  assert.equal(rhNormalizeAbsensiAreaValue('DL2'), 'Area 2');
+  assert.equal(rhNormalizeAbsensiAreaValue('AX'), 'Area lainnya');
+  assert.equal(rhNormalizeAbsensiAreaValue('Area Lain'), 'Area lainnya');
+  assert.equal(rhNormalizeAbsensiAreaValue('SBY'), 'Area Sekitar');
+  assert.equal(rhNormalizeAbsensiAreaValue('Surabaya & sekitarnya'), 'Area Sekitar');
+  assert.equal(rhNormalizeAbsensiAreaValue('Surabaya dan sekitarnya'), 'Area Sekitar');
+  assert.equal(rhNormalizeAbsensiAreaValue('', 'Kunjungan klien [[RHAREA=SBY]]'), 'Area Sekitar');
+  assert.equal(rhNormalizeAbsensiAreaValue('OFFICE', 'Dinas [[RHAREA=A4]]'), 'Area 4');
+  assert.equal(rhNormalizeAbsensiAreaValue('', 'Dalam kantor biasa'), null);
+  assert.equal(rhNormalizeAbsensiAreaValue('Dalam Kantor'), 'Dalam Kantor');
+
+  const friendly = rhFormatAttendanceApprovalError(
+    new Error('new row for relation "absensi" violates check constraint "absensi_area_check"')
+  );
+  assert.match(friendly, /20261202_fix_absensi_area_check\.sql/);
+  assert.equal(rhFormatAttendanceApprovalError(new Error('Koneksi terputus')), 'Koneksi terputus');
+});
+
+test('rhPushNavHistory and rhComputeMobileBackTransition prevent detail-screen approval back loops', () => {
+  const { rhPushNavHistory, rhComputeMobileBackTransition } = loadPureHelpersFromHtml();
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+  const noStack = { 's-login': 1, 's-splash': 1, 's-att': 1, 's-adet': 1, 's-cdet': 1, 's-rdet': 1 };
+  const valid = (id) => ['s-home', 's-inbox', 's-appr', 's-adet', 's-cdet', 's-rdet', 's-cuti'].includes(id);
+
+  // s-home -> s-inbox -> s-appr -> s-adet (detail screen must not stay pushed onto stack)
+  let stack = [];
+  stack = rhPushNavHistory(stack, 's-home', 's-inbox', noStack, 's-home');
+  stack = rhPushNavHistory(stack, 's-inbox', 's-appr', noStack, 's-home');
+  stack = rhPushNavHistory(stack, 's-appr', 's-adet', noStack, 's-home');
+  assert.deepEqual(plain(stack), ['s-home', 's-inbox', 's-appr']);
+
+  // Even if something tries to push 's-adet' -> 's-appr', NAV_NO_STACK blocks detail screen from stack
+  stack = rhPushNavHistory(stack, 's-adet', 's-appr', noStack, 's-home');
+  assert.deepEqual(plain(stack), ['s-home', 's-inbox']);
+
+  // Backing step-by-step from s-appr reaches s-inbox then s-home without ever bouncing back to s-adet
+  const step1 = plain(rhComputeMobileBackTransition(stack, 's-appr', 's-inbox', valid, noStack));
+  assert.equal(step1.target, 's-inbox');
+  assert.deepEqual(step1.remainingTrail, ['s-home']);
+
+  const step2 = plain(rhComputeMobileBackTransition(step1.remainingTrail, 's-inbox', 's-home', valid, noStack));
+  assert.equal(step2.target, 's-home');
+  assert.deepEqual(step2.remainingTrail, []);
+
+  // Returning to s-home always clears prior trail
+  assert.deepEqual(plain(rhPushNavHistory(['s-home', 's-inbox'], 's-inbox', 's-home', noStack, 's-home')), []);
+});
+
+test('Mobile detail screens wire goBack(backTarget()) and rhReturnFromApprovalDetail without go(backTarget()) loops', () => {
+  assert.ok(!html.includes('onclick="go(backTarget())"'), 'No detail back button uses raw go(backTarget())');
+  const goBackCount = (html.match(/onclick="goBack\(backTarget\(\)\)"/g) || []).length;
+  assert.equal(goBackCount, 3, 'All three detail screens (#s-adet, #s-cdet, #s-rdet) use goBack(backTarget())');
+  assert.ok(html.includes('rhReturnFromApprovalDetail('), 'Mobile approval actions return via rhReturnFromApprovalDetail');
+  assert.ok(html.includes('rhAttendanceAreaMarker(areaCanonical || areaVal)'), 'adminSaveAttendanceAdjustment uses canonical RHAREA markers');
+});
+
 
 

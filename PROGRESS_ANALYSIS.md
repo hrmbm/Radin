@@ -425,4 +425,69 @@ Dokumen ini mencatat seluruh hasil analisa teknis per segmen kode, akar masalah 
 - **Lokasi File Migrasi Final**:
   - `database/migrations/20261130_homebase_app_rules_and_attendance.sql` (siap disalin/dijalankan di Supabase SQL Editor).
 
+---
+
+## Analisa & Perbaikan Lanjutan (`v14.10.1-hris-area-nav`)
+
+### Segmen Q — Error `new row for relation "absensi" violates check constraint "absensi_area_check"` Saat Menyetujui Presensi (Masal & Individual)
+- **Lokasi**:
+  - Client: `/index.html` (`actAbsen`, `approveMySelectedApprovals`, `submitDesktopAttendanceAction`, `adminSaveAttendanceAdjustment`, `rhAttendanceAreaMarker`, serta pure helper baru `rhNormalizeAbsensiAreaValue` dan `rhFormatAttendanceApprovalError`).
+  - Database SQL: `/database/migrations/20261202_fix_absensi_area_check.sql`.
+- **Akar Masalah**:
+  1. Pada pembaruan label UI sebelumnya (`v14.9.5+`), label `'Surabaya & sekitarnya'` diubah ke `'Area Sekitar'` (dan `'Area lainnya'` sering tampil sebagai `'Area Lain'`). Ketika atasan menyetujui pengajuan presensi (baik individual via `actAbsen` / `submitDesktopAttendanceAction` maupun masal via `approveMySelectedApprovals` yang ketiganya memanggil RPC `process_approval`), proses `UPDATE` pada tabel `public.absensi` memicu evaluasi ulang `CHECK` constraint `absensi_area_check`. Jika kolom `area` bernilai `'Area Sekitar'`, `'Area Lain'`, kode mentah (`'SBY'`, `'AX'`, `'A1'`–`'A4'`), atau string kosong `''`, PostgreSQL menolak transaksi (`SQLSTATE 23514`).
+  2. Di sisi Penyesuaian Data Admin (`adminSaveAttendanceAdjustment`), parameter `p_catatan` sebelumnya menulis label mentah `[[RHAREA=Area Sekitar]]` / `[[RHAREA=Area lainnya]]` alih-alih token kanonik `[[RHAREA=SBY]]` / `[[RHAREA=AX]]` / `[[RHAREA=A1..A4]]`.
+- **Perbaikan yang Diterapkan (Aman Tanpa Mengubah Logika Approval Lainnya)**:
+  1. **Migrasi SQL `/database/migrations/20261202_fix_absensi_area_check.sql`** (tanpa menimpa definisi RPC `process_approval` maupun trigger validasi existing agar alur delegasi, notifikasi, dan `attendance_code` tetap 100% utuh):
+     - Membuat fungsi `IMMUTABLE` `public.rh_normalize_absensi_area(p_area text, p_catatan text DEFAULT NULL)` untuk menormalkan alias/kode (`A1..A4`, `DL1..4`, `SDL1..4`, `P1..4`, `AX`, `DLL`, `SBY`, string kosong/strip/OFFICE, dan fallback marker `[[RHAREA=...]]` di `catatan`) tanpa mengubah nilai valid existing.
+     - Melakukan backfill aman pada baris lama `public.absensi` yang nilai `area`-nya berada di luar daftar kanonik.
+     - Memperbarui `CHECK` constraint `absensi_area_check` pada `public.absensi` agar mendukung `NULL` serta seluruh label resmi lama & baru (`'Area 1'`, `'Area 2'`, `'Area 3'`, `'Area 4'`, `'Area lainnya'`, `'Area Lain'`, `'Area Sekitar'`, `'Surabaya & sekitarnya'`, `'Surabaya dan sekitarnya'`, `'Dalam Kantor'`, `'Kantor'`).
+     - Memasang trigger `BEFORE INSERT OR UPDATE` bernama `zzz_rh_normalize_absensi_area_trg` (`public.rh_trg_normalize_absensi_area()`) yang berjalan sebelum `CHECK` constraint agar pembaruan baris saat approval individual/masal selalu lolos meski ada data campuran.
+     - Mencatat kunci migrasi `'20261202_absensi_area_check_v1'` ke `public.hris_feature_migrations` serta memicu `NOTIFY pgrst, 'reload schema';`.
+  2. **Perbaikan Client (`/index.html`)**:
+     - Menambahkan helper `rhNormalizeAbsensiAreaValue(areaValue, noteText)` dan `rhFormatAttendanceApprovalError(err)`, lalu memasangnya pada `actAbsen`, `approveMySelectedApprovals`, dan `submitDesktopAttendanceAction` agar jika database produksi belum menjalankan migrasi `20261202_fix_absensi_area_check.sql`, pesan error langsung memberi petunjuk yang jelas.
+     - Memperbaiki `adminSaveAttendanceAdjustment` dan mengekspor `window.rhAttendanceAreaMarker` agar catatan penyesuaian absensi selalu menyimpan marker kanonik `[[RHAREA=...]]` dan `p_area` yang ternormalisasi.
+
+### Segmen R — Loop Tombol Kembali di Mobile Setelah Klik / Memproses Persetujuan
+- **Lokasi**: `/index.html` (`#s-reimbursement`, `#s-adet`, `#s-cdet`, `#s-rdet`, `rhPushNavHistory`, `rhComputeMobileBackTransition`, `NAV_STACK`, `NAV_NO_STACK`, `RH_HISTORY_TRAIL`, `go`, `goBack`, `popstate`, `restoreLastScreen`, `openApprList`, `actAbsen`, `actCuti`, `actMobileReimbursement`, `switchInboxTab`, `resetRuntimeState`).
+- **Akar Masalah**:
+  1. Tombol kembali pada ketiga layar detail mobile (`#s-adet`, `#s-cdet`, `#s-rdet`) memanggil `onclick="go(backTarget())"` secara langsung (bukan `goBack(backTarget())`), sehingga menekan kembali dari detail ke `#s-appr` justru memanggil `navPush('s-adet', 's-appr')` dan `history.pushState('s-appr')`. Akibatnya, setelah kembali ke `#s-appr`, menekan kembali sekali lagi (baik tombol di layar maupun tombol fisik ponsel `popstate`) melempar pengguna kembali ke `#s-adet` secara berulang-ulang tanpa pernah kembali ke `#s-inbox` maupun `#s-home`.
+  2. `NAV_NO_STACK` belum mengecualikan layar detail (`s-adet`, `s-cdet`, `s-rdet`), `goBack()` tidak menyinkronkan `window.history`, dan aksi `actAbsen` / `actCuti` / `actMobileReimbursement` memanggil `go('s-inbox')` / `openApprList(...)` / `go('s-appr')` dengan `pushState` sehingga layar detail yang sudah selesai tetap tertinggal di belakang `#s-appr` dalam riwayat browser.
+- **Perbaikan yang Diterapkan**:
+  - Mengubah tombol kembali `#s-adet`, `#s-cdet`, `#s-rdet` ke `onclick="goBack(backTarget())"` dan `#s-reimbursement` ke `onclick="goBack('s-home')"`.
+  - Menambahkan pure helper `rhPushNavHistory()` (otomatis membersihkan tumpukan saat kembali ke `s-home` dan memotong siklus bila layar tujuan sudah ada di tumpukan) dan `rhComputeMobileBackTransition()` (melewati layar detail dalam `NAV_NO_STACK = {'s-login','s-splash','s-att','s-adet','s-cdet','s-rdet'}`).
+  - Menyinkronkan `NAV_STACK` dengan `RH_HISTORY_TRAIL` (`rhSeq`) di `go(id, mode)` (`'replace'` vs push), `goBack()`, dan listener `popstate` sehingga tombol kembali UI maupun tombol fisik ponsel konsisten melangkah mundur `#s-adet -> #s-appr -> #s-inbox (tab Perlu persetujuan) -> #s-home` tanpa pernah berputar balik ke layar detail.
+  - Menambahkan `rhReturnFromApprovalDetail(kind, fallbackScreen)` yang dipakai bersama oleh `actAbsen`, `actCuti`, dan `actMobileReimbursement` agar setelah menyetujui/menolak pengajuan, daftar `#s-appr` diperbarui dan entri detail dibersihkan dari `window.history` & `NAV_STACK`.
+  - Memperbarui `restoreLastScreen()` agar jika aplikasi dimuat ulang langsung di `#s-appr`/`#s-inbox`/layar detail, struktur `NAV_STACK` parent tetap terisi rapi.
+
+---
+
+## Ringkasan File yang Diperbarui (`v14.10.1-hris-area-nav`)
+1. **`/database/migrations/20261202_fix_absensi_area_check.sql`** *(baru)*: fungsi normalisasi `rh_normalize_absensi_area`, backfill `public.absensi`, pembaruan constraint `absensi_area_check`, trigger `zzz_rh_normalize_absensi_area_trg`, dan reload schema PostgREST.
+2. **`/index.html`**: marker rilis `v14.10.1-hris-area-nav` (`./sw.js?v=88`), helper area & navigasi + error formatter approval, perbaikan `adminSaveAttendanceAdjustment`, perbaikan tombol kembali detail & sinkronisasi stack/history mobile.
+3. **`/sw.js`**: disinkronkan ke `RH_SW_RELEASE = 'v88-hris-area-nav'`, `RH_EXPECTED_HTML_RELEASE = 'v14.10.1-hris-area-nav'`, `RH_SHELL_CACHE = 'rehholz-app-shell-v88'`.
+4. **`/tests/pure-logic.test.mjs`**: penambahan unit test untuk `rhNormalizeAbsensiAreaValue`, `rhFormatAttendanceApprovalError`, `rhPushNavHistory`, `rhComputeMobileBackTransition`, wiring `goBack(backTarget())`, dan isi migrasi `20261202_fix_absensi_area_check.sql`.
+
+## Hasil Pemeriksaan & Verifikasi Akhir (`v14.10.1-hris-area-nav`)
+1. **Unit Test (`node --test tests/pure-logic.test.mjs`)**: **35/35 PASS** (`0` gagal).
+2. **Build & Lint (`compile_applet` & `lint_applet`)**: **Berhasil tanpa error**.
+3. **Verifikasi Browser Headless Chromium (`playwright-cli`, viewport mobile `390x844`)**:
+   - **Navigasi Kembali UI & Fisik (`s-home -> s-inbox -> s-appr -> s-adet`)**: menekan tombol kembali di UI maupun `goBack()` fisik berjalan mulus bertahap `s-adet -> s-appr -> s-inbox (tab Perlu persetujuan) -> s-home` tanpa berputar kembali ke layar detail.
+   - **Simulasi Error Constraint `absensi_area_check` + Approval Sukses Mobile (`actAbsen`)**: saat RPC `process_approval` mengembalikan error `absensi_area_check`, pesan diagnostik langsung mengarahkan ke migrasi `20261202_fix_absensi_area_check.sql`; saat approval sukses, daftar `#s-appr` berkurang (`2 -> 1`) dan navigasi kembali tetap langsung menuju `#s-inbox -> #s-home` (`0` uncaught `pageerror`).
+
+---
+
+### Segmen S — Revisi v2 Migrasi `20261202_fix_absensi_area_check.sql` (Error `23514` `hris_validate_outside_location_attendance()` line 79)
+- **Error Saat Eksekusi SQL v1**:
+  - `ERROR: 23514: Pilih Pengaturan Lokasi yang sesuai untuk presensi di luar kantor.` (`CONTEXT: PL/pgSQL function hris_validate_outside_location_attendance() line 79 at RAISE`).
+- **Akar Masalah**:
+  1. Langkah backfill `UPDATE public.absensi` pada revisi v1 berjalan saat trigger `BEFORE UPDATE` eksisting `hris_validate_outside_location_attendance()` masih aktif, sekaligus menormalkan nilai `area` lama yang kosong (`''`) atau tidak ber-marker `[[RHAREA=...]]` menjadi `NULL`. Saat menyentuh baris historis `outside_location = true`, `hris_validate_outside_location_attendance()` menolak `area = NULL` dan melempar SQLSTATE `23514`.
+  2. Trigger normalisasi revisi v1 hanya memakai awalan `zzz_`, padahal di PostgreSQL urutan eksekusi trigger `BEFORE` bersifat alfabetis (`aaa_...` -> `hris_...` -> `zzz_...`).
+  3. Pencatatan riwayat migrasi di blok opsional sempat memakai kolom `feature_key`, padahal tabel `public.hris_feature_migrations` menggunakan kolom `migration_key`.
+- **Perbaikan Revisi v2 (`/database/migrations/20261202_fix_absensi_area_check.sql`)**:
+  1. Melepas constraint `absensi_area_check` terlebih dahulu sebelum backfill.
+  2. Memperbarui fungsi `public.rh_normalize_absensi_area(p_area, p_catatan, p_attendance_code, p_outside_location)` agar selain memeriksa marker `[[RHAREA=...]]` juga memakai fallback `attendance_code` (`DL1..4`, `SDL1..4`, `P1..4`, `DLL`, `SDLL`, `PL`) dan menjamin baris `outside_location = true` tidak pernah dikembalikan sebagai `NULL` (fallback aman `'Area lainnya'`).
+  3. Menjeda sementara trigger user non-internal pada `public.absensi` (`DISABLE TRIGGER` -> dua `UPDATE` backfill -> `ENABLE TRIGGER` termasuk blok `EXCEPTION`) agar baris historis pra-aturan tetap bersih tanpa terhenti oleh trigger validasi live.
+  4. Memasang dua trigger `aaa_rh_normalize_absensi_area_trg` (sebelum `hris_validate_outside_location_attendance()`) dan `zzz_rh_normalize_absensi_area_trg` (sesudahnya, sebelum `CHECK`), serta memperbaiki kolom `migration_key` (`'20261202_absensi_area_check_v2'`).
+
+
 

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head>
-<meta name="reholz-release" content="v14.10.0-hris-delegation">
+<meta name="reholz-release" content="v14.10.1-hris-area-nav">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="preconnect" href="https://unpkg.com" crossorigin="">
@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa-192x192.png">
-<meta name="app-release" content="v14.10.0-hris-delegation">
+<meta name="app-release" content="v14.10.1-hris-area-nav">
 <title>ReHolz HRIS</title>
 <meta name="description" content="Portal sistem terintegrasi untuk mengelola data karyawan ReHolz.">
 <meta property="og:title" content="ReHolz HRIS">
@@ -3153,7 +3153,7 @@ window.__APP_PREPARING_ASSETS = true;
 
 <!-- Time Off Screen -->
 <section id="s-reimbursement" class="scr">
-  <div class="topbar red"><button class="back" type="button" onclick="go('s-home')" aria-label="Kembali">‹</button><h1>Reimbursement</h1></div>
+  <div class="topbar red"><button class="back" type="button" onclick="goBack('s-home')" aria-label="Kembali">‹</button><h1>Reimbursement</h1></div>
   <div class="wrap" style="padding-bottom:24px">
     <div id="reimbursementApp"><div class="card">Memuat saldo reimbursement...</div></div>
   </div>
@@ -3353,7 +3353,7 @@ window.__APP_PREPARING_ASSETS = true;
 <!-- Attendance Request Details Screen -->
 <section id="s-adet" class="scr" style="padding-bottom:0">
   <div class="topbar">
-    <button class="back" onclick="go(backTarget())">
+    <button class="back" onclick="goBack(backTarget())">
       <svg viewBox="0 0 24 24" class="ic-back" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>
     </button>
     <h1>Pengajuan presensi online</h1>
@@ -3364,7 +3364,7 @@ window.__APP_PREPARING_ASSETS = true;
 <!-- Time Off Request Details Screen -->
 <section id="s-cdet" class="scr" style="padding-bottom:0">
   <div class="topbar">
-    <button class="back" onclick="go(backTarget())">
+    <button class="back" onclick="goBack(backTarget())">
       <svg viewBox="0 0 24 24" class="ic-back" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>
     </button>
     <h1>Pengajuan Time Off</h1>
@@ -3375,7 +3375,7 @@ window.__APP_PREPARING_ASSETS = true;
 <!-- Reimbursement request detail (mobile inbox / applicant history) -->
 <section id="s-rdet" class="scr" style="padding-bottom:0">
   <div class="topbar">
-    <button class="back" onclick="go(backTarget())">
+    <button class="back" onclick="goBack(backTarget())">
       <svg viewBox="0 0 24 24" class="ic-back" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>
     </button>
     <h1>Pengajuan Reimbursement</h1>
@@ -3799,8 +3799,8 @@ window.__APP_PREPARING_ASSETS = true;
 var SUPABASE_URL = 'https://qfnlnaaamgbdfpapalvc.supabase.co';
 var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFmbmxuYWFhbWdiZGZwYXBhbHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NTA4NjQsImV4cCI6MjExMTEyNjg2NH0.Lv1G6JWnllMwKNoSeBXP9wToU_fkdt4Q-WKnOet0_Mc';
 var APP_VERSION = '6.9-REHOLZ-REIMBURSEMENT-REALIZATION-APPROVAL-SDR'; // Kept in sync with existing app-version RPC to avoid forced reload loops.
-var RH_HTML_RELEASE = 'v14.10.0-hris-delegation';
-var RH_DISPLAY_VERSION = 'v14.10.0';
+var RH_HTML_RELEASE = 'v14.10.1-hris-area-nav';
+var RH_DISPLAY_VERSION = 'v14.10.1';
 var RH_RELEASE_STORAGE_KEY = 'reh_html_release_seen';
 var RH_RELEASE_UPGRADE_ACTIVE = false;
 var MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
@@ -5336,6 +5336,90 @@ function rhCanActApprovalWithDelegation(kind, row, user, rules, employeesList, t
   return isSuperEffective && attStatus === 'PENDING_HR';
 }
 
+function rhNormalizeAbsensiAreaValue(areaValue, noteText) {
+  var raw = String(areaValue == null ? '' : areaValue).trim();
+  var note = String(noteText == null ? '' : noteText);
+  if (!raw || raw === '-' || raw === '—' || raw === '–' || /^office$/i.test(raw)) {
+    var mEmpty = note.match(/\[\[RHAREA=([A-Za-z0-9 _&-]+)\]\]/i);
+    raw = mEmpty && mEmpty[1] ? String(mEmpty[1]).trim() : '';
+  }
+  if (!raw) return null;
+  var compact = raw.replace(/\s+/g, ' ').trim();
+  var up = compact.toUpperCase();
+  if (/^(A[1-4]|DL[1-4]|SDL[1-4]|P[1-4]|AREA\s*[1-4])$/i.test(up)) {
+    var digit = up.match(/([1-4])$/);
+    if (digit) return 'Area ' + digit[1];
+  }
+  if (/^(AX|DLL|SDLL|PL|AREA\s*(LAIN|LAINNYA|OTHER|5)|AREA5|OTHER)$/i.test(up)) return 'Area lainnya';
+  if (/^(SBY|AREA\s*SEKITAR|SURABAYA\s*(?:&|DAN)?\s*SEKITARNYA|SURABAYA\s*SEKITAR)$/i.test(up) || /surabaya.*sekitar/i.test(compact)) {
+    return 'Area Sekitar';
+  }
+  if (/^(DALAM\s*KANTOR|IN\s*OFFICE|INSIDE)$/i.test(up)) return 'Dalam Kantor';
+  if (up === 'KANTOR') return 'Kantor';
+  if (up === 'OFFICE') return null;
+  var mFallback = note.match(/\[\[RHAREA=(A[1-4]|AX|SBY|OFFICE)\]\]/i);
+  if (mFallback && mFallback[1]) {
+    var code = String(mFallback[1]).toUpperCase();
+    if (/^A[1-4]$/.test(code)) return 'Area ' + code.slice(1);
+    if (code === 'AX') return 'Area lainnya';
+    if (code === 'SBY') return 'Area Sekitar';
+    if (code === 'OFFICE') return null;
+  }
+  return null;
+}
+
+function rhFormatAttendanceApprovalError(err) {
+  var raw = String(err && err.message ? err.message : (err || '')).trim();
+  if (!raw) return 'Gagal memperbarui pengajuan presensi.';
+  if (/absensi_area_check/i.test(raw)) {
+    return 'Database menolak nilai kolom area (constraint absensi_area_check). Jalankan migrasi database/migrations/20261202_fix_absensi_area_check.sql di Supabase SQL Editor lalu coba lagi.';
+  }
+  return raw;
+}
+
+function rhPushNavHistory(trail, prev, next, noStackMap, rootScreen) {
+  var root = rootScreen || 's-home';
+  var blocked = noStackMap || {};
+  var list = Array.isArray(trail) ? trail.slice() : [];
+  if (next === root) return [];
+  var existingIdx = list.indexOf(next);
+  if (existingIdx >= 0) {
+    return list.slice(0, existingIdx);
+  }
+  if (!prev || prev === next || blocked[prev]) return list;
+  if (list[list.length - 1] !== prev) list.push(prev);
+  if (list.length > 24) list = list.slice(list.length - 24);
+  return list;
+}
+
+function rhComputeMobileBackTransition(trail, currentScreen, fallback, validScreenFn, noStackMap) {
+  var blocked = noStackMap || {};
+  var cur = String(currentScreen || '').trim();
+  var copy = Array.isArray(trail) ? trail.slice() : [];
+  var isValid = typeof validScreenFn === 'function' ? validScreenFn : function (id) { return !!id; };
+  var target = null;
+  var steps = 0;
+  while (copy.length) {
+    var cand = copy.pop();
+    steps++;
+    if (cand && cand !== cur && !blocked[cand] && isValid(cand)) {
+      target = cand;
+      break;
+    }
+  }
+  if (!target) {
+    steps = 0;
+    var fb = fallback || 's-home';
+    target = (fb && fb !== cur && !blocked[fb] && isValid(fb)) ? fb : 's-home';
+    if (target === cur || !isValid(target)) target = 's-home';
+  }
+  return {
+    target: target,
+    remainingTrail: copy,
+    stepsToPop: steps
+  };
+}
+
 function rhApplyWorkRuleRowMutation(employeeAreaRules, nik, areaValue, checked, isAllToggle, standardAreaValues, defaultOptions) {
   var next = Object.assign({}, employeeAreaRules && typeof employeeAreaRules === 'object' ? employeeAreaRules : {});
   var key = String(nik || '').trim();
@@ -5419,6 +5503,10 @@ window.rhDelegatedFromNiksForUser = rhDelegatedFromNiksForUser;
 window.rhHasSuperadminDelegationForUser = rhHasSuperadminDelegationForUser;
 window.rhIsEffectiveApproverUser = rhIsEffectiveApproverUser;
 window.rhCanActApprovalWithDelegation = rhCanActApprovalWithDelegation;
+window.rhNormalizeAbsensiAreaValue = rhNormalizeAbsensiAreaValue;
+window.rhFormatAttendanceApprovalError = rhFormatAttendanceApprovalError;
+window.rhPushNavHistory = rhPushNavHistory;
+window.rhComputeMobileBackTransition = rhComputeMobileBackTransition;
 window.rhApplyWorkRuleRowMutation = rhApplyWorkRuleRowMutation;
 
 window.rhWorkRules = {
@@ -5862,6 +5950,11 @@ function resetRuntimeState() {
     MAPS[k] = null;
   });
   LOC_MAP = null; LOC_MARKER = null; LOC_CIRCLE = null;
+  NAV_STACK = [];
+  RH_HISTORY_TRAIL = [];
+  if (RH_PENDING_UI_BACK && RH_PENDING_UI_BACK.timer) { try { clearTimeout(RH_PENDING_UI_BACK.timer); } catch (e) {} }
+  RH_PENDING_UI_BACK = null;
+  RH_INBOX_ACTIVE_TAB = 0;
 }
 
 var RESTORABLE = ['s-home', 's-log', 's-cuti', 's-emp', 's-inbox', 's-appr', 's-team', 's-org', 's-loc', 's-kar', 's-akun'];
@@ -5963,7 +6056,7 @@ function registerAppServiceWorker() {
       rhPerformReleaseReload('sw-update').catch(function () { window.__rhSwReloading = false; });
     });
   }
-  return navigator.serviceWorker.register('./sw.js?v=86', { scope: './', updateViaCache: 'none' }).then(function(registration) {
+  return navigator.serviceWorker.register('./sw.js?v=88', { scope: './', updateViaCache: 'none' }).then(function(registration) {
     if (registration && typeof registration.addEventListener === 'function' && !registration.__rhUpdateBound) {
       registration.__rhUpdateBound = true;
       registration.addEventListener('updatefound', function () {
@@ -6161,13 +6254,13 @@ function restoreLastScreen(cb) {
     return;
   }
   var ls = loadLastScreen();
-  if (!ls || !ls.scr) { go('s-home'); done(); return; }
+  if (!ls || !ls.scr) { go('s-home', 'replace'); done(); return; }
   var scr = ls.scr, extra = ls.extra || null;
   var gate = ROLE_GATE[scr];
-  if (gate && gate.indexOf(S.user.role) < 0) { go('s-home'); done(); return; }
+  if (gate && gate.indexOf(S.user.role) < 0) { go('s-home', 'replace'); done(); return; }
   if (scr === 's-adet' || scr === 's-cdet' || scr === 's-rdet') {
     var id = extra && extra.id;
-    if (!id) { go('s-home'); done(); return; }
+    if (!id) { go('s-home', 'replace'); done(); return; }
     Promise.all([refreshPending(), loadMyRequests(), (scr === 's-cdet' ? loadCutiListSilent() : Promise.resolve()), (scr === 's-rdet' ? loadMyReimbursementRequests() : Promise.resolve())]).then(function() {
       if (scr === 's-adet') {
         var a = ((DATA.appr && DATA.appr.absensi) || []).find(function(x) { return x.id === id; });
@@ -6177,34 +6270,55 @@ function restoreLastScreen(cb) {
           fa = false;
         }
         if (a) {
-          renderAbsenDetail(a, fa);
+          NAV_STACK = fa ? ['s-home', 's-inbox', 's-appr'] : ['s-home', 's-inbox'];
+          if (fa) { RH_INBOX_ACTIVE_TAB = 1; openApprList('absensi', { renderOnly: true }); }
+          renderAbsenDetail(a, fa, true);
           saveDetailScreen('s-adet', id);
         } else {
           toast('Data detail sudah tidak tersedia.');
-          go('s-inbox');
+          NAV_STACK = ['s-home'];
+          go('s-inbox', 'replace');
         }
       } else if(scr==='s-cdet') {
         var c = ((DATA.appr && DATA.appr.cuti) || []).find(function(x) { return x.id === id; });
         if (c) {
-          openCutiDetail(id, true);
+          NAV_STACK = ['s-home', 's-inbox', 's-appr'];
+          RH_INBOX_ACTIVE_TAB = 1;
+          openApprList('cuti', { renderOnly: true });
+          openCutiDetail(id, true, true);
         } else if ((DATA.cutiList || []).find(function(x) { return x.id === id; })) {
-          openCutiDetail(id, false);
+          NAV_STACK = ['s-home', 's-cuti'];
+          openCutiDetail(id, false, true);
         } else {
           toast('Data detail sudah tidak tersedia.');
-          go('s-cuti');
+          NAV_STACK = ['s-home'];
+          go('s-cuti', 'replace');
           openCutiListTab();
         }
       } else {
         var approvalReim=((DATA.appr&&DATA.appr.reimbursement)||[]).find(function(x){return reimbursementRequestId(x)===String(id);});
         var ownReim=(RH_REIMBURSEMENT_STATE.requests||[]).find(function(x){return reimbursementRequestId(x)===String(id);});
-        if(approvalReim||ownReim)openMobileReimbursementDetail(approvalReim||ownReim,!!approvalReim);
-        else {toast('Detail Reimbursement sudah tidak tersedia.');go('s-inbox');}
+        if(approvalReim||ownReim){
+          NAV_STACK = approvalReim ? ['s-home', 's-inbox', 's-appr'] : ['s-home', 's-inbox'];
+          if(approvalReim){RH_INBOX_ACTIVE_TAB=1;openApprList('reimbursement',{renderOnly:true});}
+          openMobileReimbursementDetail(approvalReim||ownReim,!!approvalReim,null,true);
+        }
+        else {toast('Detail Reimbursement sudah tidak tersedia.');NAV_STACK=['s-home'];go('s-inbox','replace');}
       }
       done();
-    }).catch(function() { go('s-home'); done(); });
+    }).catch(function() { go('s-home', 'replace'); done(); });
     return;
   }
-  go(scr);
+  if (scr === 's-appr') {
+    NAV_STACK = ['s-home', 's-inbox'];
+    RH_INBOX_ACTIVE_TAB = 1;
+  } else if (scr === 's-inbox') {
+    NAV_STACK = ['s-home'];
+    RH_INBOX_ACTIVE_TAB = (extra && extra.tab === 1) ? 1 : 0;
+  } else if (scr !== 's-home') {
+    NAV_STACK = ['s-home'];
+  }
+  go(scr, 'replace');
   if (scr === 's-inbox') {
     if (extra && extra.tab === 1) { loadInbox(); switchInboxTab(1); } else { loadInbox(); }
   }
@@ -6217,7 +6331,10 @@ function restoreLastScreen(cb) {
   }
   if (scr === 's-emp') { loadEmployees(); }
   if (scr === 's-appr') {
-    refreshPending().then(function() { openApprList((extra && extra.kind) || 'absensi'); });
+    openApprList((extra && extra.kind) || 'absensi', { replaceHistory: true });
+    refreshPending().then(function() {
+      if (currentScr() === 's-appr') openApprList((extra && extra.kind) || 'absensi', { renderOnly: true });
+    });
   }
   done();
 }
@@ -7204,18 +7321,30 @@ var TABPAGES = {
   's-team': 1, 's-org': 1, 's-loc': 1, 's-kar': 1
 };
 
-function go(id, fromPop) {
+function go(id, mode) {
   if (id === 's-admin') id = 's-home'; // Menu Admin mobile telah dipindahkan ke Sistem & Laporan desktop.
   if (id === 's-face') { toast('Face ID management is retired. Tap your own profile photo on Account to update it.'); id = 's-akun'; }
   if (!document.getElementById(id)) { id = 's-home'; }
+  var isPop = mode === true;
+  var isReplace = mode === 'replace';
   var prev = currentScr();
-  if (!fromPop) navPush(prev, id);
-  if (!fromPop && window.history && id && id !== 's-login') {
+  if (!isPop && !isReplace) {
+    navPush(prev, id);
+  } else if (id === 's-home') {
+    NAV_STACK = [];
+  }
+  if (!isPop && window.history && id && id !== 's-login') {
     try {
-      if (window.history.state && window.history.state.tkApp) {
-        if (prev && prev !== id) window.history.pushState({ tkApp: true, scr: id }, '', window.location.href);
+      var curState = window.history.state;
+      var shouldReplace = isReplace || !curState || !curState.tkApp || prev === id || !!NAV_DETAIL_SCREENS[prev];
+      if (!shouldReplace && prev && prev !== id) {
+        var nextSeq = ++RH_HISTORY_SEQ;
+        window.history.pushState({ tkApp: true, scr: id, rhSeq: nextSeq }, '', window.location.href);
+        rhRecordHistoryPush(id, nextSeq);
       } else {
-        window.history.replaceState({ tkApp: true, scr: id }, '', window.location.href);
+        var repSeq = (curState && curState.tkApp && curState.rhSeq) ? curState.rhSeq : ++RH_HISTORY_SEQ;
+        window.history.replaceState({ tkApp: true, scr: id, rhSeq: repSeq }, '', window.location.href);
+        rhRecordHistoryReplace(id, repSeq);
       }
     } catch (e) {}
   }
@@ -7229,6 +7358,13 @@ function go(id, fromPop) {
     var bt = tb.querySelectorAll('button');
     for (var j = 0; j < bt.length; j++) bt[j].classList.toggle('on', bt[j].getAttribute('data-t') === id);
     if (id === 's-home') { renderHome(); syncReimbursementMenuVisibility(); }
+    if (id === 's-inbox') {
+      var preferApprTab = (isPop || isReplace) && (prev === 's-appr' || RH_INBOX_ACTIVE_TAB === 1);
+      if (preferApprTab) {
+        switchInboxTab(1);
+        if (DATA.appr && typeof renderApprPane === 'function') renderApprPane();
+      }
+    }
     if (id === 's-akun') renderAkun();
     if (id === 's-admin') loadAdminTools();
     if (id === 's-face') loadFaceMgr();
@@ -7244,11 +7380,38 @@ function go(id, fromPop) {
 
 window.addEventListener('popstate', function(ev) {
   var st = ev.state;
-  if (st && st.tkApp && st.scr && document.getElementById(st.scr)) {
-    if (currentScr() === 's-att') camStop();
-    if (NAV_STACK.length) NAV_STACK.pop();
+  if (!st || !st.tkApp || !st.scr || !document.getElementById(st.scr)) return;
+  var cur = currentScr();
+  if (cur === 's-att') camStop();
+  var pending = RH_PENDING_UI_BACK;
+  if (pending) {
+    if (pending.timer) { try { clearTimeout(pending.timer); } catch (e) {} }
+    RH_PENDING_UI_BACK = null;
+    if (st.rhSeq) rhTrimHistoryAfterSeq(st.rhSeq);
+    if (NAV_NO_STACK[st.scr] && st.scr !== 's-login' && st.scr !== 's-splash') {
+      var uiSafe = rhComputeMobileBackTransition(NAV_STACK, cur, pending.target || 's-home', function (id) { return !!document.getElementById(id); }, NAV_NO_STACK);
+      NAV_STACK = uiSafe.remainingTrail;
+      go(uiSafe.target, 'replace');
+      return;
+    }
     go(st.scr, true);
+    return;
   }
+  if (st.rhSeq) rhTrimHistoryAfterSeq(st.rhSeq);
+  if (NAV_NO_STACK[st.scr] && st.scr !== 's-login' && st.scr !== 's-splash') {
+    var safeRes = rhComputeMobileBackTransition(NAV_STACK, cur, 's-home', function (id) { return !!document.getElementById(id); }, NAV_NO_STACK);
+    NAV_STACK = safeRes.remainingTrail;
+    go(safeRes.target, 'replace');
+    return;
+  }
+  if (st.scr === 's-home') {
+    NAV_STACK = [];
+  } else {
+    var idx = NAV_STACK.lastIndexOf(st.scr);
+    if (idx >= 0) NAV_STACK = NAV_STACK.slice(0, idx);
+    else if (NAV_STACK.length && st.scr !== cur) NAV_STACK.pop();
+  }
+  go(st.scr, true);
 });
 
 var _backTo = 's-inbox';
@@ -7307,23 +7470,92 @@ function rhInitScrollLock() {
 /* ===== UX v13.9: tumpukan navigasi untuk tombol kembali yang konsisten =====
    Tombol kembali tidak lagi selalu "lempar ke Beranda", tetapi kembali ke layar asal. */
 var NAV_STACK = [];
-var NAV_NO_STACK = { 's-login': 1, 's-splash': 1, 's-att': 1 };
+var NAV_DETAIL_SCREENS = { 's-adet': 1, 's-cdet': 1, 's-rdet': 1 };
+var NAV_NO_STACK = { 's-login': 1, 's-splash': 1, 's-att': 1, 's-adet': 1, 's-cdet': 1, 's-rdet': 1 };
+var RH_HISTORY_SEQ = 0;
+var RH_HISTORY_TRAIL = [];
+var RH_PENDING_UI_BACK = null;
+var RH_INBOX_ACTIVE_TAB = 0;
+function rhRecordHistoryPush(scr, seq) {
+  if (!scr) return;
+  if (scr === 's-home' && RH_HISTORY_TRAIL.length) {
+    // Keep browser sequence intact while trimming duplicate same-screen tail
+    if (RH_HISTORY_TRAIL[RH_HISTORY_TRAIL.length - 1].scr === 's-home') {
+      RH_HISTORY_TRAIL[RH_HISTORY_TRAIL.length - 1].seq = seq;
+      return;
+    }
+  }
+  RH_HISTORY_TRAIL.push({ scr: scr, seq: seq });
+  if (RH_HISTORY_TRAIL.length > 32) RH_HISTORY_TRAIL.shift();
+}
+function rhRecordHistoryReplace(scr, seq) {
+  if (!scr) return;
+  if (!RH_HISTORY_TRAIL.length) {
+    RH_HISTORY_TRAIL.push({ scr: scr, seq: seq });
+    return;
+  }
+  RH_HISTORY_TRAIL[RH_HISTORY_TRAIL.length - 1] = { scr: scr, seq: seq };
+}
+function rhTrimHistoryAfterSeq(seq) {
+  var n = Number(seq || 0);
+  if (!n) return;
+  RH_HISTORY_TRAIL = RH_HISTORY_TRAIL.filter(function (entry) { return entry && entry.seq <= n; });
+}
+function rhCanPopHistoryTo(expectedTarget, stepsBack) {
+  var steps = Math.max(1, Number(stepsBack || 1));
+  if (!window.history || typeof window.history.go !== 'function') return false;
+  if (RH_HISTORY_TRAIL.length <= steps) return false;
+  var prevEntry = RH_HISTORY_TRAIL[RH_HISTORY_TRAIL.length - 1 - steps];
+  if (!prevEntry || !prevEntry.scr) return false;
+  if (expectedTarget && prevEntry.scr !== expectedTarget) return false;
+  if (NAV_NO_STACK[prevEntry.scr]) return false;
+  return true;
+}
+function rhTriggerHistoryBack(target, fromScreen, stepsBack) {
+  var steps = Math.max(1, Number(stepsBack || 1));
+  if (RH_PENDING_UI_BACK && RH_PENDING_UI_BACK.timer) {
+    try { clearTimeout(RH_PENDING_UI_BACK.timer); } catch (e) {}
+  }
+  var timer = setTimeout(function () {
+    if (!RH_PENDING_UI_BACK) return;
+    RH_PENDING_UI_BACK = null;
+    if (currentScr() !== target) go(target, 'replace');
+  }, 180);
+  RH_PENDING_UI_BACK = { target: target, from: fromScreen, timer: timer };
+  window.history.go(-steps);
+}
+function rhReturnFromApprovalDetail(kind, fallbackScreen) {
+  if (_backTo === 's-appr') {
+    openApprList(kind || 'absensi', { renderOnly: true });
+    NAV_STACK = ['s-home', 's-inbox'];
+    if (rhCanPopHistoryTo('s-appr', 1)) {
+      rhTriggerHistoryBack('s-appr', currentScr(), 1);
+    } else {
+      openApprList(kind || 'absensi', { replaceHistory: true });
+    }
+    return;
+  }
+  goBack(fallbackScreen || 's-home');
+}
 function navPush(prev, next) {
-  if (!prev || prev === next || NAV_NO_STACK[prev]) return;
-  if (NAV_STACK[NAV_STACK.length - 1] === prev) return;
-  NAV_STACK.push(prev);
-  if (NAV_STACK.length > 24) NAV_STACK.shift();
+  NAV_STACK = rhPushNavHistory(NAV_STACK, prev, next, NAV_NO_STACK, 's-home');
 }
 function goBack(fallback) {
   var cur = currentScr();
-  var target = null;
-  while (NAV_STACK.length) {
-    var cand = NAV_STACK.pop();
-    if (cand && cand !== cur && document.getElementById(cand) && !NAV_NO_STACK[cand]) { target = cand; break; }
+  if (cur === 's-att' && typeof camStop === 'function') camStop();
+  var res = rhComputeMobileBackTransition(
+    NAV_STACK,
+    cur,
+    fallback || 's-home',
+    function (id) { return !!document.getElementById(id); },
+    NAV_NO_STACK
+  );
+  NAV_STACK = res.remainingTrail;
+  if (res.stepsToPop > 0 && rhCanPopHistoryTo(res.target, res.stepsToPop)) {
+    rhTriggerHistoryBack(res.target, cur, res.stepsToPop);
+    return;
   }
-  if (!target) target = fallback || 's-home';
-  if (target === cur || !document.getElementById(target)) target = 's-home';
-  go(target, true);
+  go(res.target, 'replace');
 }
 function detailBackTarget(fallback) {
   var cur = currentScr();
@@ -9015,6 +9247,7 @@ function rhAttendanceAreaMarker(area) {
   var n=rhAttendanceAreaIndex(area);
   return n===0?'OFFICE':(n===5?'AX':(n===6?'SBY':(n?'A'+n:'')));
 }
+window.rhAttendanceAreaMarker=rhAttendanceAreaMarker;
 function rhAttendanceCode(mode,area) {
   var n=rhAttendanceAreaIndex(area);if(n===null)return '';
   mode=String(mode||'').toUpperCase();
@@ -10186,7 +10419,7 @@ async function paintMobileTimeOffAttachment(row, requestId) {
   }
 }
 
-function openCutiDetail(id, fromAppr) {
+function openCutiDetail(id, fromAppr, replaceHistory) {
   _backTo = fromAppr ? 's-appr' : detailBackTarget('s-cuti');
   var x = null;
   if (fromAppr && DATA.appr) x = (DATA.appr.cuti || []).find(function(c) { return String(c.id || c.cutiId || c.request_id || c.cuti_id || '') === String(id); });
@@ -10206,7 +10439,7 @@ function openCutiDetail(id, fromAppr) {
   var html = '<div class="det-hero"><div class="det-pill">' + statusPill(x.statusHR === 'PENDING' && x.statusAtasan === 'DISETUJUI' ? 'PENDING_HR' : (x.statusAtasan === 'PENDING' ? 'PENDING_ATASAN' : (x.statusAtasan === 'DITOLAK' || x.statusHR === 'DITOLAK' ? 'DITOLAK' : 'DISETUJUI'))) + '</div></div><div class="det-body"><div class="req-item" style="padding:0 0 14px;border:none"><div class="req-ava"' + faceWrap(x.nik, x.nama, faceVerOf(x.nik)) + '>' + avaInner(x.nik, x.nama, faceVerOf(x.nik)) + '</div><div class="req-body"><b style="font-size:17px">' + esc(x.nama) + '</b><div class="sub">' + esc(x.waktuPengajuan || '') + '</div></div></div><div class="det-row"><small>Time Off</small><div><b>' + esc(x.keterangan) + '</b></div><div style="color:#555">' + esc(tglID(x.tanggalMulai)) + ' sampai ' + esc(tglID(x.tanggalSelesai)) + ' (' + x.totalHari + ' hari)</div></div>' + (x.dinasLuarSakit ? '<div class="det-row"><small>Lokasi sakit</small><div>Dinas luar · ' + esc(x.areaSakit || 'Area belum tersedia') + '</div></div>' : '') + '<div class="det-row"><small>Alasan</small><div>' + esc(x.alasan) + '</div></div>' + attachmentMarkup + (x.delegateTo ? '<div class="det-row"><small>Delegasi ke</small><div>' + esc(x.delegateToName || x.delegateTo) + '</div></div>' : '<div class="det-row"><small>Delegasi ke</small><div>Tanpa delegasi</div></div>') + '<div class="det-row"><small>Status pengajuan</small><div class="tl">' + tlItem('base', 'Diajukan oleh ' + esc(x.nama), x.waktuPengajuan || '') + (x.statusAtasan === 'PENDING' ? tlItem('wait', 'Menunggu persetujuan atasan langsung', '') : x.statusAtasan === 'DISETUJUI' ? tlItem('ok', 'Disetujui atasan langsung', '') : tlItem('no', 'Ditolak atasan langsung', x.alasanAtasan || '')) + (x.statusAtasan === 'DISETUJUI' ? (x.statusHR === 'PENDING' ? tlItem('wait', 'Menunggu persetujuan Superadmin', '') : x.statusHR === 'DISETUJUI' ? tlItem('ok', 'Disetujui Superadmin', '') : tlItem('no', 'Ditolak Superadmin', x.alasanHR || '')) : '') + '</div></div>' + (waitingForManager ? '<div class="warn-banner" style="margin:0 0 14px;border-radius:10px"><span>Pengajuan menunggu persetujuan atasan langsung. Anda dapat meninjau pengajuan ini. Tombol Setujui/Tolak tersedia setelah atasan memperbarui status.</span></div>' : '') + '<div class="field" id="cdNoteWrap" style="' + (isAppr ? '' : 'display:none') + '"><label>Catatan (opsional)</label><input id="cdNote" placeholder="Catatan keputusan"></div>' + (isAppr ? '<div class="det-actions"><button class="btn btn-blue" onclick="actCuti(\'' + x.id + '\',true)">Setujui</button><button class="btn btn-ghost" onclick="actCuti(\'' + x.id + '\',false)">Tolak</button></div>' : '') + '</div>';
   if (RH_MOBILE_CUTI_OBJECT_URL) { try { URL.revokeObjectURL(RH_MOBILE_CUTI_OBJECT_URL); } catch (_) {} RH_MOBILE_CUTI_OBJECT_URL = ''; }
   $('cdetBody').innerHTML = html;
-  go('s-cdet');
+  go('s-cdet', replaceHistory ? 'replace' : undefined);
   saveDetailScreen('s-cdet', id);
   hydrateFaces();
   if (timeOffAttachment) paintMobileTimeOffAttachment(x, id);
@@ -10240,7 +10473,7 @@ function actCuti(id, approve) {
     logNotif(approve ? '✅ Anda menyetujui pengajuan Time Off' : '❌ Anda menolak pengajuan Time Off');
     RH_NOTIF_STATE.mobileAt = 0; RH_NOTIF_STATE.desktopAt = 0;
     return refreshPending().then(function() { return renderNotifs(true); }).then(function() {
-      go('s-inbox'); switchInboxTab(1); openApprList('cuti');
+      rhReturnFromApprovalDetail('cuti', 's-home');
     });
   }).catch(function(e) {
     if (e && e.message === 'STALE') return;
@@ -11077,6 +11310,7 @@ function karResetPin(nik) {
 }
 
 function switchInboxTab(i) {
+  RH_INBOX_ACTIVE_TAB = i === 1 ? 1 : 0;
   $('itab0').classList.toggle('on', i === 0);
   $('itab1').classList.toggle('on', i === 1);
   $('paneNotif').style.display = i === 0 ? 'block' : 'none';
@@ -11703,7 +11937,7 @@ async function paintReimbursementAttachmentPreview(row,requestId,box){
   }
 }
 window.paintReimbursementAttachmentPreview=paintReimbursementAttachmentPreview;
-function openMobileReimbursementDetail(row,fromAppr,backScreen){
+function openMobileReimbursementDetail(row,fromAppr,backScreen,replaceHistory){
   row=row||{};var id=reimbursementRequestId(row);if(!id){toast('ID pengajuan Reimbursement tidak tersedia.');return;}
   _backTo=backScreen||(fromAppr?'s-appr':'s-inbox');
   var canAct=!!fromAppr&&reimbursementCanActApprovalRow(row,S.user);
@@ -11713,7 +11947,7 @@ function openMobileReimbursementDetail(row,fromAppr,backScreen){
     var action=event.target&&event.target.closest?event.target.closest('[data-reim-detail-action]'):null;
     if(action&&!action.disabled){actMobileReimbursement(id,action.getAttribute('data-reim-detail-action')==='APPROVE');}
   };
-  go('s-rdet');saveLastScreen('s-rdet',{id:id});
+  go('s-rdet',replaceHistory?'replace':undefined);saveLastScreen('s-rdet',{id:id});
   paintReimbursementAttachmentPreview(row,id,'rhReimProof');
 }
 function openMobileReimbursementById(id,fromAppr){
@@ -11769,20 +12003,20 @@ async function actMobileReimbursement(id,approve){
     if(!r||r.ok===false)throw new Error((r&&r.message)||'Backend belum mengonfirmasi keputusan.');
     toast(r.message||(approve?'Reimbursement disetujui.':'Reimbursement ditolak.'));
     await rhResyncReimbursementApproval(id);
-    go('s-appr');
     if(typeof renderApprPane==='function')renderApprPane();
+    rhReturnFromApprovalDetail('reimbursement','s-inbox');
   }catch(e){
     var confirmed=false,sync=null;
     try{confirmed=await reimbursementDecisionConfirmed(id,action);}catch(verifyError){console.warn('[ReHolz] Verifikasi keputusan Reimbursement gagal:',verifyError&&verifyError.message||verifyError);}
     sync=await rhResyncReimbursementApproval(id);
     if(confirmed){
       toast('Keputusan terverifikasi tersimpan di server. Antrean persetujuan disegarkan.');
-      go('s-appr');
       if(typeof renderApprPane==='function')renderApprPane();
+      rhReturnFromApprovalDetail('reimbursement','s-inbox');
     }else if(sync&&!sync.stillPending){
       toast('Pengajuan sudah tidak berada di antrean. Muat status/riwayat untuk memastikan siapa yang memprosesnya.');
-      go('s-appr');
       if(typeof renderApprPane==='function')renderApprPane();
+      rhReturnFromApprovalDetail('reimbursement','s-inbox');
     }else{
       toast((e&&e.message)||'Keputusan Reimbursement gagal disimpan.');
       buttons.forEach(function(b){b.disabled=false;b.textContent=b.getAttribute('data-reim-detail-action')==='APPROVE'?'Setujui':'Tolak';});
@@ -11833,8 +12067,9 @@ function renderApprPane() {
   $('paneAppr').innerHTML = html;
 }
 
-function openApprList(kind) {
+function openApprList(kind, opts) {
   _backTo = 's-inbox';
+  opts = opts || {};
   var r = DATA.appr || { absensi: [], cuti: [], reimbursement: [] };
   $('apprTitle').textContent = kind === 'absensi' ? 'Presensi' : (kind==='reimbursement'?'Reimbursement':'Time Off');
   var html = '';
@@ -11857,7 +12092,9 @@ function openApprList(kind) {
     }).join('');
   }
   $('apprList').innerHTML = html;
-  go('s-appr');
+  if (!opts.renderOnly) {
+    go('s-appr', opts.replaceHistory ? 'replace' : undefined);
+  }
   saveLastScreen('s-appr', { kind: kind });
   hydrateFaces();
 }
@@ -11894,7 +12131,7 @@ async function openAbsenDetail(id, fromAppr) {
   if (attendanceEvidenceSource(a)) paintMobileAttendanceEvidence(a, a._fotoDisplayUrl || '', false);
 }
 
-function renderAbsenDetail(a, fromAppr) {
+function renderAbsenDetail(a, fromAppr, replaceHistory) {
   normalizeAbsensiEvidence(a);
   var approvalRole = String(S.user.role || '').toUpperCase();
   var canAct = !!fromAppr && rhCanActApprovalWithDelegation('absensi', a, S.user, RH_WORK_RULES, (DATA.karList || []).concat(DATA.empList || []));
@@ -11933,7 +12170,7 @@ function renderAbsenDetail(a, fromAppr) {
     : '';
   $('adetBody').innerHTML = hero + '<div class="det-body"><div class="req-item" style="padding:0 0 14px;border:none"><div class="req-ava"' + faceWrap(a.nik, a.nama, faceVerOf(a.nik)) + '>' + avaInner(a.nik, a.nama, faceVerOf(a.nik)) + '</div><div class="req-body"><b style="font-size:17px">' + esc(a.nama) + '</b><div class="sub">' + esc(a.waktuPengajuan || '') + '</div></div></div><div class="det-row"><small>Pengajuan presensi online</small><div><b>' + esc(tglID(a.tanggal)) + '</b></div><div style="color:#555">' + esc(a.tipe === 'MASUK' ? 'Clock In' : 'Clock Out') + ': ' + (a.jam || '').slice(0, 5) + '</div></div><div class="det-row"><small>Alasan</small><div>' + esc(alasan) + '</div></div>' + locationHtml + '<div class="det-row"><small>Status pengajuan</small><div class="tl">' + tlHtml + '</div></div><div class="field" id="adNoteWrap" style="' + (canAct ? '' : 'display:none') + '"><label>Catatan (opsional)</label><input id="adNote" placeholder="Catatan keputusan"></div>' + (canAct ? '<div class="det-actions"><button class="btn btn-att-approve" onclick="actAbsen(\'' + a.id + '\',true)">Setujui</button><button class="btn btn-att-reject" onclick="actAbsen(\'' + a.id + '\',false)">Tolak</button></div>' : '') + '</div>';
   $('adetBody').dataset.attendanceId = String(a.id || '');
-  go('s-adet');
+  go('s-adet', replaceHistory ? 'replace' : undefined);
   hydrateFaces();
   if (a.latitude != null && a.longitude != null) setTimeout(function() { buildDetMap(a); }, 80);
 }
@@ -11958,13 +12195,13 @@ function actAbsen(id, approve) {
     logNotif(approve ? '✅ Anda menyetujui pengajuan presensi' : '❌ Anda menolak pengajuan presensi');
     RH_NOTIF_STATE.mobileAt = 0; RH_NOTIF_STATE.desktopAt = 0;
     return refreshPending().then(function() { return renderNotifs(true); }).then(function() {
-      if (returnToApproval) { go('s-inbox'); switchInboxTab(1); openApprList('absensi'); }
-      else { go('s-home'); }
+      if (returnToApproval) rhReturnFromApprovalDetail('absensi', 's-inbox');
+      else goBack('s-home');
     });
   }).catch(function(e) {
     if (e && e.message === 'STALE') return;
     Array.prototype.forEach.call(actionButtons, function(btn) { btn.disabled = false; btn.textContent = btn.dataset.originalLabel || (approve ? 'Setujui' : 'Tolak'); });
-    toast(e.message);
+    toast(rhFormatAttendanceApprovalError(e));
   });
 }
 
@@ -15246,10 +15483,12 @@ function downloadAppHtml() {
     if (!adminManageUI.nik || !date || !tm || reason.length < 8) { rkToast('Lengkapi karyawan, tanggal, jam, dan alasan minimal 8 karakter.'); return; }
     if (action === 'UPDATE' && !String(idEl.value || '')) { rkToast('Pilih catatan presensi yang akan diubah terlebih dahulu.'); return; }
     if (action === 'INSERT' && date >= todayISO()) { rkToast('Penambahan absensi hanya untuk tanggal yang sudah berlalu.'); return; }
-    var isOutside = outMode === 'DALAM_KANTOR' ? false : (outMode === 'LUAR_KANTOR' ? true : !!areaVal);
+    var areaCanonical = window.rhNormalizeAbsensiAreaValue ? window.rhNormalizeAbsensiAreaValue(areaVal) : (areaVal || null);
+    var areaMarker = (areaVal && window.rhAttendanceAreaMarker) ? window.rhAttendanceAreaMarker(areaCanonical || areaVal) : '';
+    var isOutside = outMode === 'DALAM_KANTOR' ? false : (outMode === 'LUAR_KANTOR' ? true : !!areaCanonical);
     var noteParts = [];
     if (attMode === 'PIKET' || attMode === 'STANDBY') noteParts.push('[[RHATT=' + attMode + ']]');
-    if (areaVal) noteParts.push('[[RHAREA=' + areaVal + ']]');
+    if (areaMarker && areaMarker !== 'OFFICE') noteParts.push('[[RHAREA=' + areaMarker + ']]');
     if (noteRaw) noteParts.push(noteRaw);
     var finalNote = noteParts.join(' ').trim();
     var label = action === 'INSERT' ? 'menambahkan absensi historis' : 'menyesuaikan data absensi';
@@ -15265,7 +15504,7 @@ function downloadAppHtml() {
         p_type: typeEl.value,
         p_time: tm,
         p_reason: reason,
-        p_area: areaVal || null,
+        p_area: areaCanonical || null,
         p_is_outside: isOutside,
         p_attendance_mode: attMode,
         p_status_approval: statusVal || null,
@@ -17663,7 +17902,7 @@ function renderMyApprovalsPage(){
         else if(kind==='cuti'){if(!desktopCanActApprovalRow('cuti',item.row))throw new Error('Tahap approval berubah atau bukan tugas Anda.');await api('processCutiApproval',[S.user.role,S.user.nik,id,'APPROVE',''],25000);}
         else if(kind==='reimbursement'){if(!reimbursementCanActApprovalRow(item.row,S.user))throw new Error('Tahap approval berubah atau tugas ini bukan milik Anda.');var ar;try{ar=await reimbursementRpc('process_reimbursement_approval',{p_id:id,p_action:'APPROVE',p_alasan:''},45000);if(!ar||ar.ok===false)throw new Error((ar&&ar.message)||'Backend belum mengonfirmasi keputusan.');}catch(actionError){var confirmed=false;try{confirmed=await reimbursementDecisionConfirmed(id,'APPROVE');}catch(verifyError){}if(!confirmed)throw actionError;}}
         success.push({id:id,kind:kind});
-      }catch(e){failed.push({id:id,kind:kind,message:e&&e.message||String(e)});}
+      }catch(e){var formattedErr=(kind==='absen'&&window.rhFormatAttendanceApprovalError)?window.rhFormatAttendanceApprovalError(e):(e&&e.message||String(e));failed.push({id:id,kind:kind,message:formattedErr});}
     }
     myApprovalUI.loading=false;
     // Clear old selections after the batch; retain the per-item report below the refreshed queue.
@@ -18008,7 +18247,8 @@ function renderMyApprovalsPage(){
       ]);
     }).catch(function (e) {
       if (shade) Array.prototype.forEach.call(shade.querySelectorAll('[data-att-detail-action]'), function (btn) { btn.disabled = false; btn.textContent = btn.dataset.originalLabel || (btn.getAttribute('data-att-detail-action') === 'APPROVE' ? 'Setujui' : 'Tolak'); });
-      rkToast('Gagal memperbarui pengajuan presensi. ' + (e && e.message || e));
+      var msg = window.rhFormatAttendanceApprovalError ? window.rhFormatAttendanceApprovalError(e) : (e && e.message || e);
+      rkToast('Gagal memperbarui pengajuan presensi. ' + msg);
     });
   }
 
