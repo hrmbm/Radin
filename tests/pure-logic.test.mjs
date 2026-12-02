@@ -593,7 +593,7 @@ test('Secondary homebase Settings UI and PM Pasuruan Extra Transport clause are 
   assert.ok(html.includes('id="rkRulesResetOfficesBtn"'), 'Reset Default Lokasi button exists');
   assert.ok(html.includes('id="rkFormulaExtraTransportPmPasuruan"'), 'PM Pasuruan extra transport rate field exists');
   assert.ok(html.includes('employeeSecondaryOffices'), 'Rules state persists employeeSecondaryOffices');
-  assert.ok(sw.includes('v90-hris-checkpoint-announcement') && html.includes('v14.12.0-hris-checkpoint-announcement'), 'Release markers synchronized');
+  assert.ok(sw.includes('v91-hris-mobile-fixes') && html.includes('v14.13.0-hris-mobile-fixes'), 'Release markers synchronized');
 });
 
 test('rhFindMapEntryByNik and rhResolveEmployeeSecondaryOffices handle NIK case and whitespace tolerance', () => {
@@ -1024,6 +1024,9 @@ test('Checkpoint UI, iPhone PWA/GPS compatibility, sticky table headers, single 
     new URL('../database/migrations/20261203_cancellations_overlap_and_today_adjust.sql', import.meta.url),
     'utf8'
   );
+  assert.ok(sql20261203.includes('CREATE OR REPLACE FUNCTION public.rh_cuti_table_name('));
+  assert.ok(sql20261203.includes('CREATE OR REPLACE FUNCTION public.rh_cuti_schema_info('));
+  assert.ok(sql20261203.includes('CREATE OR REPLACE FUNCTION public.rh_cuti_quota_table_name('));
   assert.ok(sql20261203.includes('rh_trg_prevent_cuti_overlap'));
   assert.ok(sql20261203.includes('CREATE OR REPLACE FUNCTION public.rh_cancel_cuti_request('));
   assert.ok(sql20261203.includes('CREATE OR REPLACE FUNCTION public.rh_request_cuti_cancellation('));
@@ -1034,6 +1037,9 @@ test('Checkpoint UI, iPhone PWA/GPS compatibility, sticky table headers, single 
   assert.ok(sql20261203.includes('CREATE OR REPLACE FUNCTION public.rh_get_pending_cancellation_approvals('));
   assert.ok(sql20261203.includes('hr_save_attendance_adjustment'));
   assert.ok(sql20261203.includes("NOTIFY pgrst, 'reload schema';"));
+  assert.ok(!/public\.cuti%ROWTYPE/i.test(sql20261203), 'Must not bind compile-time public.cuti%ROWTYPE');
+  assert.ok(!/\b(?:FROM|UPDATE|ALTER\s+TABLE)\s+public\.cuti(?:\s|;|$)/i.test(sql20261203), 'Must not statically reference public.cuti');
+  assert.ok(!/\bUPDATE\s+public\.cuti_tahunan\b/i.test(sql20261203), 'Must not statically reference public.cuti_tahunan');
 });
 
 test('rhNormalizeAnnouncement, rhHasActiveAnnouncement, and rhWorkRules handle Superadmin announcement settings', () => {
@@ -1084,6 +1090,52 @@ test('Overlapping Time Off uses 4-arg call signature, Checkpoint contrast upgrad
   assert.ok(html.includes('background: linear-gradient(135deg, #007850 0%, #005C3D 100%)'), 'Checkpoint button uses high-contrast ReHolz emerald gradient');
 });
 
+test('rhExtractTimeOffStatusPair and mobile cancellation helpers handle status aliases cleanly', () => {
+  const {
+    rhExtractTimeOffStatusPair,
+    rhCanDirectCancelTimeOff,
+    rhCanRequestCancelTimeOff,
+    rhCanDirectCancelReimbursement,
+    rhCanRequestCancelReimbursement
+  } = loadPureHelpersFromHtml();
 
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+  const m1 = plain(rhExtractTimeOffStatusPair({ manager_status: 'disetujui', hr_status: 'pending' }));
+  assert.equal(m1.statusAtasan, 'DISETUJUI');
+  assert.equal(m1.statusHR, 'PENDING');
 
+  const m2 = plain(rhExtractTimeOffStatusPair({ status: 'DITOLAK_HR' }));
+  assert.equal(m2.statusAtasan, 'DISETUJUI');
+  assert.equal(m2.statusHR, 'DITOLAK');
 
+  const m3 = plain(rhExtractTimeOffStatusPair({ approval_status: 'approved' }));
+  assert.equal(m3.statusAtasan, 'DISETUJUI');
+  assert.equal(m3.statusHR, 'DISETUJUI');
+
+  const timeOffAliasPending = { id: 88, employee_id: 'E10', manager_status: 'PENDING', superadmin_status: 'PENDING' };
+  const timeOffAliasApproved = { id: 89, employee_id: 'E10', approval_status: 'APPROVED' };
+  assert.equal(rhCanDirectCancelTimeOff(timeOffAliasPending, 'E10'), true);
+  assert.equal(rhCanRequestCancelTimeOff(timeOffAliasPending, 'E10'), false);
+  assert.equal(rhCanDirectCancelTimeOff(timeOffAliasApproved, 'E10'), false);
+  assert.equal(rhCanRequestCancelTimeOff(timeOffAliasApproved, 'E10'), true);
+
+  const reimAliasPending = { id: 'RM1', nik: 'E10', status: 'MENUNGGU_ATASAN' };
+  const reimAliasManager = { id: 'RM2', nik: 'E10', final_status: 'PENDING_MANAGER' };
+  const reimAliasApproved = { id: 'RM3', nik: 'E10', approval_status: 'DISETUJUI' };
+  assert.equal(rhCanDirectCancelReimbursement(reimAliasPending, 'E10'), true);
+  assert.equal(rhCanDirectCancelReimbursement(reimAliasManager, 'E10'), true);
+  assert.equal(rhCanDirectCancelReimbursement(reimAliasApproved, 'E10'), false);
+  assert.equal(rhCanRequestCancelReimbursement(reimAliasApproved, 'E10'), true);
+});
+
+test('Mobile detail hero layout, split map/photo clipping, and mobile cancellation styles are wired', () => {
+  assert.ok(html.includes('.det-hero.is-status-only'), 'Compact status-only hero eliminates large empty header gap');
+  assert.ok(html.includes('.det-hero.is-split') && html.includes('grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)'), 'Outdoor attendance uses 50/50 split grid');
+  assert.match(html.slice(html.indexOf('#adEvidenceBox img'), html.indexOf('#adEvidenceBox img') + 260), /max-height:\s*100%/);
+  assert.match(html.slice(html.indexOf('#adEvidenceBox img'), html.indexOf('#adEvidenceBox img') + 260), /object-fit:\s*cover/);
+  assert.ok(html.includes('.rh-reim-evidence-hero.is-compact'), 'Reimbursement compact hero when no attachment');
+  assert.ok(html.includes('#reimbursementApp .rk-btn-xs.ghost'), 'Mobile Reimbursement Ajukan Pembatalan ghost button is styled');
+  assert.ok(html.includes('rhNormalizeMobileCutiRow'), 'Mobile cuti rows normalize status/date aliases');
+  assert.ok(html.includes('data-notif-my-request="1"'), 'Inbox own requests avoid passing fromAppr=true');
+  assert.ok(html.includes('openReimbursementHistoryDetail: openReimbursementHistoryDetail'), 'openReimbursementHistoryDetail is exported to window for inline onclick');
+});

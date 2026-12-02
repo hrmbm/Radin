@@ -6,9 +6,9 @@
  */
 'use strict';
 
-const RH_SW_RELEASE = 'v90-hris-checkpoint-announcement';
-const RH_EXPECTED_HTML_RELEASE = 'v14.12.0-hris-checkpoint-announcement';
-const RH_SHELL_CACHE = 'rehholz-app-shell-v90';
+const RH_SW_RELEASE = 'v91-hris-mobile-fixes';
+const RH_EXPECTED_HTML_RELEASE = 'v14.13.0-hris-mobile-fixes';
+const RH_SHELL_CACHE = 'rehholz-app-shell-v91';
 const RH_ASSET_CACHE = 'reholz-app-assets-v3';
 const RH_CDN_CACHE = 'reholz-cdn-libs-v1';
 const RH_ASSET_URLS = [

@@ -554,7 +554,49 @@ Dokumen ini mencatat seluruh hasil analisa teknis per segmen kode, akar masalah 
    - Menambahkan **Pengumuman** pada `SETTINGS_SUBPAGES` dan Hub **Settings** (`#rkp-announcement`), lengkap dengan toggle aktif/nonaktif, judul, isi pengumuman, pratinjau mobile langsung, dan penyimpanan lewat `rhWorkRules.save()` ke `hr_app_rules` (`RH_WORK_RULES.announcement`).
    - Menambahkan slot `#homeAnnouncementSlot` di bagian paling bawah `#s-home .wrap` (di bawah `#teamBlock`) yang tampil otomatis saat pengumuman aktif, dan saat diklik membuka popup modal `#ovAnnouncement` berisi judul, isi pengumuman lengkap, dan info pembaruan.
 
+---
 
+### Segmen V — Perbaikan Error SQL `42P01: relation "public.cuti" does not exist` pada Migrasi `20261203`
+- **Error Saat Eksekusi di Supabase SQL Editor**:
+  - `ERROR: 42P01: relation "public.cuti" does not exist` (`CONTEXT: compilation of PL/pgSQL function "rh_cancel_cuti_request" near line 4`).
+- **Akar Masalah**:
+  - Revisi v1 pada `/database/migrations/20261203_cancellations_overlap_and_today_adjust.sql` menaruh `v_row public.cuti%ROWTYPE` dan kueri statis `FROM public.cuti` / `UPDATE public.cuti` di dalam body fungsi PL/pgSQL (`rh_prevent_cuti_overlap`, `rh_cancel_cuti_request`, `rh_request_cuti_cancellation`, `rh_process_cuti_cancellation`, dan `rh_get_pending_cancellation_approvals`), serta `UPDATE public.cuti_tahunan`.
+  - PostgreSQL memvalidasi `%ROWTYPE` dan referensi tabel statis saat kompilasi `CREATE FUNCTION`, sehingga langsung gagal dengan kode `42P01` ketika nama tabel Time Off aktual di Supabase bukan `public.cuti`.
+- **Perbaikan Revisi v2 (`/database/migrations/20261203_cancellations_overlap_and_today_adjust.sql`)**:
+  1. Menambahkan helper deteksi dinamis berbasis `pg_catalog` & inspeksi definisi RPC eksisting (`submit_cuti`, `process_cuti_approval`, `get_riwayat_cuti`, `get_my_timeoff_request_detail`, `hr_get_leave_list_v2`, serta pemindaian kolom `information_schema`/`pg_attribute`): `public.rh_cuti_table_name()`, `public.rh_cuti_schema_info()`, `public.rh_cuti_quota_table_name()`, dan perluasan `public.rh_reimbursement_table_name()`.
+  2. Menghilangkan seluruh referensi statis waktu-kompilasi ke `public.cuti`, `public.cuti%ROWTYPE`, maupun `public.cuti_tahunan`; seluruh fungsi & trigger kini memakai `jsonb` + `EXECUTE format(...)` dengan adaptasi nama kolom aktual (`id`/`request_id`, `employee_id`/`nik`, `kode_cuti`/`kode`, `tanggal_mulai`/`start_date`, `tanggal_selesai`/`end_date`, `status_atasan`/`status_hr`/`status`).
+  3. Menambahkan guard `IS NOT NULL` sebelum `daterange` pada `rh_prevent_cuti_overlap()` untuk mencegah rentang tak terbatas pada baris lama, constraint `NOT VALID` agar baris historis tidak memicu `23514`, serta pesan diagnostik daftar tabel `public` bila tabel Time Off tetap tidak ditemukan.
 
+---
 
+### Segmen W — Perbaikan Tampilan Mobile Detail Time Off, Pembatalan Pengajuan Mobile, & Proporsi Foto/Peta Presensi (`v14.13.0-hris-mobile-fixes`)
 
+#### 1. Hasil Reading & Analisa 3 Poin Koreksi Pengguna
+1. **Pembatalan Time Off & Reimbursement di Mobile**:
+   - Tombol pembatalan dan kotak alasan `.rk-cuti-cancel-box` sebelumnya hanya memiliki CSS di bawah scope desktop (`body.rh-desk-on`) dan tidak ter-style di mobile; tombol ghost Reimbursement `#reimbursementApp .rk-btn-xs.ghost` belum memiliki rule CSS mobile.
+   - Fungsi `openReimbursementHistoryDetail` yang dipanggil oleh `onclick="..."` pada daftar riwayat & tombol **Ajukan Pembatalan** di mobile `#s-reimbursement` ternyata belum diekspor ke `window` dari `<script type="module">`, sehingga klik pada item riwayat maupun tombol pembatalan Reimbursement di mobile gagal memanggil handler.
+   - Data `DATA.cutiList` mobile dan helper pembatalan (`rhCanDirectCancelTimeOff`, `rhCanRequestCancelTimeOff`, `rhCanDirectCancelReimbursement`, `rhCanRequestCancelReimbursement`) belum memetakan varian kolom (`manager_status`, `hr_status`, `superadmin_status`, `status`, `final_status`, `approval_status`, `MENUNGGU_*`, `PENDING_*`). Selain itu, membuka pengajuan milik sendiri lewat tab Inbox ("Untuk Anda") bisa terbaca `fromAppr = true` dan menyembunyikan kontrol pembatalan, serta posisi kotak alasan berada di bawah pratinjau lampiran yang tinggi.
+2. **Ruang Kosong Besar di Atas Detail Mobile Time Off & Layar Detail Terkait (`#s-cdet`, `#s-rdet`, `#s-adet`)**:
+   - Kelas `.det-hero` selalu memaksa `height: 220px` bahkan pada `#s-cdet` yang tidak memiliki peta maupun foto bukti, sehingga meninggalkan blok hijau kosong 220px di atas `.det-body` (persis seperti foto lampiran pengguna). Hal serupa terjadi pada `.rh-reim-evidence-hero` (`min-height: 176px`) ketika Reimbursement tidak memiliki lampiran, serta `#s-cdet`/`#s-rdet` kekurangan safe-area `padding-bottom` sehingga lampiran PDF/nama file di bawah terpotong bar navigasi ponsel.
+3. **Foto Bocor & Proporsi Peta/Foto di Persetujuan Presensi Dinas Luar (`#s-adet`)**:
+   - `.det-hero`, `.map-half`, dan `.ph-half` memakai `overflow: visible` dan pembagian tidak simetris (`52%` / `48%`), sementara aturan CSS `#adEvidenceBox img { max-height: 260px; object-fit: contain; border-radius: 10px; }` di bagian bawah CSS bentrok dengan tinggi `.det-hero` (`220px`) sehingga foto selfie portrait meluber ke luar wadah dan tidak proporsional terhadap peta Leaflet; selain itu `.det-pill` (`z-index: 2`) kalah tinggi dari layer Leaflet (`z-index: 400`).
+
+#### 2. Perbaikan yang Diterapkan (`v14.13.0-hris-mobile-fixes`)
+1. **`/index.html`**:
+   - Menambahkan helper `rhExtractTimeOffStatusPair` & `rhNormalizeMobileCutiRow`, memperbarui `rhNormalizeCancelState`, `rhCanDirectCancelTimeOff`, `rhCanRequestCancelTimeOff`, `rhCanDirectCancelReimbursement`, `rhCanRequestCancelReimbursement`, `loadCutiList`, `loadCutiListSilent`, `renderCutiList`, `cutiStatus`, `openCutiDetail`, serta `handleMobileNotificationClick` (`data-notif-my-request="1"`) agar pembatalan pengajuan Time Off & Reimbursement (baik **Batalkan Pengajuan** saat pending maupun **Ajukan Pembatalan** ber-alasan saat disetujui) konsisten tampil, bisa diklik di mobile, dan otomatis fokus ke kolom alasan pembatalan.
+   - Mengekspor `openReimbursementHistoryDetail`, `openMobileReimbursementDetail`, dan `renderAbsenDetail` ke `window` agar seluruh `onclick` inline mobile bekerja tanpa error scope module.
+   - Menambahkan gaya mobile untuk `.rk-cuti-cancel-box` dan `#reimbursementApp .rk-btn-xs.ghost`, memindahkan blok kontrol pembatalan ke atas pratinjau lampiran, membatasi tinggi pratinjau PDF/gambar di mobile agar tetap proporsional, serta menambahkan `padding-bottom: calc(36px + env(safe-area-inset-bottom))` dan `word-break: break-all` pada tautan nama file lampiran.
+   - Memperbarui `.det-hero` dengan varian `.det-hero.is-status-only` (tinggi kompak menyesuaikan pill status, menghilangkan ruang kosong 220px pada `#s-cdet` dan `#s-adet` tanpa media), `.rh-reim-evidence-hero.is-compact` pada `#s-rdet` tanpa lampiran, serta `.det-hero.is-split` (`grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px; height: clamp(200px, 30dvh, 240px); overflow: hidden;`) dan `#adEvidenceBox img { width: 100%; height: 100%; max-height: 100%; object-fit: cover; object-position: center 20%; border-radius: 0; }` dengan `.det-pill { z-index: 600 }` di `#s-adet`.
+   - Menyinkronkan versi ke `RH_HTML_RELEASE = 'v14.13.0-hris-mobile-fixes'`, `RH_DISPLAY_VERSION = 'v14.13.0'`, dan registrasi `./sw.js?v=91`.
+2. **`/sw.js`**:
+   - Menyinkronkan `RH_SW_RELEASE = 'v91-hris-mobile-fixes'`, `RH_EXPECTED_HTML_RELEASE = 'v14.13.0-hris-mobile-fixes'`, dan `RH_SHELL_CACHE = 'rehholz-app-shell-v91'`.
+3. **`/tests/pure-logic.test.mjs`**:
+   - Menambahkan unit test untuk `rhExtractTimeOffStatusPair`, varian status pembatalan mobile Time Off & Reimbursement, rule CSS `.det-hero.is-status-only`, `.det-hero.is-split`, `#adEvidenceBox img`, `.rh-reim-evidence-hero.is-compact`, `#reimbursementApp .rk-btn-xs.ghost`, `data-notif-my-request="1"`, serta ekspor `window.openReimbursementHistoryDetail`.
+
+#### 3. Hasil Pengujian & Verifikasi (`v14.13.0-hris-mobile-fixes`)
+1. **Unit Test (`node --test tests/pure-logic.test.mjs`)**: **43/43 PASS** (`0` gagal).
+2. **Build & Lint (`compile_applet` & `lint_applet`)**: **Berhasil tanpa error**.
+3. **Verifikasi Visual Browser Mobile (`playwright-cli`, viewport `390x844`)**:
+   - `#s-cuti` -> klik **Ajukan Pembatalan** -> `#s-cdet`: header `.det-hero.is-status-only` kompak (tanpa ruang kosong 220px), kotak alasan & tombol **Ajukan Pembatalan** tampil rapi dan jelas tanpa terpotong.
+   - `#s-reimbursement` -> klik **Ajukan Pembatalan** -> `#s-rdet`: header `.rh-reim-evidence-hero.is-compact` kompak, kotak alasan pembatalan tampil rapi di mobile.
+   - `#s-adet` (Presensi dinas luar dengan peta Leaflet + foto selfie portrait tinggi `300x540`): peta dan foto terbagi tepat 50/50 sejajar, pill status tampil rapi di atas batas peta/foto, dan foto terpotong bersih di dalam frame tanpa kebocoran ke body (`0` console error/warning).
