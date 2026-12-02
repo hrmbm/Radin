@@ -489,5 +489,72 @@ Dokumen ini mencatat seluruh hasil analisa teknis per segmen kode, akar masalah 
   3. Menjeda sementara trigger user non-internal pada `public.absensi` (`DISABLE TRIGGER` -> dua `UPDATE` backfill -> `ENABLE TRIGGER` termasuk blok `EXCEPTION`) agar baris historis pra-aturan tetap bersih tanpa terhenti oleh trigger validasi live.
   4. Memasang dua trigger `aaa_rh_normalize_absensi_area_trg` (sebelum `hris_validate_outside_location_attendance()`) dan `zzz_rh_normalize_absensi_area_trg` (sesudahnya, sebelum `CHECK`), serta memperbaiki kolom `migration_key` (`'20261202_absensi_area_check_v2'`).
 
+---
+
+## Analisa & Perbaikan Lanjutan (`v14.11.0-hris-iphone-cancel`)
+
+### Segmen T — Hasil Reading & Analisa 15 Permintaan Pengguna
+1. **Pembatalan Pengajuan Reimbursement & Time Off yang Belum Di-approve (Mobile & Desktop)**:
+   - Di mobile Time Off (`openCutiDetail`, `renderCutiList`) dan Reimbursement (`paintReimbursementPage`, `buildReimbursementApprovalDetail`), sebelumnya hanya ada aksi approve/reject untuk approver dan belum ada aksi pembatalan oleh pengaju ketika status masih `PENDING`.
+   - Pada desktop, `openReimbursementHistoryDetail()` selalu memanggil `openMobileReimbursementDetail()` (membuka layar mobile `#s-rdet` yang tersembunyi di mode desktop), padahal `RHDeskApi.reimbursementView(row)` sudah tersedia untuk membuka modal detail desktop. Selain itu, karyawan biasa (`KARYAWAN`) di desktop `#rkp-timeoffRequest` belum memiliki panel daftar riwayat pengajuan Time Off pribadi untuk melihat/membatalkan pengajuannya.
+2. **Pengajuan Pembatalan untuk Pengajuan yang Sudah Di-approve (Alasan + Alur Approval Sama)**:
+   - Untuk pengajuan berstatus `DISETUJUI` / `APPROVED`, pengaju memerlukan tombol **Ajukan Pembatalan** dan kolom isian `alasanPembatalan` (wajib >= 3 karakter). Alur persetujuan pembatalan mengikuti persetujuan 2 tahap yang sama (`ATASAN` -> `SUPERADMIN/HR`) lengkap dengan dukungan delegasi approval (`rh_delegators_for_actor`, `rh_actor_has_superadmin_delegation`) dan pemulihan kuota `cuti_tahunan` ketika pembatalan Time Off `CT` disetujui final.
+   - Agar antrean persetujuan eksisting tetap aman dan kompatibel dengan database live, ditambahkan RPC khusus `rh_get_pending_cancellation_approvals(p_token)` untuk menyuplai antrean persetujuan pembatalan Time Off & Reimbursement ke `loadApprovalQueueCanonical()`, plus RPC pembatalan `rh_cancel_cuti_request`, `rh_request_cuti_cancellation`, `rh_process_cuti_cancellation`, `rh_cancel_reimbursement_request`, `rh_request_reimbursement_cancellation`, dan `rh_process_reimbursement_cancellation`.
+3. **Cegah Time Off Berbeda / Double di Hari yang Sama**:
+   - Validasi harus berjalan di dua sisi: helper murni `rhFindOverlappingTimeOff` di client (`submitCuti` mobile & `submitDesktopTimeOffRequest` desktop, memeriksa cache & mengambil `getRiwayatCuti` jika belum dimuat) serta trigger SQL `BEFORE INSERT` `rh_trg_prevent_cuti_overlap()` pada `public.cuti` untuk memblokir rentang `[tanggal_mulai, tanggal_selesai]` yang tumpang tindih dengan pengajuan aktif (`PENDING` atau `DISETUJUI`, bukan `DITOLAK` / `DIBATALKAN`).
+4. **Mobile "Laporan Tim Saya" -> Klik Bawahan Buka Histori Kehadiran Karyawan**:
+   - Di `#s-team` (`loadTeamActivity`) klik nama sebelumnya memanggil `karOpenDetail` yang hanya untuk admin/HR, sementara di `#s-home` (`renderTeam`) avatar tim belum interaktif. Keduanya diarahkan ke `openTeamMemberHistory(nik, nama)` yang memuat `#s-log` dengan `hrGetEmployeeHistory(nik, y, m)` dan pengelompokan tanggal `rhGroupAttendanceHistoryByDate`.
+5. **iPhone PWA Reload & Pembaruan Versi Otomatis**:
+   - Di PWA standalone iPhone tidak ada tombol reload browser dan iOS sering membekukan bfcache (`pageshow` `ev.persisted`). Solusi: tambahkan opsi **Muat Ulang Aplikasi** (shell/reload tanpa menghapus sesi login) di `openRefreshOptions()` serta menu di `#s-akun`, aktifkan pengecekan versi `rhCheckForAppUpdate(true)` saat `pageshow`, dan sinkronkan versi HTML/SW ke `v14.11.0-hris-iphone-cancel` / `v89-hris-iphone-cancel`.
+6. **Masalah GPS iPhone Sering Macet & Install PWA dari Browser Non-Safari iOS**:
+   - Di iOS Safari/WKWebView, `getCurrentPosition({ enableHighAccuracy: true })` kerap hang hingga timeout bila satelit GPS lemah di dalam ruangan. Perbaikan: strategi dual-request & watch restart dengan fallback `enableHighAccuracy: false` jika dalam ~4–5 detik tidak ada respons high-accuracy, pesan error spesifik untuk izin ditolak (`code === 1`), dan helper murni `rhEvaluateGpsFix`.
+   - Untuk iOS selain Safari (`CriOS`, `FxiOS`, `EdgiOS`, `OPiOS`, `GSA`, WebView), ditambahkan deteksi `rhDetectIosBrowserKind()` serta tombol **Salin Tautan untuk Safari** (`#rhPwaCopyLinkBtn`) pada `#ovPwaInstallGuide` karena Apple hanya mengizinkan *Add to Home Screen* via Safari.
+7. **Manajemen Data -> Penyesuaian Data Hari Ini (`date === todayISO()`)**:
+   - Baris 15485 pada `adminSaveAttendanceAdjustment` menolak `action === 'INSERT' && date >= todayISO()`, dan fungsi SQL historis `hr_save_attendance_adjustment` biasanya memakai guard tanggal serupa. Keduanya dilonggarkan menjadi `date > todayISO()` agar admin dapat menambahkan penyesuaian absensi untuk **hari ini** ketika terjadi kendala absen pagi.
+8. **Kompatibilitas iPhone Semua Versi**:
+   - Menghindari fitur JS modern yang bermasalah di Safari iOS lama (nol regex lookbehind), mempertahankan input mobile minimal `16px` agar iOS tidak auto-zoom, `-webkit-sticky`, `-webkit-overflow-scrolling: touch`, `-webkit-fill-available`, `playsinline` / `webkit-playsinline` video, serta guard `env(safe-area-inset-*)`.
+9. **Tombol Checkpoint di Bawah Clock In / Clock Out**:
+   - Menambahkan tombol `#btnCheckpoint` rata tengah di bawah `.clock-pill` pada `#s-home` dengan gaya senada yang membuka layar `#s-checkpoint` (`Sedang dalam penambahan fitur`).
+10 & 15. **UI Clean (Hapus Panduan Tidak Penting)**:
+   - Menghapus teks panduan pengisi/basa-basi seperti `#bootHint` (`✓ Siap`), `"Tanda * wajib diisi."`, `"Kolom bertanda * wajib diisi."`, subjudul penjelasan berlebih di form/riwayat Reimbursement tanpa menghapus validasi maupun pesan error.
+11. **Pencatatan Progress Kontinu**:
+   - Seluruh temuan reading/analisa, implementasi, dan hasil pengujian dicatat berurutan di `/PROGRESS_ANALYSIS.md`.
+12. **Perbaikan Double Sort Header Rekap Absensi & Laporan Absensi**:
+   - Aturan CSS global `table th::after` dan `rhInitTableSorting()` sebelumnya menempel pada semua `<table>` termasuk `.rk-att-monitor-table` (`th[data-att-sort]`), `.rk-att-summary-table` (`th[data-summary-sort]`), dan `.rk-employee-directory` (`th[data-emp-sort]`) yang sudah mengelola panah teks dan pengurutan datanya sendiri, sehingga timbul ikon panah ganda dan bentrok DOM sort.
+13. **Freeze Header Semua Tabel**:
+   - Menjadikan aturan sticky `thead th` pada `.rk-table-wrap`, `.rk-manage-table-wrap`, dan wrapper tabel lain aktif di seluruh ukuran viewport (dengan tinggi scroll terukur) serta membungkus `#rkIncExclusionList` ke dalam `.rk-table-wrap`.
+14. **Optimasi Rekap Time Off (`#rkp-cuti`)**:
+   - Mengganti `empFind(nik)` dari pencarian linear `O(N)` per baris menjadi lookup map `O(1)`, menambah paginasi bertahap `50` baris (`cutiUI.pageSize = 50`) dengan tombol **Tampilkan lebih banyak**, debounce `160ms` pada input `#rkCutiQ`, dan hidrasi avatar terbatas pada baris yang tampil.
+
+---
+
+### Segmen U — Audit Menyeluruh 15 Poin, Perbaikan Gap Tersembunyi, & 2 Fitur Tambahan (`v14.12.0-hris-checkpoint-announcement`)
+
+#### 1. Pilahan Status 15 Poin (Sudah Dikerjakan vs Gap yang Ditemukan Saat Audit)
+- **Sudah Dikerjakan & Terverifikasi (Client)**:
+  - **Poin 1** (*Batal pengajuan belum di-approve, mobile & desktop*): tersedia di `renderCutiList`, `openCutiDetail`, `paintReimbursementPage`, `buildReimbursementApprovalDetail`, `renderTimeOffRequestHistory`, `openDesktopCutiDetail`, dan `RHDeskApi.reimbursementView`. **Perbaikan sinkronisasi cache**: `cancelCutiRequest()` kini ikut menyelaraskan `statusAtasan: 'DIBATALKAN'` & `statusHR: 'DIBATALKAN'` pada cache lokal.
+  - **Poin 2** (*Ajukan pembatalan setelah disetujui dengan alasan & approval 2 tahap*): implementasi lengkap `submitCutiCancellationRequest`, `submitReimbursementCancellationRequest`, serta `rh_get_pending_cancellation_approvals` di `loadApprovalQueueCanonical()`. *(Catatan: migrasi `20261203_cancellations_overlap_and_today_adjust.sql` wajib sudah dijalankan di Supabase SQL Editor agar RPC & trigger server aktif).*
+  - **Poin 4** (*Laporan Tim Saya di mobile -> klik anggota tim buka histori kehadiran*): baris di `#s-home` (`renderTeam`) dan `#s-team` (`loadTeamActivity`) memanggil `openTeamMemberHistory(x.nik, x.nama)` dan merender histori harian di `#s-log`.
+  - **Poin 5** (*PWA iPhone reload & auto-update*): opsi **Muat Ulang Aplikasi** (`reloadAppShellOnly`), auto-cek versi saat `pageshow` / `visibilitychange` / `online`, dan sinkronisasi versi HTML/SW (`v14.12.0` / `v90`).
+  - **Poin 6** (*GPS iPhone & install dari browser selain Safari*): `refreshGps` memakai dual-request + fallback `enableHighAccuracy: false` setelah 4,5 detik + hard timeout 11,5 detik; `#ovPwaInstallGuide` mendeteksi browser non-Safari iOS (`rhDetectIosBrowserKind`) dengan tombol **Salin Tautan untuk Safari**.
+  - **Poin 7** (*Penyesuaian Data hari ini*): validasi client `rhIsValidAdjustmentDate` mengizinkan `date <= todayISO()` untuk `INSERT` dan `UPDATE`. *(Bergantung pada `20261203_cancellations_overlap_and_today_adjust.sql` di Supabase).*
+  - **Poin 8** (*Kompatibilitas iPhone semua versi*): 0 regex lookbehind, input mobile `16px`, `-webkit-sticky`, `-webkit-overflow-scrolling: touch`, `100dvh`/`-webkit-fill-available`, `playsinline`, guard safe-area.
+  - **Poin 9** (*Tombol Checkpoint di bawah Clock In/Out*): `#btnCheckpoint` menuju `#s-checkpoint` (`Sedang dalam penambahan fitur`) — sekaligus ditingkatkan tampilannya pada Tambahan #1.
+  - **Poin 10 & 15** (*UI Clean tanpa panduan berlebihan*): teks panduan basa-basi dihapus dan catatan sinkronisasi kalender `#rkCalSyncNote` disesuaikan ke bahasa Indonesia ringkas.
+  - **Poin 11** (*Catatan progress*): seluruh hasil analisa dan perubahan ditulis kontinu di `PROGRESS_ANALYSIS.md`.
+- **Gap / Bug Tersembunyi yang Ditemukan Saat Audit & Telah Diperbaiki (`v14.12.0`)**:
+  - **Poin 3 (*Bug Argumen `rhFindOverlappingTimeOff`*)**: definisi fungsi menerima 4 parameter `(existingList, startDate, endDate, excludeId)`, tetapi pemanggil di `submitCuti` (mobile) dan `submitDesktopTimeOffRequest` (desktop) sebelumnya mengirim 5 argumen dengan `S.user.nik` sebagai argumen ke-2 sehingga pengecekan tanggal selalu gagal (`return null`). Diperbaiki dengan memfilter baris milik `S.user.nik` terlebih dahulu lalu memanggil `rhFindOverlappingTimeOff(ownRows, mulai, selesai, null)` pada mobile maupun desktop.
+  - **Poin 14 (*Optimasi Rekap Time Off `#rkp-cuti`*)**: `empCurrentList()` sebelumnya membuat array baru `(DATA.karList || []).map(empNormalize)` setiap kali dipanggil saat halaman Daftar Karyawan belum pernah dibuka, sehingga `_empLookupCache` di `empFind(nik)` selalu cache-miss dan menormalisasi ulang seluruh karyawan di setiap baris `paintCuti()`. Diperbaiki dengan memoize `_empFallbackNormCache` (lookup menjadi `O(1)` per baris), menghapus `.map(empNormalize)` ganda di `empManagerOf`/`empSubordinatesOf`, dan menjaga hidrasi foto hanya bila elemen wajah ada.
+  - **Poin 12 & 13 (*Double sort & Freeze header*)**: ditambahkan `data-no-auto-sort="1"` pada kolom `Aksi` tabel `#rkp-cuti`, `#rkp-delegation`, dan riwayat `#rkp-timeoffRequest`, serta cakupan `border-collapse: separate; border-spacing: 0` ke semua `.rk-table-wrap table` dan `.rk-employee-directory-wrap table` agar `position: sticky` stabil di semua browser termasuk iOS Safari.
+
+#### 2. Implementasi 2 Tambahan Pengguna
+1. **Tambahan #1 — Peningkatan Visibilitas Tombol `Checkpoint` (`#btnCheckpoint`)**:
+   - Gaya `.checkpoint-pill-btn` diperbarui menjadi gradien hijau ReHolz ber-kontras tinggi (`linear-gradient(135deg, #007850 0%, #005C3D 100%)`), border `#004C33`, teks & ikon pin lokasi `#FFFFFF`, serta bayangan halus sehingga senada dengan tema Clock In / Clock Out dan jauh lebih menonjol di tengah.
+2. **Tambahan #2 — Slot Pengumuman di Bawah Mobile + Popup + Settings Superadmin**:
+   - Menambahkan **Pengumuman** pada `SETTINGS_SUBPAGES` dan Hub **Settings** (`#rkp-announcement`), lengkap dengan toggle aktif/nonaktif, judul, isi pengumuman, pratinjau mobile langsung, dan penyimpanan lewat `rhWorkRules.save()` ke `hr_app_rules` (`RH_WORK_RULES.announcement`).
+   - Menambahkan slot `#homeAnnouncementSlot` di bagian paling bawah `#s-home .wrap` (di bawah `#teamBlock`) yang tampil otomatis saat pengumuman aktif, dan saat diklik membuka popup modal `#ovAnnouncement` berisi judul, isi pengumuman lengkap, dan info pembaruan.
+
+
+
 
 

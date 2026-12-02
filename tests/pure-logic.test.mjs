@@ -22,9 +22,13 @@ function extractScripts(sourceHtml) {
 }
 
 function loadPureHelpersFromHtml() {
+  const workRulesMatch = html.match(
+    /function rhNormalizeAnnouncement[\s\S]*?function rhNormalizeWorkRules[\s\S]*?\n\}/
+  );
   const fnMatch = html.match(
     /function rhShouldShowRemainingLeave[\s\S]*?function rhApplyWorkRuleRowMutation[\s\S]*?\n\}/
   );
+  assert.ok(workRulesMatch, 'Work rules & announcement pure functions should exist in index.html');
   assert.ok(fnMatch, 'Pure helper functions should exist in index.html');
   const ctx = {
     RH_STANDARD_AREAS: [
@@ -37,7 +41,7 @@ function loadPureHelpersFromHtml() {
     ]
   };
   vm.createContext(ctx);
-  vm.runInContext(fnMatch[0], ctx);
+  vm.runInContext(fnMatch[0] + '\n' + workRulesMatch[0], ctx);
   return ctx;
 }
 
@@ -589,7 +593,7 @@ test('Secondary homebase Settings UI and PM Pasuruan Extra Transport clause are 
   assert.ok(html.includes('id="rkRulesResetOfficesBtn"'), 'Reset Default Lokasi button exists');
   assert.ok(html.includes('id="rkFormulaExtraTransportPmPasuruan"'), 'PM Pasuruan extra transport rate field exists');
   assert.ok(html.includes('employeeSecondaryOffices'), 'Rules state persists employeeSecondaryOffices');
-  assert.ok(sw.includes('v88-hris-area-nav') && html.includes('v14.10.1-hris-area-nav'), 'Release markers synchronized');
+  assert.ok(sw.includes('v90-hris-checkpoint-announcement') && html.includes('v14.12.0-hris-checkpoint-announcement'), 'Release markers synchronized');
 });
 
 test('rhFindMapEntryByNik and rhResolveEmployeeSecondaryOffices handle NIK case and whitespace tolerance', () => {
@@ -902,6 +906,184 @@ test('Mobile detail screens wire goBack(backTarget()) and rhReturnFromApprovalDe
   assert.ok(html.includes('rhReturnFromApprovalDetail('), 'Mobile approval actions return via rhReturnFromApprovalDetail');
   assert.ok(html.includes('rhAttendanceAreaMarker(areaCanonical || areaVal)'), 'adminSaveAttendanceAdjustment uses canonical RHAREA markers');
 });
+
+test('rhNormalizeCancelState, rhCanDirectCancel*, and rhCanRequestCancel* enforce cancellation rules', () => {
+  const {
+    rhNormalizeCancelState,
+    rhCanDirectCancelTimeOff,
+    rhCanRequestCancelTimeOff,
+    rhCanDirectCancelReimbursement,
+    rhCanRequestCancelReimbursement
+  } = loadPureHelpersFromHtml();
+
+  const cutiPending = { id: 1, nik: 'E01', statusAtasan: 'PENDING', statusHR: 'PENDING' };
+  const cutiPartial = { id: 2, nik: 'E01', statusAtasan: 'DISETUJUI', statusHR: 'PENDING' };
+  const cutiApproved = { id: 3, nik: 'E01', statusAtasan: 'DISETUJUI', statusHR: 'DISETUJUI' };
+  const cutiRejected = { id: 4, nik: 'E01', statusAtasan: 'DITOLAK', statusHR: 'PENDING' };
+  const cutiCancelReq = { id: 5, nik: 'E01', statusAtasan: 'DISETUJUI', statusHR: 'DISETUJUI', cancel_status: 'PENDING_HR', cancel_reason: 'Jadwal berubah' };
+  const cutiCancelled = { id: 6, nik: 'E01', statusAtasan: 'DIBATALKAN', statusHR: 'DIBATALKAN', cancel_status: 'DISETUJUI' };
+
+  assert.equal(rhCanDirectCancelTimeOff(cutiPending, 'E01'), true);
+  assert.equal(rhCanDirectCancelTimeOff(cutiPartial, 'E01'), true);
+  assert.equal(rhCanDirectCancelTimeOff(cutiPending, 'E02'), false);
+  assert.equal(rhCanDirectCancelTimeOff(cutiApproved, 'E01'), false);
+  assert.equal(rhCanDirectCancelTimeOff(cutiRejected, 'E01'), false);
+  assert.equal(rhCanRequestCancelTimeOff(cutiApproved, 'E01'), true);
+  assert.equal(rhCanRequestCancelTimeOff(cutiPending, 'E01'), false);
+  assert.equal(rhCanRequestCancelTimeOff(cutiCancelReq, 'E01'), false);
+  assert.equal(rhCanRequestCancelTimeOff(cutiCancelled, 'E01'), false);
+
+  const stPendingHr = rhNormalizeCancelState(cutiCancelReq);
+  assert.equal(stPendingHr.isCancelPending, true);
+  assert.equal(stPendingHr.isCancelPendingHr, true);
+  assert.equal(stPendingHr.isCancelPendingAtasan, false);
+  assert.equal(stPendingHr.isCancelled, false);
+  assert.equal(rhNormalizeCancelState(cutiCancelled).isCancelled, true);
+
+  const reimPending = { id: 'R1', employee_id: 'E01', status: 'PENDING_ATASAN' };
+  const reimApproved = { id: 'R2', employee_id: 'E01', status: 'DISETUJUI' };
+  const reimReq = { id: 'R3', employee_id: 'E01', status: 'DISETUJUI', cancel_status: 'PENDING_ATASAN', cancel_reason: 'Salah nominal' };
+  assert.equal(rhCanDirectCancelReimbursement(reimPending, 'E01'), true);
+  assert.equal(rhCanDirectCancelReimbursement(reimApproved, 'E01'), false);
+  assert.equal(rhCanRequestCancelReimbursement(reimApproved, 'E01'), true);
+  assert.equal(rhCanRequestCancelReimbursement(reimReq, 'E01'), false);
+  assert.equal(rhCanRequestCancelReimbursement(reimApproved, 'E09'), false);
+});
+
+test('rhIsTimeOffRowActive and rhFindOverlappingTimeOff block duplicate/same-day active Time Off and allow after cancel/reject', () => {
+  const { rhIsTimeOffRowActive, rhFindOverlappingTimeOff } = loadPureHelpersFromHtml();
+  const list = [
+    { id: 10, kode: 'CT', tanggalMulai: '2026-12-10', tanggalSelesai: '2026-12-12', statusAtasan: 'DISETUJUI', statusHR: 'PENDING' },
+    { id: 11, kode: 'SK', tanggalMulai: '2026-12-15', tanggalSelesai: '2026-12-15', statusAtasan: 'DITOLAK', statusHR: 'PENDING' },
+    { id: 12, kode: 'IZ', tanggalMulai: '2026-12-16', tanggalSelesai: '2026-12-16', statusAtasan: 'DIBATALKAN', statusHR: 'DIBATALKAN' }
+  ];
+  assert.equal(rhIsTimeOffRowActive(list[0]), true);
+  assert.equal(rhIsTimeOffRowActive(list[1]), false);
+  assert.equal(rhIsTimeOffRowActive(list[2]), false);
+
+  assert.equal(rhFindOverlappingTimeOff(list, '2026-12-11', '2026-12-11').id, 10);
+  assert.equal(rhFindOverlappingTimeOff(list, '2026-12-12', '2026-12-14').id, 10);
+  assert.equal(rhFindOverlappingTimeOff(list, '2026-12-11', '2026-12-11', 10), null);
+  assert.equal(rhFindOverlappingTimeOff(list, '2026-12-15', '2026-12-16'), null);
+});
+
+test('rhGroupAttendanceHistoryByDate, rhBuildEmployeeLookupMap, rhEvaluateGpsFix, rhDetectIosBrowserKind, and rhIsValidAdjustmentDate behave accurately', () => {
+  const {
+    rhGroupAttendanceHistoryByDate,
+    rhBuildEmployeeLookupMap,
+    rhEvaluateGpsFix,
+    rhDetectIosBrowserKind,
+    rhIsValidAdjustmentDate
+  } = loadPureHelpersFromHtml();
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+
+  const grouped = plain(rhGroupAttendanceHistoryByDate([
+    { tanggal: '2026-12-01', tipe: 'CLOCK_IN', jam: '08:01:00', area: 'Dalam Kantor' },
+    { tanggal: '2026-12-01', tipe: 'CLOCK_OUT', jam: '17:02:00', area: 'Dalam Kantor' },
+    { tanggal: '2026-11-30', tipe: 'MASUK', waktu: '2026-11-30T08:15:00' }
+  ]));
+  assert.equal(grouped.length, 2);
+  assert.equal(grouped[0].tanggal, '2026-12-01');
+  assert.equal(grouped[0].status, 'HADIR');
+  assert.equal(grouped[1].tanggal, '2026-11-30');
+  assert.equal(grouped[1].masuk.jam, '08:15:00');
+  assert.equal(grouped[1].status, 'BELUM CLOCK OUT');
+
+  const empMap = rhBuildEmployeeLookupMap([{ employee_id: 'rh-01', nama: 'Adi' }]);
+  assert.equal(empMap['RH-01'].nama, 'Adi');
+  assert.equal(empMap['rh-01'].nama, 'Adi');
+
+  const now = 1_700_000_000_000;
+  assert.equal(rhEvaluateGpsFix({ latitude: -7.29, longitude: 112.71, accuracy: 25 }, now - 5000, now).isFresh, true);
+  assert.equal(rhEvaluateGpsFix({ latitude: -7.29, longitude: 112.71, accuracy: 25 }, now - 45000, now).isFresh, false);
+  assert.equal(rhEvaluateGpsFix({ latitude: 999, longitude: 112.71, accuracy: 25 }, now, now).valid, false);
+
+  const safariUa = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+  const chromeIosUa = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0.6478.108 Mobile/15E148 Safari/604.1';
+  const androidUa = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36';
+  assert.equal(rhDetectIosBrowserKind(safariUa, 5, 'iPhone'), 'safari');
+  assert.equal(rhDetectIosBrowserKind(chromeIosUa, 5, 'iPhone'), 'non-safari');
+  assert.equal(rhDetectIosBrowserKind(androidUa, 5, 'Linux armv8l'), 'other');
+
+  assert.equal(rhIsValidAdjustmentDate('INSERT', '2026-12-03', '2026-12-03'), true);
+  assert.equal(rhIsValidAdjustmentDate('INSERT', '2026-12-02', '2026-12-03'), true);
+  assert.equal(rhIsValidAdjustmentDate('INSERT', '2026-12-04', '2026-12-03'), false);
+  assert.equal(rhIsValidAdjustmentDate('UPDATE', '2026-12-03', '2026-12-03'), true);
+});
+
+test('Checkpoint UI, iPhone PWA/GPS compatibility, sticky table headers, single sort arrow, clean UI, and 20261203 SQL migration are wired', () => {
+  assert.ok(!/\(\?<[=!]/.test(html), 'No JS regex lookbehind assertions (compatible with iOS Safari < 16.4)');
+  assert.ok(html.includes('id="btnCheckpoint"') && html.includes('id="s-checkpoint"'));
+  assert.ok(html.includes('Sedang dalam penambahan fitur'));
+  assert.ok(html.includes('id="btnMobReloadApp"') && html.includes('Muat Ulang Aplikasi'));
+  assert.ok(html.includes('id="rhPwaCopyLinkBtn"'));
+  assert.ok(html.includes('openTeamMemberHistory('));
+  assert.ok(!html.includes('* wajib diisi'));
+
+  const sql20261203 = fs.readFileSync(
+    new URL('../database/migrations/20261203_cancellations_overlap_and_today_adjust.sql', import.meta.url),
+    'utf8'
+  );
+  assert.ok(sql20261203.includes('rh_trg_prevent_cuti_overlap'));
+  assert.ok(sql20261203.includes('CREATE OR REPLACE FUNCTION public.rh_cancel_cuti_request('));
+  assert.ok(sql20261203.includes('CREATE OR REPLACE FUNCTION public.rh_request_cuti_cancellation('));
+  assert.ok(sql20261203.includes('CREATE OR REPLACE FUNCTION public.rh_process_cuti_cancellation('));
+  assert.ok(sql20261203.includes('CREATE OR REPLACE FUNCTION public.rh_cancel_reimbursement_request('));
+  assert.ok(sql20261203.includes('CREATE OR REPLACE FUNCTION public.rh_request_reimbursement_cancellation('));
+  assert.ok(sql20261203.includes('CREATE OR REPLACE FUNCTION public.rh_process_reimbursement_cancellation('));
+  assert.ok(sql20261203.includes('CREATE OR REPLACE FUNCTION public.rh_get_pending_cancellation_approvals('));
+  assert.ok(sql20261203.includes('hr_save_attendance_adjustment'));
+  assert.ok(sql20261203.includes("NOTIFY pgrst, 'reload schema';"));
+});
+
+test('rhNormalizeAnnouncement, rhHasActiveAnnouncement, and rhWorkRules handle Superadmin announcement settings', () => {
+  const {
+    rhNormalizeAnnouncement,
+    rhHasActiveAnnouncement,
+    rhDefaultWorkRules,
+    rhNormalizeWorkRules
+  } = loadPureHelpersFromHtml();
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+
+  const emptyAnn = plain(rhNormalizeAnnouncement(null));
+  assert.equal(emptyAnn.active, false);
+  assert.equal(emptyAnn.title, '');
+  assert.equal(rhHasActiveAnnouncement(emptyAnn), false);
+
+  // Active flag without title or content cannot show an empty banner
+  assert.equal(rhHasActiveAnnouncement({ active: true, title: '   ', content: '' }), false);
+
+  const validAnn = plain(rhNormalizeAnnouncement({
+    active: true,
+    title: '  Libur   Nasional  ',
+    content: 'Kantor tutup besok.',
+    updatedAt: '2026-12-01T10:00:00Z',
+    updatedBy: 'Direktur'
+  }));
+  assert.equal(validAnn.active, true);
+  assert.equal(validAnn.title, 'Libur Nasional');
+  assert.equal(validAnn.content, 'Kantor tutup besok.');
+  assert.equal(rhHasActiveAnnouncement(validAnn), true);
+
+  const def = plain(rhDefaultWorkRules());
+  assert.equal(def.announcement.active, false);
+
+  const normalized = plain(rhNormalizeWorkRules({ announcement: validAnn }));
+  assert.equal(normalized.announcement.active, true);
+  assert.equal(normalized.announcement.title, 'Libur Nasional');
+  assert.equal(normalized.announcement.updatedBy, 'Direktur');
+});
+
+test('Overlapping Time Off uses 4-arg call signature, Checkpoint contrast upgrade, Announcement slot/Settings, and memoized empCurrentList are wired', () => {
+  assert.ok(!html.includes('rhFindOverlappingTimeOff(list, S.user'), 'Mobile submitCuti passes 4 args (not NIK as startDate)');
+  assert.ok(!html.includes('rhFindOverlappingTimeOff(rows, S.user'), 'Desktop submitDesktopTimeOffRequest passes 4 args (not NIK as startDate)');
+  assert.ok(html.includes('rhFindOverlappingTimeOff(ownRows, mulai, selesai, null)'), 'Uses ownRows 4-arg signature');
+  assert.ok(html.includes('_empFallbackNormCache'), 'empCurrentList memoizes DATA.karList normalization');
+  assert.ok(html.includes('id="homeAnnouncementSlot"') && html.includes('id="ovAnnouncement"'), 'Mobile announcement slot & modal exist');
+  assert.ok(html.includes('id="rkp-announcement"') && html.includes("title: 'Pengumuman'") && html.includes('id="rkAnnSaveBtn"'), 'Desktop Superadmin Settings Pengumuman page exists');
+  assert.ok(html.includes('background: linear-gradient(135deg, #007850 0%, #005C3D 100%)'), 'Checkpoint button uses high-contrast ReHolz emerald gradient');
+});
+
 
 
 
