@@ -6447,7 +6447,6 @@ function rhResolveStandardAttendanceCode(x, hasCheckIn, hasCheckOut) {
     'clock_in_area', 'clock_out_area', 'outside_area',
     'area_name', 'location_area', 'workArea', 'attendanceArea',
     'outside_rate_key', 'outsideRateKey',
-    'location_setting_name', 'locationSettingName',
     'sick_outside_area', 'area_sakit', 'sickOutsideArea'
   ];
   var idx = null;
@@ -6485,8 +6484,17 @@ function rhResolveStandardAttendanceCode(x, hasCheckIn, hasCheckOut) {
     else if (raw === 'P' || markerCode === 'P') mode = 'PIKET';
   }
 
+  if (!effIn && !effOut && !raw && !markerCode && !mode) {
+    return '—';
+  }
+
+  if (mode.indexOf('PIKET') >= 0) {
+    if (idx === 5) return 'PL';
+    if (idx >= 1 && idx <= 4) return 'P' + idx;
+    return 'P';
+  }
   if (idx === -1) {
-    return (effIn || effOut || raw === 'H') ? 'H' : '—';
+    return (effIn || effOut || raw === 'H' || markerCode === 'H') ? 'H' : '—';
   }
   if (mode.indexOf('STANDBY') >= 0) {
     if (idx >= 1 && idx <= 4) return 'SDL' + idx;
@@ -6494,14 +6502,10 @@ function rhResolveStandardAttendanceCode(x, hasCheckIn, hasCheckOut) {
     if (idx === 0) return (effIn || effOut) ? 'H' : '—';
     return raw === 'SDL' ? 'SDL' : ((effIn || effOut) ? 'H' : '—');
   }
-  if (mode.indexOf('PIKET') >= 0) {
-    if (idx === 5) return 'PL';
-    if (idx >= 1 && idx <= 4) return 'P' + idx;
-    return 'P';
-  }
   var outsideFlag = firstVal(['outside_location', 'outsideLocation', 'is_outside_location', 'outside_eligible', 'diLuar', 'di_luar', 'is_outside', 'isOutside', 'clock_in_outside', 'clock_out_outside']);
   var isOutside = outsideFlag === true || String(outsideFlag).toLowerCase() === 'true' || outsideFlag === 1 || Number(x.outside_amount) > 0 || x.outside_eligible === true;
-  if (idx !== null && idx > 0) {
+  var explicitInside = (outsideFlag === false || String(outsideFlag).toLowerCase() === 'false' || outsideFlag === 0) && !(Number(x.outside_amount) > 0) && x.outside_eligible !== true;
+  if (idx !== null && idx > 0 && !explicitInside && (effIn || effOut || isOutside || raw)) {
     if (idx === 5) return 'DLL';
     return 'DL' + idx;
   }
@@ -9418,26 +9422,24 @@ async function api(fn, args, timeoutMs) {
     return rpcUncached('rh_submit_checkpoint', {
       p_token: getToken(),
       p_start_from: cp.startFrom || '',
-      p_latitude: cp.latitude != null ? Number(cp.latitude) : null,
-      p_longitude: cp.longitude != null ? Number(cp.longitude) : null,
+      p_lat: cp.latitude != null ? Number(cp.latitude) : null,
+      p_lon: cp.longitude != null ? Number(cp.longitude) : null,
       p_accuracy: cp.accuracy != null ? Number(cp.accuracy) : null,
-      p_arrived_coord: cp.arrivedCoord || '',
       p_transport_mode: cp.transportMode || 'Mobil',
       p_remarks: cp.remarks || '',
       p_note: cp.note || '',
       p_company_firm: cp.companyFirm || '',
       p_pic_client: cp.picClient || '',
-      p_phone: cp.phone || '',
-      p_checkpoint_at: cp.checkpointAt || null
+      p_phone: cp.phone || ''
     }, timeoutMs || 25000);
   }
   if (fn === 'getMyCheckpoints') {
     var gmc = args[0] || {};
-    return rpc('rh_get_my_checkpoints', { p_token: getToken(), p_date_from: gmc.dateFrom || null, p_date_to: gmc.dateTo || null }, timeoutMs || 20000);
+    return rpc('rh_get_my_checkpoints', { p_token: getToken(), p_start_date: gmc.dateFrom || null, p_end_date: gmc.dateTo || null }, timeoutMs || 20000);
   }
   if (fn === 'getSalesCheckpoints') {
     var gsc = args[0] || {};
-    return rpc('rh_get_sales_checkpoints', { p_token: getToken(), p_date_from: gsc.dateFrom || null, p_date_to: gsc.dateTo || null, p_employee_id: gsc.employeeId || null }, timeoutMs || 25000);
+    return rpc('rh_get_sales_checkpoints', { p_token: getToken(), p_start_date: gsc.dateFrom || null, p_end_date: gsc.dateTo || null, p_employee_id: gsc.employeeId || null }, timeoutMs || 25000);
   }
   if (fn === 'submitCuti') {
     var c = args[0] || {};
@@ -9517,7 +9519,7 @@ async function api(fn, args, timeoutMs) {
   if (fn === 'rhAdminGetAttendanceRange') return rpc('rh_admin_get_attendance_range', { p_token: getToken(), p_start_date: args[0], p_end_date: args[1], p_employee_id: args[2] || null }, 30000);
   if (fn === 'rhAdminGetTimeoffRange') return rpc('rh_admin_get_timeoff_range', { p_token: getToken(), p_start_date: args[0], p_end_date: args[1], p_employee_id: args[2] || null }, 30000);
   if (fn === 'rhAdminGetReimbursementRange') return rpc('rh_admin_get_reimbursement_range', { p_token: getToken(), p_start_date: args[0], p_end_date: args[1], p_employee_id: args[2] || null }, 30000);
-  if (fn === 'rhAdminDeleteSalesCheckpoint') return rpc('rh_admin_delete_sales_checkpoint', { p_token: getToken(), p_checkpoint_id: String(args[0] || '') }, 30000);
+  if (fn === 'rhAdminDeleteSalesCheckpoint') return rpc('rh_admin_delete_sales_checkpoint', { p_token: getToken(), p_id: String(args[0] || '') }, 30000);
   if (fn === 'rhAdminDeleteSalesCheckpointsRange') return rpc('rh_admin_delete_sales_checkpoints_range', { p_token: getToken(), p_start_date: args[0], p_end_date: args[1], p_employee_id: args[2] || null }, 30000);
   if (fn === 'hrGetEmployeeHistory') return rpc('hr_get_employee_attendance_history', { p_token: getToken(), p_employee_id: args[0], p_year: args[1], p_month: args[2] });
   if (fn === 'adminDeleteRecord') return rpc('admin_delete_attendance', { p_token: getToken(), p_attendance_id: args[0] });
@@ -12394,7 +12396,8 @@ function submitCheckpoint() {
       phone: phone
     };
     rhSaveLocalCheckpoint(savedRow);
-    try { rhReadInvalidateByFn(/^rh_get_.*checkpoints/i); } catch (e) {}
+    try { rhReadInvalidateByFn(/^(rh_get_.*checkpoints|hr_get_dashboard_panels)$/i); } catch (e) {}
+    try { if (typeof window.__rhInvalidateDashCheckpoints === 'function') window.__rhInvalidateDashCheckpoints(); } catch (e) {}
     CP_STATE.todayRows = (Array.isArray(CP_STATE.todayRows) ? CP_STATE.todayRows : []).concat([savedRow]);
     clearForm();
     applyCheckpointAutoStartFrom(CP_STATE.todayRows, true);
@@ -12424,7 +12427,8 @@ function submitCheckpoint() {
         phone: phone
       };
       rhSaveLocalCheckpoint(localSaved);
-      try { rhReadInvalidateByFn(/^rh_get_.*checkpoints/i); } catch (e) {}
+      try { rhReadInvalidateByFn(/^(rh_get_.*checkpoints|hr_get_dashboard_panels)$/i); } catch (e) {}
+      try { if (typeof window.__rhInvalidateDashCheckpoints === 'function') window.__rhInvalidateDashCheckpoints(); } catch (e) {}
       CP_STATE.todayRows = (Array.isArray(CP_STATE.todayRows) ? CP_STATE.todayRows : []).concat([localSaved]);
       clearForm();
       applyCheckpointAutoStartFrom(CP_STATE.todayRows, true);
@@ -19313,19 +19317,24 @@ function downloadAppHtml() {
         });
         html += '</tbody></table></div>';
       } else if (adminManageUI.tab === 'checkpoint') {
-        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr><th>Karyawan</th><th>Tanggal / Waktu</th><th>Customer / Tujuan</th><th>Lokasi</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody>';
+        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr><th>Karyawan</th><th>Tanggal / Waktu</th><th>Firma / Tujuan</th><th>Rute / Koordinat</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody>';
         rows.forEach(function (row) {
           var empInfo = manageEmployeeLabel(nik, row);
           var dtStr = manageDate(row.dateIso || row.checkpoint_date || '');
-          var tmStr = String(row.timeLabel || row.checkpoint_time || '').slice(0, 5);
-          var cust = String(row.customerName || row.customer_name || row.client_name || '—');
-          var loc = String(row.locationName || row.location_name || row.address || row.arrivedCoord || '—');
+          var tmRaw = String(row.timeLabel || row.checkpoint_time || '').trim();
+          if (!tmRaw && row.tanggalDisplay && String(row.tanggalDisplay).indexOf(' ') >= 0) {
+            tmRaw = String(row.tanggalDisplay).split(' ').slice(1).join(' ');
+          }
+          var tmStr = tmRaw.slice(0, 5);
+          var cust = [row.companyFirm || row.company_firm || row.customerName || row.customer_name, row.picClient || row.pic_client].filter(Boolean).join(' · ') || row.remarks || '—';
+          var loc = [row.startFrom || row.start_from, row.arrivedCoord || row.arrived_coord || row.address].filter(Boolean).join(' → ') || '—';
+          var noteTxt = [row.transportMode || row.transport_mode, row.remarks, row.note || row.notes || row.catatan].filter(Boolean).join(' · ') || '—';
           var cpId = String(row.id || '');
           html += '<tr><td><b>' + escH(empInfo.nama) + '</b><small class="rk-manage-subline">' + escH(empInfo.nik) + '</small></td>' +
-            '<td><b>' + escH(dtStr) + '</b><small class="rk-manage-subline">' + escH(tmStr || '—') + (row._localOnly ? ' · Lokal' : '') + '</small></td>' +
+            '<td><b>' + escH(dtStr) + '</b><small class="rk-manage-subline">' + escH(tmStr || '—') + (row.nomor ? ' · #' + escH(row.nomor) : '') + (row._localOnly ? ' · Lokal' : '') + '</small></td>' +
             '<td>' + escH(cust) + '</td>' +
             '<td>' + escH(loc) + '</td>' +
-            '<td>' + escH(row.note || row.notes || row.catatan || '—') + '</td>' +
+            '<td>' + escH(noteTxt) + '</td>' +
             '<td>' + (cpId ? manageDeleteButton('checkpoint', cpId) : '—') + '</td></tr>';
         });
         html += '</tbody></table></div>';
@@ -19433,6 +19442,8 @@ function downloadAppHtml() {
           }
         } catch (eLoc) {}
         rkToast((result && result.message) || 'Checkpoint sales berhasil dihapus.');
+        try { if (typeof rhReadInvalidateByFn === 'function') rhReadInvalidateByFn(/^(rh_get_.*checkpoints|hr_get_dashboard_panels)$/i); } catch (eInv) {}
+        if (typeof window.__rhInvalidateDashCheckpoints === 'function') window.__rhInvalidateDashCheckpoints();
         await loadAdminManageRecords();
         return true;
       } catch (e) { rkToast('Penghapusan gagal: ' + (e && e.message || e)); return false; }
@@ -19470,6 +19481,8 @@ function downloadAppHtml() {
         }
       } catch (eLoc) {}
       rkToast((res && res.message) || 'Checkpoint sales rentang terpilih berhasil dihapus.');
+      try { if (typeof rhReadInvalidateByFn === 'function') rhReadInvalidateByFn(/^(rh_get_.*checkpoints|hr_get_dashboard_panels)$/i); } catch (eInv) {}
+      if (typeof window.__rhInvalidateDashCheckpoints === 'function') window.__rhInvalidateDashCheckpoints();
       await loadAdminManageRecords();
     } catch (e) { rkToast('Penghapusan rentang checkpoint gagal: ' + (e && e.message || e)); }
   }
@@ -19607,24 +19620,100 @@ function downloadAppHtml() {
     try{return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);}
     catch(e){return 'Rp '+Math.round(n).toLocaleString('id-ID');}
   }
+  window.__rhInvalidateDashCheckpoints = function () {
+    dashCache.panelsAt = 0;
+    dashCache.checkpointsAt = 0;
+  };
+  function buildDashboardCheckpointsSummary(panelCp, rpcCpRows, todayIso) {
+    var seed = [];
+    if (panelCp && Array.isArray(panelCp.recent)) seed = seed.concat(panelCp.recent);
+    if (Array.isArray(rpcCpRows)) seed = seed.concat(rpcCpRows);
+    var merged = (typeof rhMergeCheckpointsWithLocal === 'function')
+      ? rhMergeCheckpointsWithLocal(seed, todayIso, todayIso)
+      : seed;
+    var dedup = [];
+    var seen = Object.create(null);
+    merged.forEach(function (r, idx) {
+      var norm = typeof window.rhNormalizeCheckpointRow === 'function' ? window.rhNormalizeCheckpointRow(r, idx) : r;
+      var k = String(norm.id || '') || (String(norm.employeeId || '') + '|' + String(norm.timestamp || '') + '|' + String(norm.arrivedCoord || ''));
+      if (seen[k]) return;
+      seen[k] = 1;
+      dedup.push(norm);
+    });
+    dedup.sort(function (a, b) {
+      var ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+      var tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+      if (tb !== ta) return tb - ta;
+      return Number(b.sequenceNo || 0) - Number(a.sequenceNo || 0);
+    });
+    var salesMap = Object.create(null);
+    dedup.forEach(function (x) {
+      var eid = String(x.employeeId || x.employeeName || '').trim().toUpperCase();
+      if (eid) salesMap[eid] = 1;
+    });
+    var rpcCount = dedup.length;
+    var backendCount = Number(panelCp && panelCp.total || 0);
+    var total = Math.max(rpcCount, backendCount);
+    var salesCount = Math.max(Object.keys(salesMap).length, Number(panelCp && panelCp.sales_count || 0));
+    return { total: total, salesCount: salesCount, recent: dedup.slice(0, 6) };
+  }
   function loadDashboardPanels(force) {
-    if (!force && dashCache.panelsAt && Date.now()-dashCache.panelsAt<300000) { paintDashboardPanels(); return Promise.resolve(dashCache.panels); }
-    return rpcOptional('hr_get_dashboard_panels', {}).then(function(r){
-      if(r && r.ok!==false){dashCache.panels=r;dashCache.panelsAt=Date.now();paintDashboardPanels();}
-      return r;
+    if (!force && dashCache.panelsAt && Date.now()-dashCache.panelsAt<120000) { paintDashboardPanels(); return Promise.resolve(dashCache.panels); }
+    var today = typeof attMonLocalISO === 'function' ? attMonLocalISO(new Date()) : new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+    var cpAllowed = typeof desktopPageAllowed === 'function' ? desktopPageAllowed('sales') : true;
+    var cpPromise = cpAllowed
+      ? rpcOptional('rh_get_sales_checkpoints', { p_start_date: today, p_end_date: today, p_employee_id: null }).catch(function () { return null; })
+      : Promise.resolve(null);
+    return Promise.all([
+      rpcOptional('hr_get_dashboard_panels', {}),
+      cpPromise
+    ]).then(function(pair){
+      var r = pair[0], cpPayload = pair[1];
+      if(r && r.ok!==false){dashCache.panels=r;}
+      var cpRemote = (cpPayload && Array.isArray(cpPayload.records)) ? cpPayload.records : (Array.isArray(cpPayload) ? cpPayload : []);
+      dashCache.checkpoints = buildDashboardCheckpointsSummary(dashCache.panels && dashCache.panels.sales_checkpoints_today, cpRemote, today);
+      dashCache.panelsAt=Date.now();
+      paintDashboardPanels();
+      return dashCache.panels;
     });
   }
   function paintDashboardPanels() {
     var host=document.getElementById('rkDashboardPanels'); if(!host)return;
     var d=dashCache.panels||{}, hybrid=d.hybrid_expense||{}, dl=d.outside_incentive||{}, absent=Array.isArray(d.absent_today)?d.absent_today:[];
+    var today = typeof attMonLocalISO === 'function' ? attMonLocalISO(new Date()) : new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+    var cpInfo = dashCache.checkpoints || buildDashboardCheckpointsSummary(d.sales_checkpoints_today, [], today);
+    var cpRows = Array.isArray(cpInfo.recent) ? cpInfo.recent : [];
+    var showCp = (typeof desktopPageAllowed !== 'function' || desktopPageAllowed('sales')) || cpInfo.total > 0;
     function absentCode(x){var c=x.time_off_code||x.kode_cuti||'';return c?(' - '+c):'';}
+    function cpTimeShort(x){
+      var dStr = String(x.tanggalDisplay || '');
+      var part = dStr.indexOf(' ') >= 0 ? dStr.split(' ').slice(1).join(' ') : '';
+      return part ? part.slice(0, 5) : '';
+    }
     var hybridTotal = Number(hybrid.transport || 0) + Number(hybrid.entertain || 0);
     var dlTotal = Number(dl.area_1 || 0) + Number(dl.area_2 || 0) + Number(dl.area_3 || 0) + Number(dl.area_4 || 0) + Number(dl.area_lain || 0);
     var todayLabel = '';
     try { todayLabel = new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',day:'2-digit',month:'short',year:'numeric'}).format(new Date()); } catch (e) {}
+    var cpPanelHtml = showCp
+      ? '<section class="rk-card rk-dash-panel rk-dash-panel--checkpoint rk-dash-animate">' +
+          '<div class="rk-dash-panel-head"><span class="rk-dash-panel-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 5.4 7 11.5 7.3 11.8a1 1 0 0 0 1.4 0C13 21.5 20 15.4 20 10a8 8 0 0 0-8-8z"/></svg></span><div><h3>Checkpoint Sales Hari Ini</h3><span class="rk-dash-panel-sub">Kunjungan lapangan &amp; rute aktif</span></div><span class="rk-dash-count">' + escH(String(cpInfo.total)) + '</span></div>' +
+          '<div class="rk-dash-cp-metrics"><div class="rk-dash-panel-line"><span>Total Titik Hari Ini</span><b>' + escH(String(cpInfo.total)) + ' titik</b></div><div class="rk-dash-panel-line"><span>Sales Aktif</span><b>' + escH(String(cpInfo.salesCount)) + ' orang</b></div></div>' +
+          (cpRows.length
+            ? '<div class="rk-dash-absent-list">' + cpRows.map(function (c) {
+                var target = c.companyFirm || c.remarks || c.startFrom || c.arrivedCoord || 'Checkpoint';
+                var metaRight = [cpTimeShort(c), c.transportMode].filter(Boolean).join(' · ');
+                return '<div class="rk-dash-absent-row"><span><b>' + escH(c.employeeName || c.employeeId || 'Sales') + '</b> · ' + escH(target) + '</span><b>' + escH(metaRight || ('#' + (c.nomor || '0000'))) + '</b></div>';
+              }).join('') + '</div>'
+            : '<div class="rk-dash-absent-empty">Belum ada checkpoint sales tercatat hari ini.</div>') +
+          '<div class="rk-dash-panel-actions"><button type="button" class="rk-btn ghost" data-rk-dash-go="sales">Buka Checkpoint Sales</button>' +
+            ((typeof desktopPageAllowed !== 'function' || desktopPageAllowed('attmap')) ? '<button type="button" class="rk-btn ghost" data-rk-dash-go="attmap">Peta Rute</button>' : '') +
+          '</div>' +
+        '</section>'
+      : '';
     host.innerHTML='<section class="rk-card rk-dash-panel rk-dash-panel--hybrid rk-dash-animate"><div class="rk-dash-panel-head"><span class="rk-dash-panel-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><div><h3>Pengeluaran Tim Hybrid</h3><span class="rk-dash-panel-sub">Reimbursement disetujui</span></div></div><div class="rk-dash-panel-rows"><div class="rk-dash-panel-line"><span>Transport</span><b>'+escH(dashboardMoney(hybrid.transport))+'</b></div><div class="rk-dash-panel-line"><span>Entertain</span><b>'+escH(dashboardMoney(hybrid.entertain))+'</b></div></div><div class="rk-dash-panel-total"><span>Total Periode</span><b>'+escH(dashboardMoney(hybridTotal))+'</b></div><small>Periode payroll berjalan</small></section>'+
       '<section class="rk-card rk-dash-panel rk-dash-panel--outside rk-dash-animate"><div class="rk-dash-panel-head"><span class="rk-dash-panel-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><div><h3>Insentif Dinas Luar</h3><span class="rk-dash-panel-sub">Distribusi per zona</span></div></div><div class="rk-dash-panel-rows">'+[['Area 1',dl.area_1],['Area 2',dl.area_2],['Area 3',dl.area_3],['Area 4',dl.area_4],['Area Lain',dl.area_lain]].map(function(x){return '<div class="rk-dash-panel-line"><span>'+x[0]+'</span><b>'+escH(dashboardMoney(x[1]))+'</b></div>';}).join('')+'</div><div class="rk-dash-panel-total"><span>Akumulasi Insentif</span><b>'+escH(dashboardMoney(dlTotal))+'</b></div><small>Periode insentif berjalan</small></section>'+
-      '<section class="rk-card rk-dash-panel rk-dash-panel--absent rk-dash-animate"><div class="rk-dash-panel-head"><span class="rk-dash-panel-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></span><div><h3>Karyawan Absen Hari Ini</h3><span class="rk-dash-panel-sub">Pemantauan harian</span></div><span class="rk-dash-count">'+absent.length+'</span></div>'+(absent.length?'<div class="rk-dash-absent-list">'+absent.map(function(x){return '<div class="rk-dash-absent-row"><span>'+escH(x.nama||x.employee_id||'—')+'</span><b>'+escH(absentCode(x) || 'Belum Absen')+'</b></div>';}).join('')+'</div>':'<div class="rk-dash-absent-empty">Seluruh karyawan terjadwal telah melakukan Clock In.</div>')+'<small>Hari ini · '+escH(todayLabel)+'</small></section>';
+      '<section class="rk-card rk-dash-panel rk-dash-panel--absent rk-dash-animate"><div class="rk-dash-panel-head"><span class="rk-dash-panel-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></span><div><h3>Karyawan Absen Hari Ini</h3><span class="rk-dash-panel-sub">Pemantauan harian</span></div><span class="rk-dash-count">'+absent.length+'</span></div>'+(absent.length?'<div class="rk-dash-absent-list">'+absent.map(function(x){return '<div class="rk-dash-absent-row"><span>'+escH(x.nama||x.employee_id||'—')+'</span><b>'+escH(absentCode(x) || 'Belum Absen')+'</b></div>';}).join('')+'</div>':'<div class="rk-dash-absent-empty">Seluruh karyawan terjadwal telah melakukan Clock In.</div>')+'<small>Hari ini · '+escH(todayLabel)+'</small></section>' +
+      cpPanelHtml;
   }
 
   function setDashStat(id, value) {
@@ -20127,6 +20216,8 @@ function downloadAppHtml() {
   function initDashboardInteractions() {
     document.addEventListener('click', function(ev){
       if (!document.body.classList.contains('rh-desk-on')) return;
+      var goBtn=ev.target.closest && ev.target.closest('[data-rk-dash-go]');
+      if(goBtn){ev.preventDefault();var dest=goBtn.getAttribute('data-rk-dash-go');if(dest)goPage(dest);return;}
       var action=ev.target.closest && ev.target.closest('[data-rk-dash-action]');
       if(action){ev.preventDefault();dashOpenAction(action.getAttribute('data-rk-dash-action'));return;}
       var tt=ev.target.closest && ev.target.closest('[data-rk-chart-tip]');
@@ -27453,7 +27544,11 @@ function renderIncentiveFormulaPage(){
  body.rh-desk-on .rk-att-summary-table { min-width: 1450px; }
  body.rh-desk-on .rk-att-summary-table td, body.rh-desk-on .rk-att-summary-table th { white-space: nowrap; }
  body.rh-desk-on .rk-attendance-code { display:inline-flex; align-items:center; justify-content:center; min-width:30px; padding:3px 8px; border-radius:7px; background:#E8F4EC; color:#006442; font-size:11px; font-weight:850; }
- body.rh-desk-on .rk-attendance-code.rk-code-p { background:#FFF1DB; color:#925B18; }
+ body.rh-desk-on .rk-attendance-code.rk-code- { background:#F2F5F3; color:#7A8A80; }
+ body.rh-desk-on .rk-attendance-code[class*="rk-code-dl"] { background:#EEF2FB; color:#2E5299; }
+ body.rh-desk-on .rk-attendance-code[class*="rk-code-sdl"] { background:#FFF3DF; color:#8C5714; }
+ body.rh-desk-on .rk-attendance-code[class*="rk-code-p"] { background:#FFF1DB; color:#925B18; }
+ body.rh-desk-on .rk-attendance-code[class*="rk-code-sdr"] { background:#FDECEC; color:#9E2F2F; }
  body.rh-desk-on .rk-attendance-code.rk-code-ct { background:#E7EEF8; color:#2C5C8F; }
  body.rh-desk-on .rk-att-time-warning { display:block; margin-top:3px; color:#A65A12; font-size:10px; font-weight:800; white-space:nowrap; }
  body.rh-desk-on .rk-attset-form { display:grid; grid-template-columns:repeat(4,minmax(140px,1fr)); gap:12px; align-items:end; margin-top:14px; }
@@ -29366,7 +29461,7 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
   /* Flat Dashboard Non-Chart Panels */
   body.rh-desk-on #rkp-dash .rk-dashboard-panels {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
     margin-top: 16px;
     align-items: stretch;
@@ -29525,6 +29620,32 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
     font-size: 12px;
     color: #537160;
     font-weight: 600;
+  }
+  body.rh-desk-on #rkp-dash .rk-dash-panel--checkpoint {
+    background: #F8FCFA;
+    border-color: #CFE2D7;
+  }
+  body.rh-desk-on #rkp-dash .rk-dash-panel--checkpoint .rk-dash-panel-icon {
+    background: #E5F4EC;
+    color: #007850;
+    border-color: #C7E2D2;
+  }
+  body.rh-desk-on #rkp-dash .rk-dash-cp-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  body.rh-desk-on #rkp-dash .rk-dash-panel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 4px;
+  }
+  body.rh-desk-on #rkp-dash .rk-dash-panel-actions .rk-btn {
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
   }
 
   /* Settings Hub Box Cards & Breadcrumb */

@@ -803,3 +803,32 @@ Hasil pembacaan mendalam seluruh modul di `/index.html`, `/sw.js`, dan `/tests/p
   - **`/database/migrations/20261204_reports_admin_permissions_and_checkpoints.sql`**:
     - Membungkus `UPDATE public.absensi` dengan `set_config('app.reholz_admin_adjustment', '1', true)` -> reset `''` agar aman dari trigger validasi input live bila dijalankan sebelum `20261205`.
   - Memverifikasi keseimbangan seluruh dollar-quote (`$$`, `$_$`, `$fmt$`) dan kecocokan seluruh signature fungsi terhadap `schema.sql`.
+
+### Sub-Segmen AA.5: Perbaikan Sinkronisasi Kolom `Kode Presensi` pada `Laporan Presensi` & Koneksi `Checkpoint Sales` ke `Dashboard`
+
+- **Temuan Reading & Analisa Akar Masalah**:
+  1. **Kolom `Kode Presensi` pada `Laporan Presensi` (`#rkp-rekap`) tidak nyambung / salah hampir di semua baris**:
+     - **Akar Masalah Utama (SQL `hr_get_attendance_summary` pada `20261205`)**: Pada CTE `actual`, ekspresi `event_area` memanggil `rh_normalize_absensi_area(..., NULL, TRUE)` dengan argumen ke-4 (`p_outside_location`) bernilai **`TRUE` secara permanen (hardcoded)** meskipun tidak ada event luar kantor pada hari tersebut (`MAX(...) FILTER (... outside_location IS TRUE)` bernilai `NULL`). Akibatnya `rh_normalize_absensi_area(NULL, NULL, NULL, TRUE)` selalu mengembalikan **`'Area Lain'`** untuk hampir seluruh baris hadir di kantor, alpha, maupun day off, lalu frontend `rhResolveStandardAttendanceCode()` mengubah semuanya menjadi **`DLL`**.
+     - **Akar Masalah Sekunder (Frontend `rhResolveStandardAttendanceCode` di `index.html`)**:
+       - Tidak memvalidasi keberadaan `check_in`/`check_out`/`raw`/`marker` dan status `outside_location === false` sebelum menurunkan `DL1..DLL` dari kolom `area`.
+       - Memeriksa `Area Sekitar` (`idx === -1`) sebelum kondisi `PIKET`, sehingga Piket di `Area Sekitar` tertimpa menjadi `H` alih-alih `P`.
+       - Memasukkan `location_setting_name` (nama cabang kantor) ke dalam daftar kunci `areaKeys`.
+  2. **`Checkpoint Sales` belum terhubung ke `Dashboard` & parameter RPC Checkpoint tidak cocok**:
+     - **Belum terhubung ke Dashboard**: `paintDashboardPanels()` / `loadDashboardPanels()` dan `hr_get_dashboard_panels` hanya memuat `Pengeluaran Tim Hybrid`, `Insentif Dinas Luar`, dan `Karyawan Absen Hari Ini` tanpa panel/data `sales_checkpoints`.
+     - **Mismatch Parameter RPC (penyebab submit/baca checkpoint gagal ke backend & jatuh ke lokal)**:
+       - `submitCheckpoint` di `index.html` mengirim `p_latitude`, `p_longitude`, `p_arrived_coord`, `p_checkpoint_at`, padahal fungsi `rh_submit_checkpoint` di `20261204` menerima **`p_lat`, `p_lon`** (tanpa dua parameter tambahan tersebut).
+       - `getMyCheckpoints` dan `getSalesCheckpoints` mengirim `p_date_from`/`p_date_to`, padahal backend menerima **`p_start_date`/`p_end_date`**.
+       - `rhAdminDeleteSalesCheckpoint` mengirim `p_checkpoint_id`, padahal backend `rh_admin_delete_sales_checkpoint` di `20261205` menerima **`p_id`**.
+     - Tab `Checkpoint Sales` pada `Manajemen Data` juga masih membaca field lama (`customerName`, `locationName`, `timeLabel`) alih-alih field normalisasi (`companyFirm`, `picClient`, `startFrom`, `arrivedCoord`, `tanggalDisplay`).
+
+- **Perubahan yang Diterapkan**:
+  1. **`/database/migrations/20261205_full_sync_formulas_areas_deactivation_and_manage.sql`**:
+     - Membungkus `event_area` di `hr_get_attendance_summary` dalam `CASE WHEN BOOL_OR(COALESCE(a.outside_location,FALSE)) ... IS TRUE THEN ... ELSE NULL::text END`, menyelaraskan `COALESCE(first_in_area, event_area)` dan `(check_in IS NOT NULL OR check_out IS NOT NULL)`, serta hanya mengisi kolom `area` saat benar-benar berada di luar lokasi atau `Area Sekitar`.
+     - Memperbarui `hr_get_dashboard_panels(p_token)` agar turut mengembalikan ringkasan `sales_checkpoints_today` (`date`, `total`, `sales_count`, `recent` hingga 6 titik terbaru sesuai hak akses role/atasan).
+  2. **`/index.html`**:
+     - Memperbaiki `rhResolveStandardAttendanceCode`: menghapus `location_setting_name` dari `areaKeys`, mengembalikan `'—'` bila tidak ada event/kode, mendahulukan `PIKET` agar Piket di `Area Sekitar` tetap `'P'`, dan mencegah nilai `outside_location: false` atau baris kosong berubah menjadi `DL*`/`DLL`. Memperluas styling badge `.rk-attendance-code` di `#rkp-rekap`.
+     - Menyelaraskan parameter RPC pada `submitCheckpoint` (`p_lat`, `p_lon`), `getMyCheckpoints` / `getSalesCheckpoints` (`p_start_date`, `p_end_date`), dan `rhAdminDeleteSalesCheckpoint` (`p_id`).
+     - Memperbaiki kolom tabel `Manajemen Data -> Checkpoint Sales` serta invalidasi cache dashboard saat checkpoint dibuat/dihapus.
+     - Menghubungkan **Panel `Checkpoint Sales Hari Ini`** (`rk-dash-panel--checkpoint`) ke Dashboard (`#rkDashboardPanels`) lengkap dengan metrik `Total Titik Hari Ini`, `Sales Aktif`, daftar kunjungan terbaru, serta tombol langsung ke `Checkpoint Sales` (`sales`) & `Peta Rute` (`attmap`), dengan tata letak grid 2×2 yang seimbang.
+  3. **`/tests/pure-logic.test.mjs`**: Menambahkan test suite #8 untuk memverifikasi resolusi `Kode Presensi`, guard SQL `hr_get_attendance_summary`, `hr_get_dashboard_panels`, kesesuaian parameter RPC checkpoint, dan integrasi panel Dashboard.
+

@@ -250,3 +250,33 @@ test('7. UI structure & SQL migration invariants match all user specifications',
   assert.ok(mig05.includes('rh_admin_delete_sales_checkpoints_range'));
   assert.ok(mig05.includes("p_date > v_today_wib"), '20261205 fixes today attendance adjustment insert guard');
 });
+
+test('8. Laporan Presensi Kode Presensi & Dashboard Checkpoint Sales connection', () => {
+  // Absent / no clock-in row with stale area metadata must stay — (not DLL)
+  assert.equal(w.rhResolveStandardAttendanceCode({ area: 'Area Lain', check_in: null, check_out: null }, false, false), '—');
+  // In-office row with outside_location=false must stay H even if stale area='Area Lain'
+  assert.equal(w.rhResolveStandardAttendanceCode({ attendance_code: 'H', area: 'Area Lain', outside_location: false, check_in: '08:00' }, true, false), 'H');
+  // Branch/location_setting_name must not hijack area
+  assert.equal(w.rhResolveStandardAttendanceCode({ location_setting_name: 'Area 1', check_in: '08:00' }, true, false), 'H');
+  // Piket in Area Sekitar must stay P (not H)
+  assert.equal(w.rhResolveStandardAttendanceCode({ attendance_mode: 'PIKET', area: 'Area Sekitar', attendance_code: 'P', check_in: '09:00' }, true, false), 'P');
+
+  // SQL hr_get_attendance_summary must guard event_area behind outside_location IS TRUE (no hardcoded TRUE fallback)
+  const summarySql = mig05.slice(mig05.indexOf('CREATE OR REPLACE FUNCTION public.hr_get_attendance_summary'), mig05.indexOf('CREATE OR REPLACE FUNCTION public.hr_get_attendance_monitoring'));
+  assert.ok(summarySql.includes('WHEN BOOL_OR(COALESCE(a.outside_location,FALSE))'), 'hr_get_attendance_summary event_area must check outside_location before calling rh_normalize_absensi_area(..., TRUE)');
+
+  // SQL hr_get_dashboard_panels must return sales_checkpoints_today
+  assert.ok(mig05.includes("'sales_checkpoints_today'"));
+
+  // Checkpoint RPC callers in index.html must match 20261204/20261205 signatures
+  assert.ok(!html.includes('p_date_from'), 'Checkpoint RPCs must use p_start_date / p_end_date');
+  assert.ok(!html.includes('p_checkpoint_id'), 'rh_admin_delete_sales_checkpoint must use p_id');
+  assert.ok(html.includes('p_lat: cp.latitude'), 'rh_submit_checkpoint must send p_lat');
+  assert.ok(html.includes('p_lon: cp.longitude'), 'rh_submit_checkpoint must send p_lon');
+
+  // Dashboard connects Checkpoint Sales panel & actions
+  assert.ok(html.includes('rk-dash-panel--checkpoint'));
+  assert.ok(html.includes('Checkpoint Sales Hari Ini'));
+  assert.ok(html.includes('data-rk-dash-go="sales"'));
+});
+

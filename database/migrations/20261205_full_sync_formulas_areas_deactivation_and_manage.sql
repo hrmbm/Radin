@@ -1136,18 +1136,22 @@ BEGIN
         BOOL_OR(COALESCE(a.outside_location,FALSE)) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI'))
       ) AS first_in_area,
       COALESCE(BOOL_OR(COALESCE(a.outside_location,FALSE)) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')),FALSE) AS first_in_outside,
-      public.rh_normalize_absensi_area(
-        COALESCE(
-          MAX(a.area) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI') AND COALESCE(a.outside_location,FALSE) IS TRUE),
-          MAX(a.area) FILTER (WHERE a.tipe='PULANG' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI') AND COALESCE(a.outside_location,FALSE) IS TRUE)
-        ),
-        COALESCE(
-          MAX(a.catatan) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI') AND COALESCE(a.outside_location,FALSE) IS TRUE),
-          MAX(a.catatan) FILTER (WHERE a.tipe='PULANG' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI') AND COALESCE(a.outside_location,FALSE) IS TRUE)
-        ),
-        NULL,
-        TRUE
-      ) AS event_area,
+      CASE
+        WHEN BOOL_OR(COALESCE(a.outside_location,FALSE)) FILTER (WHERE COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) IS TRUE THEN
+          public.rh_normalize_absensi_area(
+            COALESCE(
+              MAX(a.area) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI') AND COALESCE(a.outside_location,FALSE) IS TRUE),
+              MAX(a.area) FILTER (WHERE a.tipe='PULANG' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI') AND COALESCE(a.outside_location,FALSE) IS TRUE)
+            ),
+            COALESCE(
+              MAX(a.catatan) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI') AND COALESCE(a.outside_location,FALSE) IS TRUE),
+              MAX(a.catatan) FILTER (WHERE a.tipe='PULANG' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI') AND COALESCE(a.outside_location,FALSE) IS TRUE)
+            ),
+            NULL,
+            TRUE
+          )
+        ELSE NULL::text
+      END AS event_area,
       COALESCE(BOOL_OR(COALESCE(a.outside_location,FALSE)) FILTER (WHERE COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')), FALSE) AS outside_any
     FROM public.absensi a
     WHERE a.tanggal BETWEEN p_start_date AND p_end_date
@@ -1279,14 +1283,14 @@ BEGIN
         WHEN event_attendance_marker = 'SDL5' THEN 'SDLL'
         WHEN event_attendance_marker IN ('DL1','DL2','DL3','DL4','DLL') THEN event_attendance_marker
         WHEN event_attendance_marker = 'DL5' THEN 'DLL'
-        WHEN COALESCE(event_area, first_in_area) = 'Area Sekitar' AND (check_in IS NOT NULL OR check_out IS NOT NULL) THEN 'H'
+        WHEN COALESCE(first_in_area, event_area) = 'Area Sekitar' AND (check_in IS NOT NULL OR check_out IS NOT NULL) THEN 'H'
         WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND outside_any AND COALESCE(first_in_area, event_area) = 'Area 1' THEN 'DL1'
         WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND outside_any AND COALESCE(first_in_area, event_area) = 'Area 2' THEN 'DL2'
         WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND outside_any AND COALESCE(first_in_area, event_area) = 'Area 3' THEN 'DL3'
         WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND outside_any AND COALESCE(first_in_area, event_area) = 'Area 4' THEN 'DL4'
         WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND outside_any AND COALESCE(first_in_area, event_area) = 'Area Lain' THEN 'DLL'
-        WHEN check_in IS NOT NULL AND day_type IN ('SUNDAY','NATIONAL_HOLIDAY','JOINT_LEAVE','DAY_OFF') THEN 'P'
-        WHEN check_in IS NOT NULL THEN 'H'
+        WHEN (check_in IS NOT NULL OR check_out IS NOT NULL) AND day_type IN ('SUNDAY','NATIONAL_HOLIDAY','JOINT_LEAVE','DAY_OFF') THEN 'P'
+        WHEN (check_in IS NOT NULL OR check_out IS NOT NULL) THEN 'H'
         WHEN time_off_code IS NOT NULL THEN time_off_code
         ELSE NULL
       END AS attendance_code,
@@ -1298,8 +1302,12 @@ BEGIN
       (UPPER(COALESCE(status_akun,''))='AKTIF') AS employee_is_active,
       (rule_is_workday AND day_type NOT IN ('SUNDAY','NATIONAL_HOLIDAY','JOINT_LEAVE','DAY_OFF')) AS expected_workday,
       day_type AS calendar_day_type,
-      CASE WHEN time_off_code='SDR' AND sick_outside_leave THEN sick_outside_area ELSE COALESCE(event_area, first_in_area) END AS area,
-      ((outside_any AND COALESCE(event_area, first_in_area) <> 'Area Sekitar') OR (time_off_code='SDR' AND sick_outside_leave)) AS outside_location,
+      CASE
+        WHEN time_off_code='SDR' AND sick_outside_leave THEN sick_outside_area
+        WHEN outside_any OR COALESCE(first_in_area, '') = 'Area Sekitar' THEN COALESCE(first_in_area, event_area)
+        ELSE NULL::text
+      END AS area,
+      ((outside_any AND COALESCE(first_in_area, event_area, '') <> 'Area Sekitar') OR (time_off_code='SDR' AND sick_outside_leave)) AS outside_location,
       CASE
         WHEN check_in IS NULL THEN '-'
         WHEN UPPER(COALESCE(job_code,'')) IN ('WFA','HYBRID')
@@ -2746,6 +2754,151 @@ $$;
 
 REVOKE ALL ON FUNCTION public.rh_admin_delete_sales_checkpoints_range(text, date, date, text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.rh_admin_delete_sales_checkpoints_range(text, date, date, text) TO anon, authenticated, service_role;
+
+-- 9b. Perbarui hr_get_dashboard_panels agar menyertakan ringkasan Checkpoint Sales hari ini.
+CREATE OR REPLACE FUNCTION public.hr_get_dashboard_panels(p_token text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog', 'public'
+AS $$
+DECLARE
+  v_emp public.karyawan;
+  v_today date := (now() AT TIME ZONE 'Asia/Jakarta')::date;
+  v_start date;
+  v_end date;
+  v_calc jsonb;
+  v_row jsonb;
+  v_employee_id text;
+  v_area1 numeric := 0;
+  v_area2 numeric := 0;
+  v_area3 numeric := 0;
+  v_area4 numeric := 0;
+  v_arealain numeric := 0;
+  v_transport numeric := 0;
+  v_entertain numeric := 0;
+  v_absent jsonb;
+  v_cp_total bigint := 0;
+  v_cp_sales_count bigint := 0;
+  v_cp_recent jsonb := '[]'::jsonb;
+  v_admin boolean;
+BEGIN
+  v_emp := public.session_karyawan(p_token);
+  v_admin := UPPER(COALESCE(v_emp.role,'')) IN ('HR','ADMIN','SUPERADMIN');
+  IF NOT v_admin AND NOT public.rh_is_active_approver(v_emp.employee_id) THEN
+    RAISE EXCEPTION 'Access denied.' USING ERRCODE='42501';
+  END IF;
+  SELECT b.period_start, b.period_end INTO v_start, v_end FROM public.hr_reimbursement_period_bounds(v_today) b;
+
+  IF v_admin THEN
+    v_calc := public.hris_incentive_calculate(v_start, v_end, NULL);
+    FOR v_row IN SELECT value FROM jsonb_array_elements(COALESCE(v_calc->'records','[]'::jsonb)) LOOP
+      v_area1 := v_area1 + COALESCE(NULLIF(v_row->>'area_1_amount','')::numeric,0);
+      v_area2 := v_area2 + COALESCE(NULLIF(v_row->>'area_2_amount','')::numeric,0);
+      v_area3 := v_area3 + COALESCE(NULLIF(v_row->>'area_3_amount','')::numeric,0);
+      v_area4 := v_area4 + COALESCE(NULLIF(v_row->>'area_4_amount','')::numeric,0);
+      v_arealain := v_arealain + COALESCE(NULLIF(v_row->>'area_lain_amount','')::numeric,0);
+    END LOOP;
+  ELSE
+    FOR v_employee_id IN SELECT k.employee_id FROM public.karyawan k WHERE k.status_akun='AKTIF' AND k.approval_line_id=v_emp.employee_id LOOP
+      v_calc := public.hris_incentive_calculate(v_start, v_end, v_employee_id);
+      FOR v_row IN SELECT value FROM jsonb_array_elements(COALESCE(v_calc->'records','[]'::jsonb)) LOOP
+        v_area1 := v_area1 + COALESCE(NULLIF(v_row->>'area_1_amount','')::numeric,0);
+        v_area2 := v_area2 + COALESCE(NULLIF(v_row->>'area_2_amount','')::numeric,0);
+        v_area3 := v_area3 + COALESCE(NULLIF(v_row->>'area_3_amount','')::numeric,0);
+        v_area4 := v_area4 + COALESCE(NULLIF(v_row->>'area_4_amount','')::numeric,0);
+        v_arealain := v_arealain + COALESCE(NULLIF(v_row->>'area_lain_amount','')::numeric,0);
+      END LOOP;
+    END LOOP;
+  END IF;
+
+  SELECT COALESCE(SUM(r.amount) FILTER (WHERE r.category='TRANSPORT'),0),
+         COALESCE(SUM(r.amount) FILTER (WHERE r.category='ENTERTAIN'),0)
+    INTO v_transport, v_entertain
+  FROM public.hr_reimbursement_requests r
+  JOIN public.karyawan k ON k.employee_id=r.employee_id
+  WHERE r.status='DISETUJUI' AND r.period_start=v_start AND r.period_end=v_end
+    AND UPPER(COALESCE(k.job_code,''))='HYBRID'
+    AND (v_admin OR k.approval_line_id=v_emp.employee_id);
+
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('employee_id',q.employee_id,'nama',q.nama,'time_off_code',q.time_off_code)
+      ORDER BY q.nama),'[]'::jsonb)
+  INTO v_absent
+  FROM (
+    SELECT k.employee_id, k.nama,
+      (SELECT c.kode_cuti FROM public.pengajuan_cuti c
+       WHERE c.employee_id=k.employee_id AND c.status_atasan='DISETUJUI' AND c.status_hr='DISETUJUI'
+         AND c.tanggal_mulai<=v_today AND c.tanggal_selesai>=v_today
+       ORDER BY c.tanggal_mulai DESC, c."timestamp" DESC LIMIT 1) AS time_off_code
+    FROM public.karyawan k
+    WHERE k.status_akun='AKTIF' AND (k.join_date IS NULL OR k.join_date<=v_today)
+      AND (v_admin OR k.approval_line_id=v_emp.employee_id)
+      AND NOT EXISTS (SELECT 1 FROM public.absensi a WHERE a.employee_id=k.employee_id AND a.tanggal=v_today
+        AND a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI'))
+  ) q;
+
+  IF to_regclass('public.sales_checkpoints') IS NOT NULL THEN
+    SELECT
+      COUNT(*)::bigint,
+      COUNT(DISTINCT upper(btrim(sc.employee_id)))::bigint
+    INTO v_cp_total, v_cp_sales_count
+    FROM public.sales_checkpoints sc
+    LEFT JOIN public.karyawan k ON upper(btrim(k.employee_id)) = upper(btrim(sc.employee_id))
+    WHERE sc.checkpoint_date = v_today
+      AND (v_admin OR upper(btrim(coalesce(k.approval_line_id,''))) = upper(btrim(v_emp.employee_id)));
+
+    SELECT COALESCE(jsonb_agg(item ORDER BY cp_at DESC, seq DESC), '[]'::jsonb)
+    INTO v_cp_recent
+    FROM (
+      SELECT
+        sc.checkpoint_at AS cp_at,
+        sc.sequence_no AS seq,
+        jsonb_build_object(
+          'id', sc.id,
+          'nomor', lpad(sc.sequence_no::text, 4, '0'),
+          'sequence_no', sc.sequence_no,
+          'checkpoint_at', sc.checkpoint_at,
+          'checkpoint_date', sc.checkpoint_date,
+          'employee_id', sc.employee_id,
+          'employee_name', coalesce(nullif(btrim(k.nama), ''), sc.employee_name, sc.employee_id),
+          'start_from', sc.start_from,
+          'arrived_coord', sc.arrived_coord,
+          'latitude', sc.latitude,
+          'longitude', sc.longitude,
+          'transport_mode', sc.transport_mode,
+          'remarks', sc.remarks,
+          'note', sc.note,
+          'company_firm', sc.company_firm,
+          'pic_client', sc.pic_client,
+          'phone', sc.phone
+        ) AS item
+      FROM public.sales_checkpoints sc
+      LEFT JOIN public.karyawan k ON upper(btrim(k.employee_id)) = upper(btrim(sc.employee_id))
+      WHERE sc.checkpoint_date = v_today
+        AND (v_admin OR upper(btrim(coalesce(k.approval_line_id,''))) = upper(btrim(v_emp.employee_id)))
+      ORDER BY sc.checkpoint_at DESC, sc.sequence_no DESC
+      LIMIT 6
+    ) latest_cp;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'period', jsonb_build_object('start_date', v_start, 'end_date', v_end),
+    'hybrid_expense', jsonb_build_object('transport', v_transport, 'entertain', v_entertain),
+    'outside_incentive', jsonb_build_object('area_1', v_area1, 'area_2', v_area2, 'area_3', v_area3, 'area_4', v_area4, 'area_lain', v_arealain),
+    'absent_today', v_absent,
+    'sales_checkpoints_today', jsonb_build_object(
+      'date', v_today,
+      'total', coalesce(v_cp_total, 0),
+      'sales_count', coalesce(v_cp_sales_count, 0),
+      'recent', coalesce(v_cp_recent, '[]'::jsonb)
+    )
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.hr_get_dashboard_panels(text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.hr_get_dashboard_panels(text) TO anon, authenticated, service_role;
 
 -- 10. Catat migrasi pada ledger hris_feature_migrations.
 DO $$
