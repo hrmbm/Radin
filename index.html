@@ -2958,9 +2958,17 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 #s-checkpoint .cp-history-time{font-size:11.5px;color:var(--txt-muted);font-variant-numeric:tabular-nums}
 #s-checkpoint .cp-history-meta{font-size:12.5px;color:#273B30;line-height:1.45;margin-top:4px}
 .rh-red-pin{width:28px;height:28px;border-radius:50%;background:#D92D20;color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(180,35,24,.42);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;line-height:1}
+.rh-red-pin-wrap{background:transparent;border:0}
+.rh-red-teardrop-pin{width:25px;height:41px;line-height:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.28))}
+.leaflet-tooltip.rk-checkpoint-map-label{background:rgba(255,255,255,.97);border:1px solid #E48C84;border-radius:6px;box-shadow:0 1px 6px rgba(180,35,24,.18);padding:4px 7px;white-space:nowrap;text-align:center}
+.leaflet-tooltip.rk-checkpoint-map-label:before{border-top-color:#E48C84}
+.rk-cp-map-label-name{color:#1E2B23;font:700 11px/1.25 system-ui,sans-serif}
+.rk-cp-map-label-sub{color:#D92D20;font:700 10px/1.25 system-ui,sans-serif;margin-top:1px}
 #rkAttLiveLegend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:12px;color:#355142;margin:8px 0 4px}
-.rk-attlive-legend-item{display:inline-flex;align-items:center;gap:6px;font-weight:650}
-.rk-attlive-legend-dot{width:11px;height:11px;border-radius:50%;display:inline-block;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.22)}
+#rkAttLiveLegend > span,.rk-attlive-legend-item{display:inline-flex;align-items:center;gap:6px;font-weight:650}
+.rk-legend-dot,.rk-attlive-legend-dot{width:11px;height:11px;border-radius:50%;display:inline-block;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.22)}
+.rk-legend-dot.blue{background:#2A81CB}
+.rk-legend-dot.red{background:#D92D20}
 .rk-sales-coord-btn{border:1px solid #C8DDD0;background:#F3F9F5;color:#00553A;border-radius:7px;padding:4px 8px;font-size:11.5px;font-weight:650;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
 .rk-sales-coord-btn:hover{background:#E4F2E9}
 .rk-roleperm-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
@@ -7741,12 +7749,39 @@ function rhComputeManageSelectionState(selectedMap, visibleIds) {
   };
 }
 
+function rhEscapeHtmlAttr(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function rhCheckpointMapPinHtml() {
+  return '<div class="rh-red-teardrop-pin" aria-hidden="true">' +
+    '<svg viewBox="0 0 25 41" width="25" height="41" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M12.5 1C6.15 1 1 6.15 1 12.5C1 21.1 12.5 39.5 12.5 39.5C12.5 39.5 24 21.1 24 12.5C24 6.15 18.85 1 12.5 1Z" fill="#D92D20" stroke="#991B1B" stroke-width="1.4"/>' +
+      '<circle cx="12.5" cy="12.5" r="4.2" fill="#FFFFFF"/>' +
+    '</svg>' +
+  '</div>';
+}
+
+function rhFormatCheckpointMapTooltip(name, stepIndex) {
+  var safeName = rhEscapeHtmlAttr(String(name || 'Sales').trim() || 'Sales');
+  var idxNum = Number(stepIndex || 0) || 1;
+  return '<div class="rk-cp-map-label-name">' + safeName + '</div>' +
+    '<div class="rk-cp-map-label-sub">Checkpoint ' + idxNum + '</div>';
+}
+
 window.rhNormalizeCheckpointRow = rhNormalizeCheckpointRow;
 window.rhGroupCheckpointRoutesByEmployee = rhGroupCheckpointRoutesByEmployee;
 window.rhEnrichAttendanceSummaryRows = rhEnrichAttendanceSummaryRows;
 window.rhResolveNextCheckpointStartFrom = rhResolveNextCheckpointStartFrom;
 window.rhUpdateManageSelection = rhUpdateManageSelection;
 window.rhComputeManageSelectionState = rhComputeManageSelectionState;
+window.rhCheckpointMapPinHtml = rhCheckpointMapPinHtml;
+window.rhFormatCheckpointMapTooltip = rhFormatCheckpointMapTooltip;
 
 window.rhWorkRules = {
   standardAreas: RH_STANDARD_AREAS,
@@ -21807,15 +21842,18 @@ function downloadAppHtml() {
         (grp.points||[]).forEach(function(pt){
           var icon=L.divIcon({
             className:'rh-red-pin-wrap',
-            html:'<div class="rh-red-pin"><span>'+escH(pt.stepIndex)+'</span></div>',
-            iconSize:[28,36],
-            iconAnchor:[14,36],
-            popupAnchor:[0,-32]
+            html:typeof window.rhCheckpointMapPinHtml==='function'?window.rhCheckpointMapPinHtml():'<div class="rh-red-teardrop-pin"></div>',
+            iconSize:[25,41],
+            iconAnchor:[12,41],
+            popupAnchor:[0,-34],
+            tooltipAnchor:[0,-38]
           });
-          var hhmm=String(pt.tanggalDisplay||'').split(' ')[1]||pt.tanggalDisplay||'';
+          var tooltipHtml=typeof window.rhFormatCheckpointMapTooltip==='function'
+            ? window.rhFormatCheckpointMapTooltip(pt.employeeName, pt.stepIndex)
+            : ('<div class="rk-cp-map-label-name">'+escH(pt.employeeName)+'</div><div class="rk-cp-map-label-sub">Checkpoint '+escH(pt.stepIndex)+'</div>');
           var popupHtml=
             '<b>'+escH(pt.employeeName)+' ('+escH(pt.employeeId)+')</b>'+
-            '<br>Checkpoint #'+escH(pt.nomor)+' · Urutan ke-'+escH(pt.stepIndex)+' dari '+escH(grp.points.length)+
+            '<br>Checkpoint '+escH(pt.stepIndex)+' (#'+escH(pt.nomor)+') · dari '+escH(grp.points.length)+' titik'+
             '<br>Waktu: '+escH(pt.tanggalDisplay||'—')+
             (pt.startFrom?'<br>Start dari: '+escH(pt.startFrom):'')+
             '<br>Koordinat: '+escH(pt.arrivedCoord||'—')+
@@ -21826,7 +21864,7 @@ function downloadAppHtml() {
             (pt.phone?'<br>Telepon: '+escH(pt.phone):'')+
             (pt.note?'<br>Note: '+escH(pt.note):'');
           L.marker([pt.latitude,pt.longitude],{icon:icon}).addTo(attLiveMapState.layer)
-            .bindTooltip('#'+escH(pt.stepIndex)+' · '+escH(pt.employeeName)+(hhmm?' ('+escH(hhmm.slice(0,5))+')':''),{permanent:false,direction:'top',offset:[0,-28]})
+            .bindTooltip(tooltipHtml,{permanent:true,direction:'top',offset:[0,-4],opacity:0.97,className:'rk-checkpoint-map-label'})
             .bindPopup(popupHtml);
         });
       });

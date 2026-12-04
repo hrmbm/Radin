@@ -868,3 +868,13 @@ Hasil pembacaan mendalam seluruh modul di `/index.html`, `/sw.js`, dan `/tests/p
      - Memperbarui guard klik baris `Time Off` agar klik pada checkbox (`input`, `label`, `.rk-manage-check-cell`) tidak membuka modal detail pengajuan.
   2. **`/tests/pure-logic.test.mjs`**: Menambahkan Test #9 untuk memverifikasi seleksi multi-baris, status `indeterminate`/`allSelected`, pemangkasan ID, serta binding DOM & modal guard.
 
+### Sub-Segmen AA.8: Pin Merah Bentuk Jarum Clock In & Label Permanen Dua Baris pada `Persebaran Karyawan` (`#rkp-attmap`)
+
+- **Temuan Reading & Analisa**:
+  - Pada `paintAttLiveMap()` (`/index.html`), pin `Clock In` memakai jarum tetes air klasik Leaflet (`25x41` px) biru dengan tooltip permanen di atas pin, sedangkan pin `Checkpoint Sales` sebelumnya memakai lingkaran merah kecil (`.rh-red-pin` `28x28` px) tanpa tooltip permanen.
+- **Perubahan yang Diterapkan**:
+  1. **`/index.html`**:
+     - Mengganti ikon marker Checkpoint pada peta `Persebaran Karyawan` menjadi jarum tetes air (`rhCheckpointMapPinHtml()`, `25x41` px, anchor `[12, 41]`) identik dengan bentuk jarum `Clock In`, berwarna merah (`#D92D20` / border `#991B1B`).
+     - Mengubah tooltip marker Checkpoint menjadi permanen (`permanent: true`, `rk-checkpoint-map-label`) di atas jarum dengan format 2 baris: nama karyawan di atas (mis. `Citra Devi Afrinal`) dan `Checkpoint <urutan>` tepat di bawahnya (`Checkpoint 1`), serta melengkapi warna titik legenda biru/merah.
+  2. **`/tests/pure-logic.test.mjs`**: Menambahkan Test #10 untuk memverifikasi SVG jarum merah `25x41` dan format label 2 baris `Nama` -> `Checkpoint 1`.
+

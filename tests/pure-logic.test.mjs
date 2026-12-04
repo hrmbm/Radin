@@ -315,4 +315,17 @@ test('9. Manajemen Data multi-select checkbox & bulk deletion helpers', () => {
   assert.ok(html.includes("ev.target.closest('button, a, input, label, .rk-manage-check-cell')"));
 });
 
+test('10. Persebaran Karyawan checkpoint marker uses red teardrop pin & two-line permanent tooltip', () => {
+  const pinHtml = w.rhCheckpointMapPinHtml();
+  assert.ok(pinHtml.includes('viewBox="0 0 25 41"'));
+  assert.ok(pinHtml.includes('fill="#D92D20"'));
+  const tipHtml = w.rhFormatCheckpointMapTooltip('Citra Devi Afrinal', 1);
+  assert.ok(tipHtml.includes('Citra Devi Afrinal'));
+  assert.ok(tipHtml.includes('Checkpoint 1'));
+  assert.ok(tipHtml.indexOf('Citra Devi Afrinal') < tipHtml.indexOf('Checkpoint 1'));
+  assert.ok(html.includes("className:'rk-checkpoint-map-label'"));
+  assert.ok(html.includes('permanent:true,direction:\'top\''));
+});
+
+
 
