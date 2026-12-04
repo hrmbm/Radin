@@ -1,0 +1,244 @@
+﻿schemaname,tablename,indexname,tablespace,indexdef
+auth,audit_log_entries,audit_log_entries_pkey,,CREATE UNIQUE INDEX audit_log_entries_pkey ON auth.audit_log_entries USING btree (id)
+auth,audit_log_entries,audit_logs_instance_id_idx,,CREATE INDEX audit_logs_instance_id_idx ON auth.audit_log_entries USING btree (instance_id)
+auth,custom_oauth_providers,custom_oauth_providers_created_at_idx,,CREATE INDEX custom_oauth_providers_created_at_idx ON auth.custom_oauth_providers USING btree (created_at)
+auth,custom_oauth_providers,custom_oauth_providers_enabled_idx,,CREATE INDEX custom_oauth_providers_enabled_idx ON auth.custom_oauth_providers USING btree (enabled)
+auth,custom_oauth_providers,custom_oauth_providers_identifier_idx,,CREATE INDEX custom_oauth_providers_identifier_idx ON auth.custom_oauth_providers USING btree (identifier)
+auth,custom_oauth_providers,custom_oauth_providers_identifier_key,,CREATE UNIQUE INDEX custom_oauth_providers_identifier_key ON auth.custom_oauth_providers USING btree (identifier)
+auth,custom_oauth_providers,custom_oauth_providers_pkey,,CREATE UNIQUE INDEX custom_oauth_providers_pkey ON auth.custom_oauth_providers USING btree (id)
+auth,custom_oauth_providers,custom_oauth_providers_provider_type_idx,,CREATE INDEX custom_oauth_providers_provider_type_idx ON auth.custom_oauth_providers USING btree (provider_type)
+auth,flow_state,flow_state_created_at_idx,,CREATE INDEX flow_state_created_at_idx ON auth.flow_state USING btree (created_at DESC)
+auth,flow_state,flow_state_pkey,,CREATE UNIQUE INDEX flow_state_pkey ON auth.flow_state USING btree (id)
+auth,flow_state,idx_auth_code,,CREATE INDEX idx_auth_code ON auth.flow_state USING btree (auth_code)
+auth,flow_state,idx_user_id_auth_method,,"CREATE INDEX idx_user_id_auth_method ON auth.flow_state USING btree (user_id, authentication_method)"
+auth,identities,identities_email_idx,,CREATE INDEX identities_email_idx ON auth.identities USING btree (email text_pattern_ops)
+auth,identities,identities_pkey,,CREATE UNIQUE INDEX identities_pkey ON auth.identities USING btree (id)
+auth,identities,identities_provider_id_provider_unique,,"CREATE UNIQUE INDEX identities_provider_id_provider_unique ON auth.identities USING btree (provider_id, provider)"
+auth,identities,identities_user_id_idx,,CREATE INDEX identities_user_id_idx ON auth.identities USING btree (user_id)
+auth,instances,instances_pkey,,CREATE UNIQUE INDEX instances_pkey ON auth.instances USING btree (id)
+auth,mfa_amr_claims,amr_id_pk,,CREATE UNIQUE INDEX amr_id_pk ON auth.mfa_amr_claims USING btree (id)
+auth,mfa_amr_claims,mfa_amr_claims_session_id_authentication_method_pkey,,"CREATE UNIQUE INDEX mfa_amr_claims_session_id_authentication_method_pkey ON auth.mfa_amr_claims USING btree (session_id, authentication_method)"
+auth,mfa_challenges,mfa_challenge_created_at_idx,,CREATE INDEX mfa_challenge_created_at_idx ON auth.mfa_challenges USING btree (created_at DESC)
+auth,mfa_challenges,mfa_challenges_pkey,,CREATE UNIQUE INDEX mfa_challenges_pkey ON auth.mfa_challenges USING btree (id)
+auth,mfa_factors,factor_id_created_at_idx,,"CREATE INDEX factor_id_created_at_idx ON auth.mfa_factors USING btree (user_id, created_at)"
+auth,mfa_factors,mfa_factors_last_challenged_at_key,,CREATE UNIQUE INDEX mfa_factors_last_challenged_at_key ON auth.mfa_factors USING btree (last_challenged_at)
+auth,mfa_factors,mfa_factors_pkey,,CREATE UNIQUE INDEX mfa_factors_pkey ON auth.mfa_factors USING btree (id)
+auth,mfa_factors,mfa_factors_user_friendly_name_unique,,"CREATE UNIQUE INDEX mfa_factors_user_friendly_name_unique ON auth.mfa_factors USING btree (friendly_name, user_id) WHERE (TRIM(BOTH FROM friendly_name) <> ''::text)"
+auth,mfa_factors,mfa_factors_user_id_idx,,CREATE INDEX mfa_factors_user_id_idx ON auth.mfa_factors USING btree (user_id)
+auth,mfa_factors,unique_phone_factor_per_user,,"CREATE UNIQUE INDEX unique_phone_factor_per_user ON auth.mfa_factors USING btree (user_id, phone)"
+auth,mfa_recovery_code_sets,mfa_recovery_code_sets_mfa_factor_id_key,,CREATE UNIQUE INDEX mfa_recovery_code_sets_mfa_factor_id_key ON auth.mfa_recovery_code_sets USING btree (mfa_factor_id)
+auth,mfa_recovery_code_sets,mfa_recovery_code_sets_pkey,,CREATE UNIQUE INDEX mfa_recovery_code_sets_pkey ON auth.mfa_recovery_code_sets USING btree (id)
+auth,mfa_recovery_code_sets,mfa_recovery_code_sets_user_id_key,,CREATE UNIQUE INDEX mfa_recovery_code_sets_user_id_key ON auth.mfa_recovery_code_sets USING btree (user_id)
+auth,mfa_recovery_codes,mfa_recovery_codes_pkey,,CREATE UNIQUE INDEX mfa_recovery_codes_pkey ON auth.mfa_recovery_codes USING btree (id)
+auth,mfa_recovery_codes,mfa_recovery_codes_set_id_idx,,CREATE INDEX mfa_recovery_codes_set_id_idx ON auth.mfa_recovery_codes USING btree (mfa_recovery_code_set_id)
+auth,oauth_authorizations,oauth_auth_pending_exp_idx,,CREATE INDEX oauth_auth_pending_exp_idx ON auth.oauth_authorizations USING btree (expires_at) WHERE (status = 'pending'::auth.oauth_authorization_status)
+auth,oauth_authorizations,oauth_authorizations_authorization_code_key,,CREATE UNIQUE INDEX oauth_authorizations_authorization_code_key ON auth.oauth_authorizations USING btree (authorization_code)
+auth,oauth_authorizations,oauth_authorizations_authorization_id_key,,CREATE UNIQUE INDEX oauth_authorizations_authorization_id_key ON auth.oauth_authorizations USING btree (authorization_id)
+auth,oauth_authorizations,oauth_authorizations_pkey,,CREATE UNIQUE INDEX oauth_authorizations_pkey ON auth.oauth_authorizations USING btree (id)
+auth,oauth_client_states,idx_oauth_client_states_created_at,,CREATE INDEX idx_oauth_client_states_created_at ON auth.oauth_client_states USING btree (created_at)
+auth,oauth_client_states,oauth_client_states_pkey,,CREATE UNIQUE INDEX oauth_client_states_pkey ON auth.oauth_client_states USING btree (id)
+auth,oauth_clients,oauth_clients_deleted_at_idx,,CREATE INDEX oauth_clients_deleted_at_idx ON auth.oauth_clients USING btree (deleted_at)
+auth,oauth_clients,oauth_clients_pkey,,CREATE UNIQUE INDEX oauth_clients_pkey ON auth.oauth_clients USING btree (id)
+auth,oauth_consents,oauth_consents_active_client_idx,,CREATE INDEX oauth_consents_active_client_idx ON auth.oauth_consents USING btree (client_id) WHERE (revoked_at IS NULL)
+auth,oauth_consents,oauth_consents_active_user_client_idx,,"CREATE INDEX oauth_consents_active_user_client_idx ON auth.oauth_consents USING btree (user_id, client_id) WHERE (revoked_at IS NULL)"
+auth,oauth_consents,oauth_consents_pkey,,CREATE UNIQUE INDEX oauth_consents_pkey ON auth.oauth_consents USING btree (id)
+auth,oauth_consents,oauth_consents_user_client_unique,,"CREATE UNIQUE INDEX oauth_consents_user_client_unique ON auth.oauth_consents USING btree (user_id, client_id)"
+auth,oauth_consents,oauth_consents_user_order_idx,,"CREATE INDEX oauth_consents_user_order_idx ON auth.oauth_consents USING btree (user_id, granted_at DESC)"
+auth,one_time_tokens,one_time_tokens_link_token_hash_hash_idx,,CREATE INDEX one_time_tokens_link_token_hash_hash_idx ON auth.one_time_tokens USING hash (link_token_hash)
+auth,one_time_tokens,one_time_tokens_pkey,,CREATE UNIQUE INDEX one_time_tokens_pkey ON auth.one_time_tokens USING btree (id)
+auth,one_time_tokens,one_time_tokens_relates_to_hash_idx,,CREATE INDEX one_time_tokens_relates_to_hash_idx ON auth.one_time_tokens USING hash (relates_to)
+auth,one_time_tokens,one_time_tokens_token_hash_hash_idx,,CREATE INDEX one_time_tokens_token_hash_hash_idx ON auth.one_time_tokens USING hash (token_hash)
+auth,one_time_tokens,one_time_tokens_user_id_token_type_key,,"CREATE UNIQUE INDEX one_time_tokens_user_id_token_type_key ON auth.one_time_tokens USING btree (user_id, token_type)"
+auth,refresh_tokens,refresh_tokens_instance_id_idx,,CREATE INDEX refresh_tokens_instance_id_idx ON auth.refresh_tokens USING btree (instance_id)
+auth,refresh_tokens,refresh_tokens_instance_id_user_id_idx,,"CREATE INDEX refresh_tokens_instance_id_user_id_idx ON auth.refresh_tokens USING btree (instance_id, user_id)"
+auth,refresh_tokens,refresh_tokens_parent_idx,,CREATE INDEX refresh_tokens_parent_idx ON auth.refresh_tokens USING btree (parent)
+auth,refresh_tokens,refresh_tokens_pkey,,CREATE UNIQUE INDEX refresh_tokens_pkey ON auth.refresh_tokens USING btree (id)
+auth,refresh_tokens,refresh_tokens_session_id_revoked_idx,,"CREATE INDEX refresh_tokens_session_id_revoked_idx ON auth.refresh_tokens USING btree (session_id, revoked)"
+auth,refresh_tokens,refresh_tokens_token_unique,,CREATE UNIQUE INDEX refresh_tokens_token_unique ON auth.refresh_tokens USING btree (token)
+auth,refresh_tokens,refresh_tokens_updated_at_idx,,CREATE INDEX refresh_tokens_updated_at_idx ON auth.refresh_tokens USING btree (updated_at DESC)
+auth,saml_providers,saml_providers_entity_id_key,,CREATE UNIQUE INDEX saml_providers_entity_id_key ON auth.saml_providers USING btree (entity_id)
+auth,saml_providers,saml_providers_pkey,,CREATE UNIQUE INDEX saml_providers_pkey ON auth.saml_providers USING btree (id)
+auth,saml_providers,saml_providers_sso_provider_id_idx,,CREATE INDEX saml_providers_sso_provider_id_idx ON auth.saml_providers USING btree (sso_provider_id)
+auth,saml_relay_states,saml_relay_states_created_at_idx,,CREATE INDEX saml_relay_states_created_at_idx ON auth.saml_relay_states USING btree (created_at DESC)
+auth,saml_relay_states,saml_relay_states_for_email_idx,,CREATE INDEX saml_relay_states_for_email_idx ON auth.saml_relay_states USING btree (for_email)
+auth,saml_relay_states,saml_relay_states_pkey,,CREATE UNIQUE INDEX saml_relay_states_pkey ON auth.saml_relay_states USING btree (id)
+auth,saml_relay_states,saml_relay_states_sso_provider_id_idx,,CREATE INDEX saml_relay_states_sso_provider_id_idx ON auth.saml_relay_states USING btree (sso_provider_id)
+auth,schema_migrations,schema_migrations_pkey,,CREATE UNIQUE INDEX schema_migrations_pkey ON auth.schema_migrations USING btree (version)
+auth,scim_tokens,scim_tokens_expires_at_idx,,CREATE INDEX scim_tokens_expires_at_idx ON auth.scim_tokens USING btree (expires_at)
+auth,scim_tokens,scim_tokens_pkey,,CREATE UNIQUE INDEX scim_tokens_pkey ON auth.scim_tokens USING btree (id)
+auth,scim_tokens,scim_tokens_revoked_at_idx,,CREATE INDEX scim_tokens_revoked_at_idx ON auth.scim_tokens USING btree (revoked_at)
+auth,scim_tokens,scim_tokens_sso_provider_id_idx,,CREATE INDEX scim_tokens_sso_provider_id_idx ON auth.scim_tokens USING btree (sso_provider_id)
+auth,scim_tokens,scim_tokens_token_hash_key,,CREATE UNIQUE INDEX scim_tokens_token_hash_key ON auth.scim_tokens USING btree (token_hash)
+auth,scim_users,scim_users_created_at_idx,,"CREATE INDEX scim_users_created_at_idx ON auth.scim_users USING btree (sso_provider_id, created_at, id) WHERE (deleted_at IS NULL)"
+auth,scim_users,scim_users_deleted_at_idx,,CREATE INDEX scim_users_deleted_at_idx ON auth.scim_users USING btree (deleted_at)
+auth,scim_users,scim_users_external_id_key,,"CREATE UNIQUE INDEX scim_users_external_id_key ON auth.scim_users USING btree (sso_provider_id, external_id) WHERE ((external_id IS NOT NULL) AND (deleted_at IS NULL))"
+auth,scim_users,scim_users_id_idx,,"CREATE INDEX scim_users_id_idx ON auth.scim_users USING btree (sso_provider_id, id) WHERE (deleted_at IS NULL)"
+auth,scim_users,scim_users_pkey,,CREATE UNIQUE INDEX scim_users_pkey ON auth.scim_users USING btree (id)
+auth,scim_users,scim_users_sso_provider_id_idx,,CREATE INDEX scim_users_sso_provider_id_idx ON auth.scim_users USING btree (sso_provider_id)
+auth,scim_users,scim_users_updated_at_idx,,"CREATE INDEX scim_users_updated_at_idx ON auth.scim_users USING btree (sso_provider_id, updated_at, id) WHERE (deleted_at IS NULL)"
+auth,scim_users,scim_users_user_id_idx,,CREATE INDEX scim_users_user_id_idx ON auth.scim_users USING btree (user_id)
+auth,scim_users,scim_users_user_name_idx,,"CREATE INDEX scim_users_user_name_idx ON auth.scim_users USING btree (sso_provider_id, user_name COLLATE ""C"", id) WHERE (deleted_at IS NULL)"
+auth,scim_users,scim_users_user_name_key,,"CREATE UNIQUE INDEX scim_users_user_name_key ON auth.scim_users USING btree (sso_provider_id, user_name) WHERE (deleted_at IS NULL)"
+auth,sessions,sessions_not_after_idx,,CREATE INDEX sessions_not_after_idx ON auth.sessions USING btree (not_after DESC)
+auth,sessions,sessions_oauth_client_id_idx,,CREATE INDEX sessions_oauth_client_id_idx ON auth.sessions USING btree (oauth_client_id)
+auth,sessions,sessions_pkey,,CREATE UNIQUE INDEX sessions_pkey ON auth.sessions USING btree (id)
+auth,sessions,sessions_user_id_idx,,CREATE INDEX sessions_user_id_idx ON auth.sessions USING btree (user_id)
+auth,sessions,user_id_created_at_idx,,"CREATE INDEX user_id_created_at_idx ON auth.sessions USING btree (user_id, created_at)"
+auth,sso_domains,sso_domains_domain_idx,,CREATE UNIQUE INDEX sso_domains_domain_idx ON auth.sso_domains USING btree (lower(domain))
+auth,sso_domains,sso_domains_pkey,,CREATE UNIQUE INDEX sso_domains_pkey ON auth.sso_domains USING btree (id)
+auth,sso_domains,sso_domains_sso_provider_id_idx,,CREATE INDEX sso_domains_sso_provider_id_idx ON auth.sso_domains USING btree (sso_provider_id)
+auth,sso_providers,sso_providers_pkey,,CREATE UNIQUE INDEX sso_providers_pkey ON auth.sso_providers USING btree (id)
+auth,sso_providers,sso_providers_resource_id_idx,,CREATE UNIQUE INDEX sso_providers_resource_id_idx ON auth.sso_providers USING btree (lower(resource_id))
+auth,sso_providers,sso_providers_resource_id_pattern_idx,,CREATE INDEX sso_providers_resource_id_pattern_idx ON auth.sso_providers USING btree (resource_id text_pattern_ops)
+auth,users,confirmation_token_idx,,CREATE UNIQUE INDEX confirmation_token_idx ON auth.users USING btree (confirmation_token) WHERE ((confirmation_token)::text !~ '^[0-9 ]*$'::text)
+auth,users,email_change_token_current_idx,,CREATE UNIQUE INDEX email_change_token_current_idx ON auth.users USING btree (email_change_token_current) WHERE ((email_change_token_current)::text !~ '^[0-9 ]*$'::text)
+auth,users,email_change_token_new_idx,,CREATE UNIQUE INDEX email_change_token_new_idx ON auth.users USING btree (email_change_token_new) WHERE ((email_change_token_new)::text !~ '^[0-9 ]*$'::text)
+auth,users,idx_users_created_at_desc,,CREATE INDEX idx_users_created_at_desc ON auth.users USING btree (created_at DESC)
+auth,users,idx_users_email,,CREATE INDEX idx_users_email ON auth.users USING btree (email)
+auth,users,idx_users_last_sign_in_at_desc,,CREATE INDEX idx_users_last_sign_in_at_desc ON auth.users USING btree (last_sign_in_at DESC)
+auth,users,idx_users_name,,CREATE INDEX idx_users_name ON auth.users USING btree (((raw_user_meta_data ->> 'name'::text))) WHERE ((raw_user_meta_data ->> 'name'::text) IS NOT NULL)
+auth,users,reauthentication_token_idx,,CREATE UNIQUE INDEX reauthentication_token_idx ON auth.users USING btree (reauthentication_token) WHERE ((reauthentication_token)::text !~ '^[0-9 ]*$'::text)
+auth,users,recovery_token_idx,,CREATE UNIQUE INDEX recovery_token_idx ON auth.users USING btree (recovery_token) WHERE ((recovery_token)::text !~ '^[0-9 ]*$'::text)
+auth,users,users_email_partial_key,,CREATE UNIQUE INDEX users_email_partial_key ON auth.users USING btree (email) WHERE (is_sso_user = false)
+auth,users,users_instance_id_email_idx,,"CREATE INDEX users_instance_id_email_idx ON auth.users USING btree (instance_id, lower((email)::text))"
+auth,users,users_instance_id_idx,,CREATE INDEX users_instance_id_idx ON auth.users USING btree (instance_id)
+auth,users,users_is_anonymous_idx,,CREATE INDEX users_is_anonymous_idx ON auth.users USING btree (is_anonymous)
+auth,users,users_phone_key,,CREATE UNIQUE INDEX users_phone_key ON auth.users USING btree (phone)
+auth,users,users_pkey,,CREATE UNIQUE INDEX users_pkey ON auth.users USING btree (id)
+auth,webauthn_challenges,webauthn_challenges_expires_at_idx,,CREATE INDEX webauthn_challenges_expires_at_idx ON auth.webauthn_challenges USING btree (expires_at)
+auth,webauthn_challenges,webauthn_challenges_pkey,,CREATE UNIQUE INDEX webauthn_challenges_pkey ON auth.webauthn_challenges USING btree (id)
+auth,webauthn_challenges,webauthn_challenges_user_id_idx,,CREATE INDEX webauthn_challenges_user_id_idx ON auth.webauthn_challenges USING btree (user_id)
+auth,webauthn_credentials,webauthn_credentials_credential_id_key,,CREATE UNIQUE INDEX webauthn_credentials_credential_id_key ON auth.webauthn_credentials USING btree (credential_id)
+auth,webauthn_credentials,webauthn_credentials_pkey,,CREATE UNIQUE INDEX webauthn_credentials_pkey ON auth.webauthn_credentials USING btree (id)
+auth,webauthn_credentials,webauthn_credentials_user_id_idx,,CREATE INDEX webauthn_credentials_user_id_idx ON auth.webauthn_credentials USING btree (user_id)
+cron,job,job_pkey,,CREATE UNIQUE INDEX job_pkey ON cron.job USING btree (jobid)
+cron,job,jobname_username_uniq,,"CREATE UNIQUE INDEX jobname_username_uniq ON cron.job USING btree (jobname, username)"
+cron,job_run_details,job_run_details_pkey,,CREATE UNIQUE INDEX job_run_details_pkey ON cron.job_run_details USING btree (runid)
+extensions,spatial_ref_sys,spatial_ref_sys_pkey,,CREATE UNIQUE INDEX spatial_ref_sys_pkey ON extensions.spatial_ref_sys USING btree (srid)
+net,_http_response,_http_response_created_idx,,CREATE INDEX _http_response_created_idx ON net._http_response USING btree (created)
+public,absensi,absensi_pkey,,CREATE UNIQUE INDEX absensi_pkey ON public.absensi USING btree (id)
+public,absensi,idx_absensi_atasan_id,,CREATE INDEX idx_absensi_atasan_id ON public.absensi USING btree (atasan_id)
+public,absensi,idx_absensi_atasan_status,,"CREATE INDEX idx_absensi_atasan_status ON public.absensi USING btree (atasan_id, status_approval)"
+public,absensi,idx_absensi_attendance_branch_snapshot,,"CREATE INDEX idx_absensi_attendance_branch_snapshot ON public.absensi USING btree (employee_branch_snapshot, tanggal)"
+public,absensi,idx_absensi_attendance_punctuality,,"CREATE INDEX idx_absensi_attendance_punctuality ON public.absensi USING btree (tanggal, punctuality_status)"
+public,absensi,idx_absensi_emp_status,,"CREATE INDEX idx_absensi_emp_status ON public.absensi USING btree (employee_id, status_approval)"
+public,absensi,idx_absensi_employee_tanggal,,"CREATE INDEX idx_absensi_employee_tanggal ON public.absensi USING btree (employee_id, tanggal)"
+public,absensi,idx_absensi_photo_retention_due,,CREATE INDEX idx_absensi_photo_retention_due ON public.absensi USING btree (foto_delete_after) WHERE ((foto_delete_after IS NOT NULL) AND (foto_deleted_at IS NULL))
+public,absensi,idx_absensi_status_approval,,CREATE INDEX idx_absensi_status_approval ON public.absensi USING btree (status_approval)
+public,absensi,idx_absensi_storage_path,,CREATE INDEX idx_absensi_storage_path ON public.absensi USING btree (storage_path) WHERE (storage_path IS NOT NULL)
+public,absensi,idx_absensi_tanggal_status,,"CREATE INDEX idx_absensi_tanggal_status ON public.absensi USING btree (tanggal, status_approval)"
+public,absensi,idx_absensi_tanggal_tipe_status,,"CREATE INDEX idx_absensi_tanggal_tipe_status ON public.absensi USING btree (tanggal, tipe, status_approval)"
+public,absensi,idx_absensi_timestamp,,"CREATE INDEX idx_absensi_timestamp ON public.absensi USING btree (""timestamp"" DESC)"
+public,absensi,uniq_absensi_valid,,"CREATE UNIQUE INDEX uniq_absensi_valid ON public.absensi USING btree (employee_id, tanggal, tipe) WHERE (status_approval <> ALL (ARRAY['DITOLAK_ATASAN'::text, 'DITOLAK_HR'::text]))"
+public,activity_log,activity_log_pkey,,CREATE UNIQUE INDEX activity_log_pkey ON public.activity_log USING btree (id)
+public,activity_log,idx_actlog_emp,,CREATE INDEX idx_actlog_emp ON public.activity_log USING btree (employee_id)
+public,activity_log,idx_actlog_time,,CREATE INDEX idx_actlog_time ON public.activity_log USING btree (created_at DESC)
+public,app_sessions,app_sessions_pkey,,CREATE UNIQUE INDEX app_sessions_pkey ON public.app_sessions USING btree (id)
+public,app_sessions,app_sessions_token_hash_key,,CREATE UNIQUE INDEX app_sessions_token_hash_key ON public.app_sessions USING btree (token_hash)
+public,app_sessions,idx_app_sessions_active_token,,"CREATE INDEX idx_app_sessions_active_token ON public.app_sessions USING btree (token_hash, expires_at) WHERE (revoked_at IS NULL)"
+public,app_sessions,idx_app_sessions_employee_id,,CREATE INDEX idx_app_sessions_employee_id ON public.app_sessions USING btree (employee_id)
+public,app_sessions,idx_app_sessions_token_hash,,CREATE INDEX idx_app_sessions_token_hash ON public.app_sessions USING btree (token_hash)
+public,approval_log,approval_log_employee_notification_recent_idx,,"CREATE INDEX approval_log_employee_notification_recent_idx ON public.approval_log USING btree (target_nik, action_type, ""timestamp"" DESC) WHERE (action_type = ANY (ARRAY['ATTENDANCE_MANAGER_DECISION'::text, 'ATTENDANCE_HR_DECISION'::text, 'TIME_OFF_MANAGER_DECISION'::text, 'TIME_OFF_HR_DECISION'::text, 'TIME_OFF_MANAGER_AND_HR_DECISION'::text]))"
+public,approval_log,approval_log_pkey,,CREATE UNIQUE INDEX approval_log_pkey ON public.approval_log USING btree (id)
+public,approval_log,idx_approval_log_notif_all,,"CREATE INDEX idx_approval_log_notif_all ON public.approval_log USING btree (target_nik, ""timestamp"" DESC) WHERE (action_type = ANY (ARRAY['ATTENDANCE_MANAGER_DECISION'::text, 'ATTENDANCE_HR_DECISION'::text, 'TIME_OFF_MANAGER_DECISION'::text, 'TIME_OFF_HR_DECISION'::text, 'TIME_OFF_MANAGER_AND_HR_DECISION'::text, 'REIMBURSEMENT_MANAGER_APPROVE'::text, 'REIMBURSEMENT_MANAGER_REJECT'::text, 'REIMBURSEMENT_SUPERADMIN_APPROVE'::text, 'REIMBURSEMENT_SUPERADMIN_REJECT'::text]))"
+public,approval_log,idx_approval_log_target_id,,CREATE INDEX idx_approval_log_target_id ON public.approval_log USING btree (target_id)
+public,approval_log,idx_approval_log_timestamp,,"CREATE INDEX idx_approval_log_timestamp ON public.approval_log USING btree (""timestamp"" DESC)"
+public,attendance_adjustment_audit,attendance_adjustment_audit_pkey,,CREATE UNIQUE INDEX attendance_adjustment_audit_pkey ON public.attendance_adjustment_audit USING btree (id)
+public,attendance_adjustment_audit,idx_attendance_adjustment_audit_employee_date,,"CREATE INDEX idx_attendance_adjustment_audit_employee_date ON public.attendance_adjustment_audit USING btree (employee_id, created_at DESC)"
+public,attendance_calendar_overrides,attendance_calendar_override_date_scope_uq,,"CREATE UNIQUE INDEX attendance_calendar_override_date_scope_uq ON public.attendance_calendar_overrides USING btree (calendar_date, scope_branch)"
+public,attendance_calendar_overrides,attendance_calendar_overrides_pkey,,CREATE UNIQUE INDEX attendance_calendar_overrides_pkey ON public.attendance_calendar_overrides USING btree (id)
+public,attendance_calendar_overrides,idx_att_calendar_override_date,,"CREATE INDEX idx_att_calendar_override_date ON public.attendance_calendar_overrides USING btree (calendar_date, scope_branch)"
+public,attendance_calendar_overrides,idx_att_calendar_override_date_btrim,,"CREATE INDEX idx_att_calendar_override_date_btrim ON public.attendance_calendar_overrides USING btree (calendar_date, lower(btrim(scope_branch)))"
+public,attendance_calendar_source_days,attendance_calendar_source_days_pkey,,"CREATE UNIQUE INDEX attendance_calendar_source_days_pkey ON public.attendance_calendar_source_days USING btree (calendar_date, day_type, name)"
+public,attendance_calendar_source_days,idx_att_calendar_source_date,,"CREATE INDEX idx_att_calendar_source_date ON public.attendance_calendar_source_days USING btree (calendar_date, day_type)"
+public,attendance_employee_branch_history,attendance_branch_history_employee_from_uq,,"CREATE UNIQUE INDEX attendance_branch_history_employee_from_uq ON public.attendance_employee_branch_history USING btree (employee_id, effective_from)"
+public,attendance_employee_branch_history,attendance_employee_branch_history_pkey,,CREATE UNIQUE INDEX attendance_employee_branch_history_pkey ON public.attendance_employee_branch_history USING btree (id)
+public,attendance_employee_branch_history,idx_att_branch_history_lookup,,"CREATE INDEX idx_att_branch_history_lookup ON public.attendance_employee_branch_history USING btree (employee_id, effective_from, effective_to)"
+public,attendance_schedule_rules,attendance_schedule_rules_branch_day_from_uq,,"CREATE UNIQUE INDEX attendance_schedule_rules_branch_day_from_uq ON public.attendance_schedule_rules USING btree (branch, day_of_week, effective_from)"
+public,attendance_schedule_rules,attendance_schedule_rules_pkey,,CREATE UNIQUE INDEX attendance_schedule_rules_pkey ON public.attendance_schedule_rules USING btree (id)
+public,attendance_schedule_rules,idx_att_schedule_effective,,"CREATE INDEX idx_att_schedule_effective ON public.attendance_schedule_rules USING btree (lower(branch), day_of_week, effective_from, effective_to)"
+public,attendance_schedule_rules,idx_att_schedule_effective_btrim,,"CREATE INDEX idx_att_schedule_effective_btrim ON public.attendance_schedule_rules USING btree (lower(btrim(branch)), day_of_week, effective_from, effective_to)"
+public,employee_documents,employee_documents_pkey,,CREATE UNIQUE INDEX employee_documents_pkey ON public.employee_documents USING btree (id)
+public,employee_documents,idx_empdoc_emp,,CREATE INDEX idx_empdoc_emp ON public.employee_documents USING btree (employee_id)
+public,face_sessions,face_sessions_pkey,,CREATE UNIQUE INDEX face_sessions_pkey ON public.face_sessions USING btree (session_id)
+public,face_sessions,idx_face_sessions_employee_id,,CREATE INDEX idx_face_sessions_employee_id ON public.face_sessions USING btree (employee_id)
+public,face_sessions,idx_face_sessions_expires_at,,CREATE INDEX idx_face_sessions_expires_at ON public.face_sessions USING btree (expires_at)
+public,face_sessions,idx_face_sessions_status,,CREATE INDEX idx_face_sessions_status ON public.face_sessions USING btree (status)
+public,hr_reimbursement_attachment_uploads,hr_reimbursement_attachment_uploads_owner_idx,,"CREATE INDEX hr_reimbursement_attachment_uploads_owner_idx ON public.hr_reimbursement_attachment_uploads USING btree (employee_id, category, expires_at)"
+public,hr_reimbursement_attachment_uploads,hr_reimbursement_attachment_uploads_pkey,,CREATE UNIQUE INDEX hr_reimbursement_attachment_uploads_pkey ON public.hr_reimbursement_attachment_uploads USING btree (storage_path)
+public,hr_reimbursement_period_locks,hr_reimbursement_period_locks_pkey,,"CREATE UNIQUE INDEX hr_reimbursement_period_locks_pkey ON public.hr_reimbursement_period_locks USING btree (employee_id, category, period_start)"
+public,hr_reimbursement_requests,hr_reimbursement_requests_employee_period_idx,,"CREATE INDEX hr_reimbursement_requests_employee_period_idx ON public.hr_reimbursement_requests USING btree (employee_id, period_start, category, status, created_at)"
+public,hr_reimbursement_requests,hr_reimbursement_requests_pending_idx,,"CREATE INDEX hr_reimbursement_requests_pending_idx ON public.hr_reimbursement_requests USING btree (status, created_at) WHERE (status = ANY (ARRAY['PENDING_ATASAN'::text, 'PENDING_HR'::text]))"
+public,hr_reimbursement_requests,hr_reimbursement_requests_pkey,,CREATE UNIQUE INDEX hr_reimbursement_requests_pkey ON public.hr_reimbursement_requests USING btree (id)
+public,hr_reimbursement_requests,idx_hr_reimbursement_period_status_emp,,"CREATE INDEX idx_hr_reimbursement_period_status_emp ON public.hr_reimbursement_requests USING btree (period_start, period_end, status, employee_id)"
+public,hris_feature_migrations,hris_feature_migrations_pkey,,CREATE UNIQUE INDEX hris_feature_migrations_pkey ON public.hris_feature_migrations USING btree (migration_key)
+public,hris_notification_reads,hris_notification_reads_pkey,,"CREATE UNIQUE INDEX hris_notification_reads_pkey ON public.hris_notification_reads USING btree (employee_id, notification_id)"
+public,incentive_employee_exclusions,incentive_employee_exclusions_active_idx,,CREATE INDEX incentive_employee_exclusions_active_idx ON public.incentive_employee_exclusions USING btree (employee_id) WHERE (is_excluded = true)
+public,incentive_employee_exclusions,incentive_employee_exclusions_pkey,,CREATE UNIQUE INDEX incentive_employee_exclusions_pkey ON public.incentive_employee_exclusions USING btree (employee_id)
+public,incentive_formula_versions,idx_incentive_formula_effective,,"CREATE INDEX idx_incentive_formula_effective ON public.incentive_formula_versions USING btree (effective_from DESC, version_no DESC)"
+public,incentive_formula_versions,incentive_formula_versions_pkey,,CREATE UNIQUE INDEX incentive_formula_versions_pkey ON public.incentive_formula_versions USING btree (id)
+public,incentive_formula_versions,incentive_formula_versions_version_no_key,,CREATE UNIQUE INDEX incentive_formula_versions_version_no_key ON public.incentive_formula_versions USING btree (version_no)
+public,incentive_reimbursement_limits,incentive_reimbursement_limits_pkey,,CREATE UNIQUE INDEX incentive_reimbursement_limits_pkey ON public.incentive_reimbursement_limits USING btree (id)
+public,incentive_signatory_configs,incentive_signatory_configs_pkey,,CREATE UNIQUE INDEX incentive_signatory_configs_pkey ON public.incentive_signatory_configs USING btree (scope_employee_id)
+public,incentive_underpayments,incentive_underpayments_pkey,,"CREATE UNIQUE INDEX incentive_underpayments_pkey ON public.incentive_underpayments USING btree (employee_id, period_start, period_end)"
+public,karyawan,idx_karyawan_approval_line,,"CREATE INDEX idx_karyawan_approval_line ON public.karyawan USING btree (approval_line_id, status_akun)"
+public,karyawan,idx_karyawan_approval_line_id,,CREATE INDEX idx_karyawan_approval_line_id ON public.karyawan USING btree (approval_line_id)
+public,karyawan,idx_karyawan_branch,,CREATE INDEX idx_karyawan_branch ON public.karyawan USING btree (branch)
+public,karyawan,idx_karyawan_employee_id,,CREATE INDEX idx_karyawan_employee_id ON public.karyawan USING btree (employee_id)
+public,karyawan,idx_karyawan_role,,CREATE INDEX idx_karyawan_role ON public.karyawan USING btree (role)
+public,karyawan,idx_karyawan_status_akun,,CREATE INDEX idx_karyawan_status_akun ON public.karyawan USING btree (status_akun)
+public,karyawan,idx_karyawan_upper_btrim_emp_id,,CREATE INDEX idx_karyawan_upper_btrim_emp_id ON public.karyawan USING btree (upper(btrim(employee_id)))
+public,karyawan,karyawan_employee_id_key,,CREATE UNIQUE INDEX karyawan_employee_id_key ON public.karyawan USING btree (employee_id)
+public,karyawan,karyawan_pkey,,CREATE UNIQUE INDEX karyawan_pkey ON public.karyawan USING btree (id)
+public,login_attempts,idx_login_attempts_created_at,,CREATE INDEX idx_login_attempts_created_at ON public.login_attempts USING btree (created_at DESC)
+public,login_attempts,idx_login_attempts_employee_id,,CREATE INDEX idx_login_attempts_employee_id ON public.login_attempts USING btree (employee_id)
+public,login_attempts,login_attempts_pkey,,CREATE UNIQUE INDEX login_attempts_pkey ON public.login_attempts USING btree (id)
+public,lokasi_kantor,lokasi_kantor_pkey,,CREATE UNIQUE INDEX lokasi_kantor_pkey ON public.lokasi_kantor USING btree (branch)
+public,master_cuti,master_cuti_pkey,,CREATE UNIQUE INDEX master_cuti_pkey ON public.master_cuti USING btree (kode)
+public,pengajuan_cuti,idx_cuti_approval,,"CREATE INDEX idx_cuti_approval ON public.pengajuan_cuti USING btree (status_atasan, status_hr)"
+public,pengajuan_cuti,idx_cuti_emp_status,,"CREATE INDEX idx_cuti_emp_status ON public.pengajuan_cuti USING btree (employee_id, status_atasan, status_hr)"
+public,pengajuan_cuti,idx_cuti_employee_id,,CREATE INDEX idx_cuti_employee_id ON public.pengajuan_cuti USING btree (employee_id)
+public,pengajuan_cuti,idx_cuti_status_atasan,,CREATE INDEX idx_cuti_status_atasan ON public.pengajuan_cuti USING btree (status_atasan)
+public,pengajuan_cuti,idx_cuti_status_hr,,CREATE INDEX idx_cuti_status_hr ON public.pengajuan_cuti USING btree (status_hr)
+public,pengajuan_cuti,idx_cuti_timestamp,,"CREATE INDEX idx_cuti_timestamp ON public.pengajuan_cuti USING btree (""timestamp"" DESC)"
+public,pengajuan_cuti,idx_pengajuan_cuti_approved_emp_dates,,"CREATE INDEX idx_pengajuan_cuti_approved_emp_dates ON public.pengajuan_cuti USING btree (employee_id, tanggal_mulai, tanggal_selesai) WHERE ((status_atasan = 'DISETUJUI'::text) AND (status_hr = 'DISETUJUI'::text))"
+public,pengajuan_cuti,pengajuan_cuti_pkey,,CREATE UNIQUE INDEX pengajuan_cuti_pkey ON public.pengajuan_cuti USING btree (id)
+public,photo_retention_config,photo_retention_config_pkey,,CREATE UNIQUE INDEX photo_retention_config_pkey ON public.photo_retention_config USING btree (config_key)
+public,rh_app_rules,rh_app_rules_pkey,,CREATE UNIQUE INDEX rh_app_rules_pkey ON public.rh_app_rules USING btree (id)
+public,settings,settings_pkey,,CREATE UNIQUE INDEX settings_pkey ON public.settings USING btree (key)
+public,sisa_cuti,sisa_cuti_pkey,,"CREATE UNIQUE INDEX sisa_cuti_pkey ON public.sisa_cuti USING btree (employee_id, tahun, kode_cuti)"
+realtime,messages,messages_pkey,,"CREATE UNIQUE INDEX messages_pkey ON ONLY realtime.messages USING btree (id, inserted_at)"
+realtime,messages,messages_replay_index,,"CREATE INDEX messages_replay_index ON ONLY realtime.messages USING btree (topic, inserted_at DESC, COALESCE(expires_at, 'infinity'::timestamp without time zone)) WHERE ((extension = 'broadcast'::text) AND (private = true))"
+realtime,schema_migrations,schema_migrations_pkey,,CREATE UNIQUE INDEX schema_migrations_pkey ON realtime.schema_migrations USING btree (version)
+realtime,subscription,ix_realtime_subscription_entity,,CREATE INDEX ix_realtime_subscription_entity ON realtime.subscription USING btree (entity)
+realtime,subscription,pk_subscription,,CREATE UNIQUE INDEX pk_subscription ON realtime.subscription USING btree (id)
+realtime,subscription,subscription_subscription_id_entity_filters_hash_key,,"CREATE UNIQUE INDEX subscription_subscription_id_entity_filters_hash_key ON realtime.subscription USING btree (subscription_id, entity, realtime.filters_hash(filters), action_filter, COALESCE(selected_columns, '{}'::text[]))"
+storage,bucket_lifecycle_states,bucket_lifecycle_states_due_idx,,"CREATE INDEX bucket_lifecycle_states_due_idx ON storage.bucket_lifecycle_states USING btree (next_run_at, bucket_id) WHERE (next_run_at IS NOT NULL)"
+storage,bucket_lifecycle_states,bucket_lifecycle_states_pkey,,CREATE UNIQUE INDEX bucket_lifecycle_states_pkey ON storage.bucket_lifecycle_states USING btree (bucket_id)
+storage,buckets,bname,,CREATE UNIQUE INDEX bname ON storage.buckets USING btree (name)
+storage,buckets,buckets_pkey,,CREATE UNIQUE INDEX buckets_pkey ON storage.buckets USING btree (id)
+storage,buckets_analytics,buckets_analytics_pkey,,CREATE UNIQUE INDEX buckets_analytics_pkey ON storage.buckets_analytics USING btree (id)
+storage,buckets_analytics,buckets_analytics_unique_name_idx,,CREATE UNIQUE INDEX buckets_analytics_unique_name_idx ON storage.buckets_analytics USING btree (name) WHERE (deleted_at IS NULL)
+storage,buckets_vectors,buckets_vectors_pkey,,CREATE UNIQUE INDEX buckets_vectors_pkey ON storage.buckets_vectors USING btree (id)
+storage,lifecycle_abandoned_artifacts,lifecycle_abandoned_artifacts_attempted_at_idx,,CREATE INDEX lifecycle_abandoned_artifacts_attempted_at_idx ON storage.lifecycle_abandoned_artifacts USING btree (attempted_at)
+storage,lifecycle_abandoned_artifacts,lifecycle_abandoned_artifacts_pkey,,"CREATE UNIQUE INDEX lifecycle_abandoned_artifacts_pkey ON storage.lifecycle_abandoned_artifacts USING btree (bucket_id, key)"
+storage,migrations,migrations_name_key,,CREATE UNIQUE INDEX migrations_name_key ON storage.migrations USING btree (name)
+storage,migrations,migrations_pkey,,CREATE UNIQUE INDEX migrations_pkey ON storage.migrations USING btree (id)
+storage,objects,idx_objects_bucket_id_name,,"CREATE INDEX idx_objects_bucket_id_name ON storage.objects USING btree (bucket_id, name COLLATE ""C"")"
+storage,objects,idx_objects_bucket_id_name_lower,,"CREATE INDEX idx_objects_bucket_id_name_lower ON storage.objects USING btree (bucket_id, lower(name) COLLATE ""C"")"
+storage,objects,idx_objects_current_version,,"CREATE UNIQUE INDEX idx_objects_current_version ON storage.objects USING btree (bucket_id, name COLLATE ""C"") WHERE (archived_at IS NULL)"
+storage,objects,idx_objects_delete_markers,,"CREATE INDEX idx_objects_delete_markers ON storage.objects USING btree (bucket_id, name COLLATE ""C"") WHERE is_delete_marker"
+storage,objects,idx_objects_null_version,,"CREATE UNIQUE INDEX idx_objects_null_version ON storage.objects USING btree (bucket_id, name COLLATE ""C"") WHERE (NOT is_versioned)"
+storage,objects,name_prefix_search,,CREATE INDEX name_prefix_search ON storage.objects USING btree (name text_pattern_ops)
+storage,objects,objects_archived_due_idx,,"CREATE INDEX objects_archived_due_idx ON storage.objects USING btree (bucket_id, archived_at, name COLLATE ""C"") INCLUDE (id, version, is_delete_marker) WHERE (archived_at IS NOT NULL)"
+storage,objects,objects_archived_order_uq,,"CREATE UNIQUE INDEX objects_archived_order_uq ON storage.objects USING btree (bucket_id, name COLLATE ""C"", archived_at) WHERE (archived_at IS NOT NULL)"
+storage,objects,objects_bucket_id_name_version_key,,"CREATE UNIQUE INDEX objects_bucket_id_name_version_key ON storage.objects USING btree (bucket_id, name COLLATE ""C"", version) NULLS NOT DISTINCT"
+storage,objects,objects_pkey,,CREATE UNIQUE INDEX objects_pkey ON storage.objects USING btree (id)
+storage,s3_multipart_uploads,idx_multipart_uploads_list,,"CREATE INDEX idx_multipart_uploads_list ON storage.s3_multipart_uploads USING btree (bucket_id, key, created_at)"
+storage,s3_multipart_uploads,s3_multipart_uploads_pkey,,CREATE UNIQUE INDEX s3_multipart_uploads_pkey ON storage.s3_multipart_uploads USING btree (id)
+storage,s3_multipart_uploads_parts,idx_multipart_uploads_parts_upload_part,,"CREATE INDEX idx_multipart_uploads_parts_upload_part ON storage.s3_multipart_uploads_parts USING btree (upload_id, part_number)"
+storage,s3_multipart_uploads_parts,s3_multipart_uploads_parts_pkey,,CREATE UNIQUE INDEX s3_multipart_uploads_parts_pkey ON storage.s3_multipart_uploads_parts USING btree (id)
+storage,vector_indexes,vector_indexes_name_bucket_id_idx,,"CREATE UNIQUE INDEX vector_indexes_name_bucket_id_idx ON storage.vector_indexes USING btree (name, bucket_id)"
+storage,vector_indexes,vector_indexes_pkey,,CREATE UNIQUE INDEX vector_indexes_pkey ON storage.vector_indexes USING btree (id)
+vault,secrets,secrets_name_idx,,CREATE UNIQUE INDEX secrets_name_idx ON vault.secrets USING btree (name) WHERE (name IS NOT NULL)
+vault,secrets,secrets_pkey,,CREATE UNIQUE INDEX secrets_pkey ON vault.secrets USING btree (id)

@@ -1,0 +1,2 @@
+﻿pubname,owner,puballtables,pubinsert,pubupdate,pubdelete,pubtruncate
+supabase_realtime,postgres,False,True,True,True,True

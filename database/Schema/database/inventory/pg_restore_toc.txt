@@ -1,0 +1,2168 @@
+;
+; Archive created at 2026-12-04 01:07:30 UTC
+;     dbname: postgres
+;     TOC Entries: 2160
+;     Compression: gzip
+;     Dump Version: 1.16-0
+;     Format: CUSTOM
+;     Integer: 4 bytes
+;     Offset: 8 bytes
+;     Dumped from database version: 17.12
+;     Dumped by pg_dump version: 19.0 (Ubuntu 19.0-2.pgdg24.04+1)
+;
+;
+; Selected TOC Entries:
+;
+32; 2615 16494 SCHEMA - auth supabase_admin
+6254; 0 0 ACL - SCHEMA auth supabase_admin
+6; 3079 17661 EXTENSION - pg_cron 
+6255; 0 0 COMMENT - EXTENSION pg_cron 
+6256; 0 0 ACL - SCHEMA cron supabase_admin
+25; 2615 16388 SCHEMA - extensions postgres
+6257; 0 0 ACL - SCHEMA extensions postgres
+31; 2615 16574 SCHEMA - graphql supabase_admin
+30; 2615 16563 SCHEMA - graphql_public supabase_admin
+7; 3079 17712 EXTENSION - pg_net 
+6258; 0 0 COMMENT - EXTENSION pg_net 
+6259; 0 0 ACL - SCHEMA net supabase_admin
+16; 2615 16386 SCHEMA - pgbouncer pgbouncer
+6260; 0 0 ACL - SCHEMA public pg_database_owner
+18; 2615 16555 SCHEMA - realtime supabase_admin
+6261; 0 0 ACL - SCHEMA realtime supabase_admin
+33; 2615 16542 SCHEMA - storage supabase_admin
+6262; 0 0 ACL - SCHEMA storage supabase_admin
+29; 2615 16603 SCHEMA - vault supabase_admin
+6263; 0 0 ACL - SCHEMA vault supabase_admin
+2; 3079 16389 EXTENSION - pg_stat_statements 
+6264; 0 0 COMMENT - EXTENSION pg_stat_statements 
+8; 3079 17758 EXTENSION - pg_trgm 
+6265; 0 0 COMMENT - EXTENSION pg_trgm 
+4; 3079 16443 EXTENSION - pgcrypto 
+6266; 0 0 COMMENT - EXTENSION pgcrypto 
+9; 3079 17839 EXTENSION - postgis 
+6267; 0 0 COMMENT - EXTENSION postgis 
+5; 3079 16604 EXTENSION - supabase_vault 
+6268; 0 0 COMMENT - EXTENSION supabase_vault 
+3; 3079 16432 EXTENSION - uuid-ossp 
+6269; 0 0 COMMENT - EXTENSION "uuid-ossp" 
+10; 3079 18883 EXTENSION - vector 
+6270; 0 0 COMMENT - EXTENSION vector 
+2246; 1247 16740 TYPE auth aal_level supabase_auth_admin
+2270; 1247 16881 TYPE auth code_challenge_method supabase_auth_admin
+2243; 1247 16734 TYPE auth factor_status supabase_auth_admin
+2240; 1247 16728 TYPE auth factor_type supabase_auth_admin
+2288; 1247 16984 TYPE auth oauth_authorization_status supabase_auth_admin
+2300; 1247 17057 TYPE auth oauth_client_type supabase_auth_admin
+2282; 1247 16962 TYPE auth oauth_registration_type supabase_auth_admin
+2291; 1247 16994 TYPE auth oauth_response_type supabase_auth_admin
+2276; 1247 16923 TYPE auth one_time_token_type supabase_auth_admin
+6271; 0 0 ACL extensions FUNCTION box2d_in(cstring) supabase_admin
+6272; 0 0 ACL extensions FUNCTION box2d_out(extensions.box2d) supabase_admin
+6273; 0 0 ACL extensions FUNCTION box2df_in(cstring) supabase_admin
+6274; 0 0 ACL extensions FUNCTION box2df_out(extensions.box2df) supabase_admin
+6275; 0 0 ACL extensions FUNCTION box3d_in(cstring) supabase_admin
+6276; 0 0 ACL extensions FUNCTION box3d_out(extensions.box3d) supabase_admin
+6277; 0 0 ACL extensions FUNCTION geography_analyze(internal) supabase_admin
+6278; 0 0 ACL extensions FUNCTION geography_in(cstring, oid, integer) supabase_admin
+6279; 0 0 ACL extensions FUNCTION geography_out(extensions.geography) supabase_admin
+6280; 0 0 ACL extensions FUNCTION geography_recv(internal, oid, integer) supabase_admin
+6281; 0 0 ACL extensions FUNCTION geography_send(extensions.geography) supabase_admin
+6282; 0 0 ACL extensions FUNCTION geography_typmod_in(cstring[]) supabase_admin
+6283; 0 0 ACL extensions FUNCTION geography_typmod_out(integer) supabase_admin
+6284; 0 0 ACL extensions FUNCTION geometry_analyze(internal) supabase_admin
+6285; 0 0 ACL extensions FUNCTION geometry_in(cstring) supabase_admin
+6286; 0 0 ACL extensions FUNCTION geometry_out(extensions.geometry) supabase_admin
+6287; 0 0 ACL extensions FUNCTION geometry_recv(internal) supabase_admin
+6288; 0 0 ACL extensions FUNCTION geometry_send(extensions.geometry) supabase_admin
+6289; 0 0 ACL extensions FUNCTION geometry_typmod_in(cstring[]) supabase_admin
+6290; 0 0 ACL extensions FUNCTION geometry_typmod_out(integer) supabase_admin
+6291; 0 0 ACL extensions FUNCTION gidx_in(cstring) supabase_admin
+6292; 0 0 ACL extensions FUNCTION gidx_out(extensions.gidx) supabase_admin
+6293; 0 0 ACL extensions FUNCTION gtrgm_in(cstring) supabase_admin
+6294; 0 0 ACL extensions FUNCTION gtrgm_out(extensions.gtrgm) supabase_admin
+6295; 0 0 ACL extensions FUNCTION spheroid_in(cstring) supabase_admin
+6296; 0 0 ACL extensions FUNCTION spheroid_out(extensions.spheroid) supabase_admin
+6297; 0 0 ACL public FUNCTION halfvec_in(cstring, oid, integer) supabase_admin
+6298; 0 0 ACL public FUNCTION halfvec_out(public.halfvec) supabase_admin
+6299; 0 0 ACL public FUNCTION halfvec_recv(internal, oid, integer) supabase_admin
+6300; 0 0 ACL public FUNCTION halfvec_send(public.halfvec) supabase_admin
+6301; 0 0 ACL public FUNCTION halfvec_typmod_in(cstring[]) supabase_admin
+6302; 0 0 ACL public FUNCTION sparsevec_in(cstring, oid, integer) supabase_admin
+6303; 0 0 ACL public FUNCTION sparsevec_out(public.sparsevec) supabase_admin
+6304; 0 0 ACL public FUNCTION sparsevec_recv(internal, oid, integer) supabase_admin
+6305; 0 0 ACL public FUNCTION sparsevec_send(public.sparsevec) supabase_admin
+6306; 0 0 ACL public FUNCTION sparsevec_typmod_in(cstring[]) supabase_admin
+6307; 0 0 ACL public FUNCTION vector_in(cstring, oid, integer) supabase_admin
+6308; 0 0 ACL public FUNCTION vector_out(public.vector) supabase_admin
+6309; 0 0 ACL public FUNCTION vector_recv(internal, oid, integer) supabase_admin
+6310; 0 0 ACL public FUNCTION vector_send(public.vector) supabase_admin
+6311; 0 0 ACL public FUNCTION vector_typmod_in(cstring[]) supabase_admin
+2342; 1247 17391 TYPE realtime action supabase_realtime_admin
+2345; 1247 17402 TYPE realtime equality_op supabase_realtime_admin
+2348; 1247 17431 TYPE realtime user_defined_filter supabase_realtime_admin
+2351; 1247 17434 TYPE realtime wal_column supabase_realtime_admin
+2354; 1247 17437 TYPE realtime wal_rls supabase_realtime_admin
+2366; 1247 17476 TYPE storage buckettype supabase_storage_admin
+6312; 0 0 ACL public FUNCTION array_to_halfvec(real[], integer, boolean) supabase_admin
+6313; 0 0 ACL public FUNCTION array_to_sparsevec(real[], integer, boolean) supabase_admin
+6314; 0 0 ACL public FUNCTION array_to_vector(real[], integer, boolean) supabase_admin
+6315; 0 0 ACL public FUNCTION array_to_halfvec(double precision[], integer, boolean) supabase_admin
+6316; 0 0 ACL public FUNCTION array_to_sparsevec(double precision[], integer, boolean) supabase_admin
+6317; 0 0 ACL public FUNCTION array_to_vector(double precision[], integer, boolean) supabase_admin
+6318; 0 0 ACL public FUNCTION array_to_halfvec(integer[], integer, boolean) supabase_admin
+6319; 0 0 ACL public FUNCTION array_to_sparsevec(integer[], integer, boolean) supabase_admin
+6320; 0 0 ACL public FUNCTION array_to_vector(integer[], integer, boolean) supabase_admin
+6321; 0 0 ACL public FUNCTION array_to_halfvec(numeric[], integer, boolean) supabase_admin
+6322; 0 0 ACL public FUNCTION array_to_sparsevec(numeric[], integer, boolean) supabase_admin
+6323; 0 0 ACL public FUNCTION array_to_vector(numeric[], integer, boolean) supabase_admin
+6324; 0 0 ACL extensions FUNCTION box3d(extensions.box2d) supabase_admin
+6325; 0 0 ACL extensions FUNCTION geometry(extensions.box2d) supabase_admin
+6326; 0 0 ACL extensions FUNCTION box(extensions.box3d) supabase_admin
+6327; 0 0 ACL extensions FUNCTION box2d(extensions.box3d) supabase_admin
+6328; 0 0 ACL extensions FUNCTION geometry(extensions.box3d) supabase_admin
+6329; 0 0 ACL extensions FUNCTION geography(bytea) supabase_admin
+6330; 0 0 ACL extensions FUNCTION geometry(bytea) supabase_admin
+6331; 0 0 ACL extensions FUNCTION bytea(extensions.geography) supabase_admin
+6332; 0 0 ACL extensions FUNCTION geography(extensions.geography, integer, boolean) supabase_admin
+6333; 0 0 ACL extensions FUNCTION geometry(extensions.geography) supabase_admin
+6334; 0 0 ACL extensions FUNCTION box(extensions.geometry) supabase_admin
+6335; 0 0 ACL extensions FUNCTION box2d(extensions.geometry) supabase_admin
+6336; 0 0 ACL extensions FUNCTION box3d(extensions.geometry) supabase_admin
+6337; 0 0 ACL extensions FUNCTION bytea(extensions.geometry) supabase_admin
+6338; 0 0 ACL extensions FUNCTION geography(extensions.geometry) supabase_admin
+6339; 0 0 ACL extensions FUNCTION geometry(extensions.geometry, integer, boolean) supabase_admin
+6340; 0 0 ACL extensions FUNCTION "json"(extensions.geometry) supabase_admin
+6341; 0 0 ACL extensions FUNCTION jsonb(extensions.geometry) supabase_admin
+6342; 0 0 ACL extensions FUNCTION path(extensions.geometry) supabase_admin
+6343; 0 0 ACL extensions FUNCTION point(extensions.geometry) supabase_admin
+6344; 0 0 ACL extensions FUNCTION polygon(extensions.geometry) supabase_admin
+6345; 0 0 ACL extensions FUNCTION text(extensions.geometry) supabase_admin
+6346; 0 0 ACL public FUNCTION halfvec_to_float4(public.halfvec, integer, boolean) supabase_admin
+6347; 0 0 ACL public FUNCTION halfvec(public.halfvec, integer, boolean) supabase_admin
+6348; 0 0 ACL public FUNCTION halfvec_to_sparsevec(public.halfvec, integer, boolean) supabase_admin
+6349; 0 0 ACL public FUNCTION halfvec_to_vector(public.halfvec, integer, boolean) supabase_admin
+6350; 0 0 ACL extensions FUNCTION geometry(path) supabase_admin
+6351; 0 0 ACL extensions FUNCTION geometry(point) supabase_admin
+6352; 0 0 ACL extensions FUNCTION geometry(polygon) supabase_admin
+6353; 0 0 ACL public FUNCTION sparsevec_to_halfvec(public.sparsevec, integer, boolean) supabase_admin
+6354; 0 0 ACL public FUNCTION sparsevec(public.sparsevec, integer, boolean) supabase_admin
+6355; 0 0 ACL public FUNCTION sparsevec_to_vector(public.sparsevec, integer, boolean) supabase_admin
+6356; 0 0 ACL extensions FUNCTION geometry(text) supabase_admin
+6357; 0 0 ACL public FUNCTION vector_to_float4(public.vector, integer, boolean) supabase_admin
+6358; 0 0 ACL public FUNCTION vector_to_halfvec(public.vector, integer, boolean) supabase_admin
+6359; 0 0 ACL public FUNCTION vector_to_sparsevec(public.vector, integer, boolean) supabase_admin
+6360; 0 0 ACL public FUNCTION vector(public.vector, integer, boolean) supabase_admin
+482; 1255 16540 FUNCTION auth email() supabase_auth_admin
+6361; 0 0 COMMENT auth FUNCTION email() supabase_auth_admin
+6362; 0 0 ACL auth FUNCTION email() supabase_auth_admin
+495; 1255 16710 FUNCTION auth jwt() supabase_auth_admin
+6363; 0 0 ACL auth FUNCTION jwt() supabase_auth_admin
+481; 1255 16539 FUNCTION auth role() supabase_auth_admin
+6364; 0 0 COMMENT auth FUNCTION role() supabase_auth_admin
+6365; 0 0 ACL auth FUNCTION role() supabase_auth_admin
+480; 1255 16538 FUNCTION auth uid() supabase_auth_admin
+6366; 0 0 COMMENT auth FUNCTION uid() supabase_auth_admin
+6367; 0 0 ACL auth FUNCTION uid() supabase_auth_admin
+6368; 0 0 ACL cron FUNCTION alter_job(job_id bigint, schedule text, command text, database text, username text, active boolean) supabase_admin
+6369; 0 0 ACL cron FUNCTION job_cache_invalidate() supabase_admin
+6370; 0 0 ACL cron FUNCTION schedule(schedule text, command text) supabase_admin
+6371; 0 0 ACL cron FUNCTION schedule(job_name text, schedule text, command text) supabase_admin
+6372; 0 0 ACL cron FUNCTION schedule_in_database(job_name text, schedule text, command text, database text, username text, active boolean) supabase_admin
+6373; 0 0 ACL cron FUNCTION unschedule(job_id bigint) supabase_admin
+6374; 0 0 ACL cron FUNCTION unschedule(job_name text) supabase_admin
+6375; 0 0 ACL extensions FUNCTION _postgis_deprecate(oldname text, newname text, version text) supabase_admin
+6376; 0 0 ACL extensions FUNCTION _postgis_index_extent(tbl regclass, col text) supabase_admin
+6377; 0 0 ACL extensions FUNCTION _postgis_join_selectivity(regclass, text, regclass, text, text) supabase_admin
+6378; 0 0 ACL extensions FUNCTION _postgis_pgsql_version() supabase_admin
+6379; 0 0 ACL extensions FUNCTION _postgis_scripts_pgsql_version() supabase_admin
+6380; 0 0 ACL extensions FUNCTION _postgis_selectivity(tbl regclass, att_name text, geom extensions.geometry, mode text) supabase_admin
+6381; 0 0 ACL extensions FUNCTION _postgis_stats(tbl regclass, att_name text, text) supabase_admin
+6382; 0 0 ACL extensions FUNCTION _st_3ddfullywithin(geom1 extensions.geometry, geom2 extensions.geometry, double precision) supabase_admin
+6383; 0 0 ACL extensions FUNCTION _st_3ddwithin(geom1 extensions.geometry, geom2 extensions.geometry, double precision) supabase_admin
+6384; 0 0 ACL extensions FUNCTION _st_3dintersects(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6385; 0 0 ACL extensions FUNCTION _st_asgml(integer, extensions.geometry, integer, integer, text, text) supabase_admin
+6386; 0 0 ACL extensions FUNCTION _st_asx3d(integer, extensions.geometry, integer, integer, text) supabase_admin
+6387; 0 0 ACL extensions FUNCTION _st_bestsrid(extensions.geography) supabase_admin
+6388; 0 0 ACL extensions FUNCTION _st_bestsrid(extensions.geography, extensions.geography) supabase_admin
+6389; 0 0 ACL extensions FUNCTION _st_contains(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6390; 0 0 ACL extensions FUNCTION _st_containsproperly(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6391; 0 0 ACL extensions FUNCTION _st_coveredby(geog1 extensions.geography, geog2 extensions.geography) supabase_admin
+6392; 0 0 ACL extensions FUNCTION _st_coveredby(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6393; 0 0 ACL extensions FUNCTION _st_covers(geog1 extensions.geography, geog2 extensions.geography) supabase_admin
+6394; 0 0 ACL extensions FUNCTION _st_covers(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6395; 0 0 ACL extensions FUNCTION _st_crosses(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6396; 0 0 ACL extensions FUNCTION _st_dfullywithin(geom1 extensions.geometry, geom2 extensions.geometry, double precision) supabase_admin
+6397; 0 0 ACL extensions FUNCTION _st_distancetree(extensions.geography, extensions.geography) supabase_admin
+6398; 0 0 ACL extensions FUNCTION _st_distancetree(extensions.geography, extensions.geography, double precision, boolean) supabase_admin
+6399; 0 0 ACL extensions FUNCTION _st_distanceuncached(extensions.geography, extensions.geography) supabase_admin
+6400; 0 0 ACL extensions FUNCTION _st_distanceuncached(extensions.geography, extensions.geography, boolean) supabase_admin
+6401; 0 0 ACL extensions FUNCTION _st_distanceuncached(extensions.geography, extensions.geography, double precision, boolean) supabase_admin
+6402; 0 0 ACL extensions FUNCTION _st_dwithin(geom1 extensions.geometry, geom2 extensions.geometry, double precision) supabase_admin
+6403; 0 0 ACL extensions FUNCTION _st_dwithin(geog1 extensions.geography, geog2 extensions.geography, tolerance double precision, use_spheroid boolean) supabase_admin
+6404; 0 0 ACL extensions FUNCTION _st_dwithinuncached(extensions.geography, extensions.geography, double precision) supabase_admin
+6405; 0 0 ACL extensions FUNCTION _st_dwithinuncached(extensions.geography, extensions.geography, double precision, boolean) supabase_admin
+6406; 0 0 ACL extensions FUNCTION _st_equals(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6407; 0 0 ACL extensions FUNCTION _st_expand(extensions.geography, double precision) supabase_admin
+6408; 0 0 ACL extensions FUNCTION _st_geomfromgml(text, integer) supabase_admin
+6409; 0 0 ACL extensions FUNCTION _st_intersects(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6410; 0 0 ACL extensions FUNCTION _st_linecrossingdirection(line1 extensions.geometry, line2 extensions.geometry) supabase_admin
+6411; 0 0 ACL extensions FUNCTION _st_longestline(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6412; 0 0 ACL extensions FUNCTION _st_maxdistance(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6413; 0 0 ACL extensions FUNCTION _st_orderingequals(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6414; 0 0 ACL extensions FUNCTION _st_overlaps(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6415; 0 0 ACL extensions FUNCTION _st_pointoutside(extensions.geography) supabase_admin
+6416; 0 0 ACL extensions FUNCTION _st_sortablehash(geom extensions.geometry) supabase_admin
+6417; 0 0 ACL extensions FUNCTION _st_touches(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6418; 0 0 ACL extensions FUNCTION _st_voronoi(g1 extensions.geometry, clip extensions.geometry, tolerance double precision, return_polygons boolean) supabase_admin
+6419; 0 0 ACL extensions FUNCTION _st_within(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6420; 0 0 ACL extensions FUNCTION addauth(text) supabase_admin
+6421; 0 0 ACL extensions FUNCTION addgeometrycolumn(table_name character varying, column_name character varying, new_srid integer, new_type character varying, new_dim integer, use_typmod boolean) supabase_admin
+6422; 0 0 ACL extensions FUNCTION addgeometrycolumn(schema_name character varying, table_name character varying, column_name character varying, new_srid integer, new_type character varying, new_dim integer, use_typmod boolean) supabase_admin
+6423; 0 0 ACL extensions FUNCTION addgeometrycolumn(catalog_name character varying, schema_name character varying, table_name character varying, column_name character varying, new_srid_in integer, new_type character varying, new_dim integer, use_typmod boolean) supabase_admin
+6424; 0 0 ACL extensions FUNCTION armor(bytea) postgres
+6425; 0 0 ACL extensions FUNCTION armor(bytea, text[], text[]) postgres
+6426; 0 0 ACL extensions FUNCTION box3dtobox(extensions.box3d) supabase_admin
+6427; 0 0 ACL extensions FUNCTION checkauth(text, text) supabase_admin
+6428; 0 0 ACL extensions FUNCTION checkauth(text, text, text) supabase_admin
+6429; 0 0 ACL extensions FUNCTION checkauthtrigger() supabase_admin
+6430; 0 0 ACL extensions FUNCTION contains_2d(extensions.box2df, extensions.box2df) supabase_admin
+6431; 0 0 ACL extensions FUNCTION contains_2d(extensions.box2df, extensions.geometry) supabase_admin
+6432; 0 0 ACL extensions FUNCTION contains_2d(extensions.geometry, extensions.box2df) supabase_admin
+6433; 0 0 ACL extensions FUNCTION crypt(text, text) postgres
+6434; 0 0 ACL extensions FUNCTION dearmor(text) postgres
+6435; 0 0 ACL extensions FUNCTION decrypt(bytea, bytea, text) postgres
+6436; 0 0 ACL extensions FUNCTION decrypt_iv(bytea, bytea, bytea, text) postgres
+6437; 0 0 ACL extensions FUNCTION digest(bytea, text) postgres
+6438; 0 0 ACL extensions FUNCTION digest(text, text) postgres
+6439; 0 0 ACL extensions FUNCTION disablelongtransactions() supabase_admin
+6440; 0 0 ACL extensions FUNCTION dropgeometrycolumn(table_name character varying, column_name character varying) supabase_admin
+6441; 0 0 ACL extensions FUNCTION dropgeometrycolumn(schema_name character varying, table_name character varying, column_name character varying) supabase_admin
+6442; 0 0 ACL extensions FUNCTION dropgeometrycolumn(catalog_name character varying, schema_name character varying, table_name character varying, column_name character varying) supabase_admin
+6443; 0 0 ACL extensions FUNCTION dropgeometrytable(table_name character varying) supabase_admin
+6444; 0 0 ACL extensions FUNCTION dropgeometrytable(schema_name character varying, table_name character varying) supabase_admin
+6445; 0 0 ACL extensions FUNCTION dropgeometrytable(catalog_name character varying, schema_name character varying, table_name character varying) supabase_admin
+6446; 0 0 ACL extensions FUNCTION enablelongtransactions() supabase_admin
+6447; 0 0 ACL extensions FUNCTION encrypt(bytea, bytea, text) postgres
+6448; 0 0 ACL extensions FUNCTION encrypt_iv(bytea, bytea, bytea, text) postgres
+6449; 0 0 ACL extensions FUNCTION equals(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6450; 0 0 ACL extensions FUNCTION find_srid(character varying, character varying, character varying) supabase_admin
+6451; 0 0 ACL extensions FUNCTION gen_random_bytes(integer) postgres
+6452; 0 0 ACL extensions FUNCTION gen_random_uuid() postgres
+6453; 0 0 ACL extensions FUNCTION gen_salt(text) postgres
+6454; 0 0 ACL extensions FUNCTION gen_salt(text, integer) postgres
+6455; 0 0 ACL extensions FUNCTION geog_brin_inclusion_add_value(internal, internal, internal, internal) supabase_admin
+6456; 0 0 ACL extensions FUNCTION geography_cmp(extensions.geography, extensions.geography) supabase_admin
+6457; 0 0 ACL extensions FUNCTION geography_distance_knn(extensions.geography, extensions.geography) supabase_admin
+6458; 0 0 ACL extensions FUNCTION geography_eq(extensions.geography, extensions.geography) supabase_admin
+6459; 0 0 ACL extensions FUNCTION geography_ge(extensions.geography, extensions.geography) supabase_admin
+6460; 0 0 ACL extensions FUNCTION geography_gist_compress(internal) supabase_admin
+6461; 0 0 ACL extensions FUNCTION geography_gist_consistent(internal, extensions.geography, integer) supabase_admin
+6462; 0 0 ACL extensions FUNCTION geography_gist_decompress(internal) supabase_admin
+6463; 0 0 ACL extensions FUNCTION geography_gist_distance(internal, extensions.geography, integer) supabase_admin
+6464; 0 0 ACL extensions FUNCTION geography_gist_penalty(internal, internal, internal) supabase_admin
+6465; 0 0 ACL extensions FUNCTION geography_gist_picksplit(internal, internal) supabase_admin
+6466; 0 0 ACL extensions FUNCTION geography_gist_same(extensions.box2d, extensions.box2d, internal) supabase_admin
+6467; 0 0 ACL extensions FUNCTION geography_gist_union(bytea, internal) supabase_admin
+6468; 0 0 ACL extensions FUNCTION geography_gt(extensions.geography, extensions.geography) supabase_admin
+6469; 0 0 ACL extensions FUNCTION geography_le(extensions.geography, extensions.geography) supabase_admin
+6470; 0 0 ACL extensions FUNCTION geography_lt(extensions.geography, extensions.geography) supabase_admin
+6471; 0 0 ACL extensions FUNCTION geography_overlaps(extensions.geography, extensions.geography) supabase_admin
+6472; 0 0 ACL extensions FUNCTION geography_spgist_choose_nd(internal, internal) supabase_admin
+6473; 0 0 ACL extensions FUNCTION geography_spgist_compress_nd(internal) supabase_admin
+6474; 0 0 ACL extensions FUNCTION geography_spgist_config_nd(internal, internal) supabase_admin
+6475; 0 0 ACL extensions FUNCTION geography_spgist_inner_consistent_nd(internal, internal) supabase_admin
+6476; 0 0 ACL extensions FUNCTION geography_spgist_leaf_consistent_nd(internal, internal) supabase_admin
+6477; 0 0 ACL extensions FUNCTION geography_spgist_picksplit_nd(internal, internal) supabase_admin
+6478; 0 0 ACL extensions FUNCTION geom2d_brin_inclusion_add_value(internal, internal, internal, internal) supabase_admin
+6479; 0 0 ACL extensions FUNCTION geom3d_brin_inclusion_add_value(internal, internal, internal, internal) supabase_admin
+6480; 0 0 ACL extensions FUNCTION geom4d_brin_inclusion_add_value(internal, internal, internal, internal) supabase_admin
+6481; 0 0 ACL extensions FUNCTION geometry_above(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6482; 0 0 ACL extensions FUNCTION geometry_below(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6483; 0 0 ACL extensions FUNCTION geometry_cmp(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6484; 0 0 ACL extensions FUNCTION geometry_contained_3d(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6485; 0 0 ACL extensions FUNCTION geometry_contains(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6486; 0 0 ACL extensions FUNCTION geometry_contains_3d(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6487; 0 0 ACL extensions FUNCTION geometry_contains_nd(extensions.geometry, extensions.geometry) supabase_admin
+6488; 0 0 ACL extensions FUNCTION geometry_distance_box(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6489; 0 0 ACL extensions FUNCTION geometry_distance_centroid(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6490; 0 0 ACL extensions FUNCTION geometry_distance_centroid_nd(extensions.geometry, extensions.geometry) supabase_admin
+6491; 0 0 ACL extensions FUNCTION geometry_distance_cpa(extensions.geometry, extensions.geometry) supabase_admin
+6492; 0 0 ACL extensions FUNCTION geometry_eq(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6493; 0 0 ACL extensions FUNCTION geometry_ge(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6494; 0 0 ACL extensions FUNCTION geometry_gist_compress_2d(internal) supabase_admin
+6495; 0 0 ACL extensions FUNCTION geometry_gist_compress_nd(internal) supabase_admin
+6496; 0 0 ACL extensions FUNCTION geometry_gist_consistent_2d(internal, extensions.geometry, integer) supabase_admin
+6497; 0 0 ACL extensions FUNCTION geometry_gist_consistent_nd(internal, extensions.geometry, integer) supabase_admin
+6498; 0 0 ACL extensions FUNCTION geometry_gist_decompress_2d(internal) supabase_admin
+6499; 0 0 ACL extensions FUNCTION geometry_gist_decompress_nd(internal) supabase_admin
+6500; 0 0 ACL extensions FUNCTION geometry_gist_distance_2d(internal, extensions.geometry, integer) supabase_admin
+6501; 0 0 ACL extensions FUNCTION geometry_gist_distance_nd(internal, extensions.geometry, integer) supabase_admin
+6502; 0 0 ACL extensions FUNCTION geometry_gist_penalty_2d(internal, internal, internal) supabase_admin
+6503; 0 0 ACL extensions FUNCTION geometry_gist_penalty_nd(internal, internal, internal) supabase_admin
+6504; 0 0 ACL extensions FUNCTION geometry_gist_picksplit_2d(internal, internal) supabase_admin
+6505; 0 0 ACL extensions FUNCTION geometry_gist_picksplit_nd(internal, internal) supabase_admin
+6506; 0 0 ACL extensions FUNCTION geometry_gist_same_2d(geom1 extensions.geometry, geom2 extensions.geometry, internal) supabase_admin
+6507; 0 0 ACL extensions FUNCTION geometry_gist_same_nd(extensions.geometry, extensions.geometry, internal) supabase_admin
+6508; 0 0 ACL extensions FUNCTION geometry_gist_sortsupport_2d(internal) supabase_admin
+6509; 0 0 ACL extensions FUNCTION geometry_gist_union_2d(bytea, internal) supabase_admin
+6510; 0 0 ACL extensions FUNCTION geometry_gist_union_nd(bytea, internal) supabase_admin
+6511; 0 0 ACL extensions FUNCTION geometry_gt(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6512; 0 0 ACL extensions FUNCTION geometry_hash(extensions.geometry) supabase_admin
+6513; 0 0 ACL extensions FUNCTION geometry_le(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6514; 0 0 ACL extensions FUNCTION geometry_left(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6515; 0 0 ACL extensions FUNCTION geometry_lt(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6516; 0 0 ACL extensions FUNCTION geometry_overabove(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6517; 0 0 ACL extensions FUNCTION geometry_overbelow(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6518; 0 0 ACL extensions FUNCTION geometry_overlaps(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6519; 0 0 ACL extensions FUNCTION geometry_overlaps_3d(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6520; 0 0 ACL extensions FUNCTION geometry_overlaps_nd(extensions.geometry, extensions.geometry) supabase_admin
+6521; 0 0 ACL extensions FUNCTION geometry_overleft(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6522; 0 0 ACL extensions FUNCTION geometry_overright(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6523; 0 0 ACL extensions FUNCTION geometry_right(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6524; 0 0 ACL extensions FUNCTION geometry_same(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6525; 0 0 ACL extensions FUNCTION geometry_same_3d(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6526; 0 0 ACL extensions FUNCTION geometry_same_nd(extensions.geometry, extensions.geometry) supabase_admin
+6527; 0 0 ACL extensions FUNCTION geometry_sortsupport(internal) supabase_admin
+6528; 0 0 ACL extensions FUNCTION geometry_spgist_choose_2d(internal, internal) supabase_admin
+6529; 0 0 ACL extensions FUNCTION geometry_spgist_choose_3d(internal, internal) supabase_admin
+6530; 0 0 ACL extensions FUNCTION geometry_spgist_choose_nd(internal, internal) supabase_admin
+6531; 0 0 ACL extensions FUNCTION geometry_spgist_compress_2d(internal) supabase_admin
+6532; 0 0 ACL extensions FUNCTION geometry_spgist_compress_3d(internal) supabase_admin
+6533; 0 0 ACL extensions FUNCTION geometry_spgist_compress_nd(internal) supabase_admin
+6534; 0 0 ACL extensions FUNCTION geometry_spgist_config_2d(internal, internal) supabase_admin
+6535; 0 0 ACL extensions FUNCTION geometry_spgist_config_3d(internal, internal) supabase_admin
+6536; 0 0 ACL extensions FUNCTION geometry_spgist_config_nd(internal, internal) supabase_admin
+6537; 0 0 ACL extensions FUNCTION geometry_spgist_inner_consistent_2d(internal, internal) supabase_admin
+6538; 0 0 ACL extensions FUNCTION geometry_spgist_inner_consistent_3d(internal, internal) supabase_admin
+6539; 0 0 ACL extensions FUNCTION geometry_spgist_inner_consistent_nd(internal, internal) supabase_admin
+6540; 0 0 ACL extensions FUNCTION geometry_spgist_leaf_consistent_2d(internal, internal) supabase_admin
+6541; 0 0 ACL extensions FUNCTION geometry_spgist_leaf_consistent_3d(internal, internal) supabase_admin
+6542; 0 0 ACL extensions FUNCTION geometry_spgist_leaf_consistent_nd(internal, internal) supabase_admin
+6543; 0 0 ACL extensions FUNCTION geometry_spgist_picksplit_2d(internal, internal) supabase_admin
+6544; 0 0 ACL extensions FUNCTION geometry_spgist_picksplit_3d(internal, internal) supabase_admin
+6545; 0 0 ACL extensions FUNCTION geometry_spgist_picksplit_nd(internal, internal) supabase_admin
+6546; 0 0 ACL extensions FUNCTION geometry_within(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6547; 0 0 ACL extensions FUNCTION geometry_within_nd(extensions.geometry, extensions.geometry) supabase_admin
+6548; 0 0 ACL extensions FUNCTION geometrytype(extensions.geography) supabase_admin
+6549; 0 0 ACL extensions FUNCTION geometrytype(extensions.geometry) supabase_admin
+6550; 0 0 ACL extensions FUNCTION geomfromewkb(bytea) supabase_admin
+6551; 0 0 ACL extensions FUNCTION geomfromewkt(text) supabase_admin
+6552; 0 0 ACL extensions FUNCTION get_proj4_from_srid(integer) supabase_admin
+6553; 0 0 ACL extensions FUNCTION gettransactionid() supabase_admin
+6554; 0 0 ACL extensions FUNCTION gin_extract_query_trgm(text, internal, smallint, internal, internal, internal, internal) supabase_admin
+6555; 0 0 ACL extensions FUNCTION gin_extract_value_trgm(text, internal) supabase_admin
+6556; 0 0 ACL extensions FUNCTION gin_trgm_consistent(internal, smallint, text, integer, internal, internal, internal, internal) supabase_admin
+6557; 0 0 ACL extensions FUNCTION gin_trgm_triconsistent(internal, smallint, text, integer, internal, internal, internal) supabase_admin
+483; 1255 16547 FUNCTION extensions grant_pg_cron_access() supabase_admin
+6558; 0 0 COMMENT extensions FUNCTION grant_pg_cron_access() supabase_admin
+6559; 0 0 ACL extensions FUNCTION grant_pg_cron_access() supabase_admin
+487; 1255 16568 FUNCTION extensions grant_pg_graphql_access() supabase_admin
+6560; 0 0 COMMENT extensions FUNCTION grant_pg_graphql_access() supabase_admin
+6561; 0 0 ACL extensions FUNCTION grant_pg_graphql_access() supabase_admin
+484; 1255 16549 FUNCTION extensions grant_pg_net_access() supabase_admin
+6562; 0 0 COMMENT extensions FUNCTION grant_pg_net_access() supabase_admin
+6563; 0 0 ACL extensions FUNCTION grant_pg_net_access() supabase_admin
+6564; 0 0 ACL extensions FUNCTION gserialized_gist_joinsel_2d(internal, oid, internal, smallint) supabase_admin
+6565; 0 0 ACL extensions FUNCTION gserialized_gist_joinsel_nd(internal, oid, internal, smallint) supabase_admin
+6566; 0 0 ACL extensions FUNCTION gserialized_gist_sel_2d(internal, oid, internal, integer) supabase_admin
+6567; 0 0 ACL extensions FUNCTION gserialized_gist_sel_nd(internal, oid, internal, integer) supabase_admin
+6568; 0 0 ACL extensions FUNCTION gtrgm_compress(internal) supabase_admin
+6569; 0 0 ACL extensions FUNCTION gtrgm_consistent(internal, text, smallint, oid, internal) supabase_admin
+6570; 0 0 ACL extensions FUNCTION gtrgm_decompress(internal) supabase_admin
+6571; 0 0 ACL extensions FUNCTION gtrgm_distance(internal, text, smallint, oid, internal) supabase_admin
+6572; 0 0 ACL extensions FUNCTION gtrgm_options(internal) supabase_admin
+6573; 0 0 ACL extensions FUNCTION gtrgm_penalty(internal, internal, internal) supabase_admin
+6574; 0 0 ACL extensions FUNCTION gtrgm_picksplit(internal, internal) supabase_admin
+6575; 0 0 ACL extensions FUNCTION gtrgm_same(extensions.gtrgm, extensions.gtrgm, internal) supabase_admin
+6576; 0 0 ACL extensions FUNCTION gtrgm_union(internal, internal) supabase_admin
+6577; 0 0 ACL extensions FUNCTION hmac(bytea, bytea, text) postgres
+6578; 0 0 ACL extensions FUNCTION hmac(text, text, text) postgres
+6579; 0 0 ACL extensions FUNCTION is_contained_2d(extensions.box2df, extensions.box2df) supabase_admin
+6580; 0 0 ACL extensions FUNCTION is_contained_2d(extensions.box2df, extensions.geometry) supabase_admin
+6581; 0 0 ACL extensions FUNCTION is_contained_2d(extensions.geometry, extensions.box2df) supabase_admin
+6582; 0 0 ACL extensions FUNCTION lockrow(text, text, text) supabase_admin
+6583; 0 0 ACL extensions FUNCTION lockrow(text, text, text, text) supabase_admin
+6584; 0 0 ACL extensions FUNCTION lockrow(text, text, text, timestamp without time zone) supabase_admin
+6585; 0 0 ACL extensions FUNCTION lockrow(text, text, text, text, timestamp without time zone) supabase_admin
+6586; 0 0 ACL extensions FUNCTION longtransactionsenabled() supabase_admin
+6587; 0 0 ACL extensions FUNCTION overlaps_2d(extensions.box2df, extensions.box2df) supabase_admin
+6588; 0 0 ACL extensions FUNCTION overlaps_2d(extensions.box2df, extensions.geometry) supabase_admin
+6589; 0 0 ACL extensions FUNCTION overlaps_2d(extensions.geometry, extensions.box2df) supabase_admin
+6590; 0 0 ACL extensions FUNCTION overlaps_geog(extensions.geography, extensions.gidx) supabase_admin
+6591; 0 0 ACL extensions FUNCTION overlaps_geog(extensions.gidx, extensions.geography) supabase_admin
+6592; 0 0 ACL extensions FUNCTION overlaps_geog(extensions.gidx, extensions.gidx) supabase_admin
+6593; 0 0 ACL extensions FUNCTION overlaps_nd(extensions.geometry, extensions.gidx) supabase_admin
+6594; 0 0 ACL extensions FUNCTION overlaps_nd(extensions.gidx, extensions.geometry) supabase_admin
+6595; 0 0 ACL extensions FUNCTION overlaps_nd(extensions.gidx, extensions.gidx) supabase_admin
+6596; 0 0 ACL extensions FUNCTION pg_stat_statements(showtext boolean, OUT userid oid, OUT dbid oid, OUT toplevel boolean, OUT queryid bigint, OUT query text, OUT plans bigint, OUT total_plan_time double precision, OUT min_plan_time double precision, OUT max_plan_time double precision, OUT mean_plan_time double precision, OUT stddev_plan_time double precision, OUT calls bigint, OUT total_exec_time double precision, OUT min_exec_time double precision, OUT max_exec_time double precision, OUT mean_exec_time double precision, OUT stddev_exec_time double precision, OUT rows bigint, OUT shared_blks_hit bigint, OUT shared_blks_read bigint, OUT shared_blks_dirtied bigint, OUT shared_blks_written bigint, OUT local_blks_hit bigint, OUT local_blks_read bigint, OUT local_blks_dirtied bigint, OUT local_blks_written bigint, OUT temp_blks_read bigint, OUT temp_blks_written bigint, OUT shared_blk_read_time double precision, OUT shared_blk_write_time double precision, OUT local_blk_read_time double precision, OUT local_blk_write_time double precision, OUT temp_blk_read_time double precision, OUT temp_blk_write_time double precision, OUT wal_records bigint, OUT wal_fpi bigint, OUT wal_bytes numeric, OUT jit_functions bigint, OUT jit_generation_time double precision, OUT jit_inlining_count bigint, OUT jit_inlining_time double precision, OUT jit_optimization_count bigint, OUT jit_optimization_time double precision, OUT jit_emission_count bigint, OUT jit_emission_time double precision, OUT jit_deform_count bigint, OUT jit_deform_time double precision, OUT stats_since timestamp with time zone, OUT minmax_stats_since timestamp with time zone) postgres
+6597; 0 0 ACL extensions FUNCTION pg_stat_statements_info(OUT dealloc bigint, OUT stats_reset timestamp with time zone) postgres
+6598; 0 0 ACL extensions FUNCTION pg_stat_statements_reset(userid oid, dbid oid, queryid bigint, minmax_only boolean) postgres
+6599; 0 0 ACL extensions FUNCTION pgis_asflatgeobuf_finalfn(internal) supabase_admin
+6600; 0 0 ACL extensions FUNCTION pgis_asflatgeobuf_transfn(internal, anyelement) supabase_admin
+6601; 0 0 ACL extensions FUNCTION pgis_asflatgeobuf_transfn(internal, anyelement, boolean) supabase_admin
+6602; 0 0 ACL extensions FUNCTION pgis_asflatgeobuf_transfn(internal, anyelement, boolean, text) supabase_admin
+6603; 0 0 ACL extensions FUNCTION pgis_asgeobuf_finalfn(internal) supabase_admin
+6604; 0 0 ACL extensions FUNCTION pgis_asgeobuf_transfn(internal, anyelement) supabase_admin
+6605; 0 0 ACL extensions FUNCTION pgis_asgeobuf_transfn(internal, anyelement, text) supabase_admin
+6606; 0 0 ACL extensions FUNCTION pgis_asmvt_combinefn(internal, internal) supabase_admin
+6607; 0 0 ACL extensions FUNCTION pgis_asmvt_deserialfn(bytea, internal) supabase_admin
+6608; 0 0 ACL extensions FUNCTION pgis_asmvt_finalfn(internal) supabase_admin
+6609; 0 0 ACL extensions FUNCTION pgis_asmvt_serialfn(internal) supabase_admin
+6610; 0 0 ACL extensions FUNCTION pgis_asmvt_transfn(internal, anyelement) supabase_admin
+6611; 0 0 ACL extensions FUNCTION pgis_asmvt_transfn(internal, anyelement, text) supabase_admin
+6612; 0 0 ACL extensions FUNCTION pgis_asmvt_transfn(internal, anyelement, text, integer) supabase_admin
+6613; 0 0 ACL extensions FUNCTION pgis_asmvt_transfn(internal, anyelement, text, integer, text) supabase_admin
+6614; 0 0 ACL extensions FUNCTION pgis_asmvt_transfn(internal, anyelement, text, integer, text, text) supabase_admin
+6615; 0 0 ACL extensions FUNCTION pgis_geometry_accum_transfn(internal, extensions.geometry) supabase_admin
+6616; 0 0 ACL extensions FUNCTION pgis_geometry_accum_transfn(internal, extensions.geometry, double precision) supabase_admin
+6617; 0 0 ACL extensions FUNCTION pgis_geometry_accum_transfn(internal, extensions.geometry, double precision, integer) supabase_admin
+6618; 0 0 ACL extensions FUNCTION pgis_geometry_clusterintersecting_finalfn(internal) supabase_admin
+6619; 0 0 ACL extensions FUNCTION pgis_geometry_clusterwithin_finalfn(internal) supabase_admin
+6620; 0 0 ACL extensions FUNCTION pgis_geometry_collect_finalfn(internal) supabase_admin
+6621; 0 0 ACL extensions FUNCTION pgis_geometry_makeline_finalfn(internal) supabase_admin
+6622; 0 0 ACL extensions FUNCTION pgis_geometry_polygonize_finalfn(internal) supabase_admin
+6623; 0 0 ACL extensions FUNCTION pgis_geometry_union_parallel_combinefn(internal, internal) supabase_admin
+6624; 0 0 ACL extensions FUNCTION pgis_geometry_union_parallel_deserialfn(bytea, internal) supabase_admin
+6625; 0 0 ACL extensions FUNCTION pgis_geometry_union_parallel_finalfn(internal) supabase_admin
+6626; 0 0 ACL extensions FUNCTION pgis_geometry_union_parallel_serialfn(internal) supabase_admin
+6627; 0 0 ACL extensions FUNCTION pgis_geometry_union_parallel_transfn(internal, extensions.geometry) supabase_admin
+6628; 0 0 ACL extensions FUNCTION pgis_geometry_union_parallel_transfn(internal, extensions.geometry, double precision) supabase_admin
+6629; 0 0 ACL extensions FUNCTION pgp_armor_headers(text, OUT key text, OUT value text) postgres
+6630; 0 0 ACL extensions FUNCTION pgp_key_id(bytea) postgres
+6631; 0 0 ACL extensions FUNCTION pgp_pub_decrypt(bytea, bytea) postgres
+6632; 0 0 ACL extensions FUNCTION pgp_pub_decrypt(bytea, bytea, text) postgres
+6633; 0 0 ACL extensions FUNCTION pgp_pub_decrypt(bytea, bytea, text, text) postgres
+6634; 0 0 ACL extensions FUNCTION pgp_pub_decrypt_bytea(bytea, bytea) postgres
+6635; 0 0 ACL extensions FUNCTION pgp_pub_decrypt_bytea(bytea, bytea, text) postgres
+6636; 0 0 ACL extensions FUNCTION pgp_pub_decrypt_bytea(bytea, bytea, text, text) postgres
+6637; 0 0 ACL extensions FUNCTION pgp_pub_encrypt(text, bytea) postgres
+6638; 0 0 ACL extensions FUNCTION pgp_pub_encrypt(text, bytea, text) postgres
+6639; 0 0 ACL extensions FUNCTION pgp_pub_encrypt_bytea(bytea, bytea) postgres
+6640; 0 0 ACL extensions FUNCTION pgp_pub_encrypt_bytea(bytea, bytea, text) postgres
+6641; 0 0 ACL extensions FUNCTION pgp_sym_decrypt(bytea, text) postgres
+6642; 0 0 ACL extensions FUNCTION pgp_sym_decrypt(bytea, text, text) postgres
+6643; 0 0 ACL extensions FUNCTION pgp_sym_decrypt_bytea(bytea, text) postgres
+6644; 0 0 ACL extensions FUNCTION pgp_sym_decrypt_bytea(bytea, text, text) postgres
+6645; 0 0 ACL extensions FUNCTION pgp_sym_encrypt(text, text) postgres
+6646; 0 0 ACL extensions FUNCTION pgp_sym_encrypt(text, text, text) postgres
+6647; 0 0 ACL extensions FUNCTION pgp_sym_encrypt_bytea(bytea, text) postgres
+6648; 0 0 ACL extensions FUNCTION pgp_sym_encrypt_bytea(bytea, text, text) postgres
+485; 1255 16559 FUNCTION extensions pgrst_ddl_watch() supabase_admin
+6649; 0 0 ACL extensions FUNCTION pgrst_ddl_watch() supabase_admin
+486; 1255 16560 FUNCTION extensions pgrst_drop_watch() supabase_admin
+6650; 0 0 ACL extensions FUNCTION pgrst_drop_watch() supabase_admin
+6651; 0 0 ACL extensions FUNCTION populate_geometry_columns(use_typmod boolean) supabase_admin
+6652; 0 0 ACL extensions FUNCTION populate_geometry_columns(tbl_oid oid, use_typmod boolean) supabase_admin
+6653; 0 0 ACL extensions FUNCTION postgis_addbbox(extensions.geometry) supabase_admin
+6654; 0 0 ACL extensions FUNCTION postgis_cache_bbox() supabase_admin
+6655; 0 0 ACL extensions FUNCTION postgis_constraint_dims(geomschema text, geomtable text, geomcolumn text) supabase_admin
+6656; 0 0 ACL extensions FUNCTION postgis_constraint_srid(geomschema text, geomtable text, geomcolumn text) supabase_admin
+6657; 0 0 ACL extensions FUNCTION postgis_constraint_type(geomschema text, geomtable text, geomcolumn text) supabase_admin
+6658; 0 0 ACL extensions FUNCTION postgis_dropbbox(extensions.geometry) supabase_admin
+6659; 0 0 ACL extensions FUNCTION postgis_extensions_upgrade() supabase_admin
+6660; 0 0 ACL extensions FUNCTION postgis_full_version() supabase_admin
+6661; 0 0 ACL extensions FUNCTION postgis_geos_noop(extensions.geometry) supabase_admin
+6662; 0 0 ACL extensions FUNCTION postgis_geos_version() supabase_admin
+6663; 0 0 ACL extensions FUNCTION postgis_getbbox(extensions.geometry) supabase_admin
+6664; 0 0 ACL extensions FUNCTION postgis_hasbbox(extensions.geometry) supabase_admin
+6665; 0 0 ACL extensions FUNCTION postgis_index_supportfn(internal) supabase_admin
+6666; 0 0 ACL extensions FUNCTION postgis_lib_build_date() supabase_admin
+6667; 0 0 ACL extensions FUNCTION postgis_lib_revision() supabase_admin
+6668; 0 0 ACL extensions FUNCTION postgis_lib_version() supabase_admin
+6669; 0 0 ACL extensions FUNCTION postgis_libjson_version() supabase_admin
+6670; 0 0 ACL extensions FUNCTION postgis_liblwgeom_version() supabase_admin
+6671; 0 0 ACL extensions FUNCTION postgis_libprotobuf_version() supabase_admin
+6672; 0 0 ACL extensions FUNCTION postgis_libxml_version() supabase_admin
+6673; 0 0 ACL extensions FUNCTION postgis_noop(extensions.geometry) supabase_admin
+6674; 0 0 ACL extensions FUNCTION postgis_proj_version() supabase_admin
+6675; 0 0 ACL extensions FUNCTION postgis_scripts_build_date() supabase_admin
+6676; 0 0 ACL extensions FUNCTION postgis_scripts_installed() supabase_admin
+6677; 0 0 ACL extensions FUNCTION postgis_scripts_released() supabase_admin
+6678; 0 0 ACL extensions FUNCTION postgis_svn_version() supabase_admin
+6679; 0 0 ACL extensions FUNCTION postgis_transform_geometry(geom extensions.geometry, text, text, integer) supabase_admin
+6680; 0 0 ACL extensions FUNCTION postgis_type_name(geomname character varying, coord_dimension integer, use_new_name boolean) supabase_admin
+6681; 0 0 ACL extensions FUNCTION postgis_typmod_dims(integer) supabase_admin
+6682; 0 0 ACL extensions FUNCTION postgis_typmod_srid(integer) supabase_admin
+6683; 0 0 ACL extensions FUNCTION postgis_typmod_type(integer) supabase_admin
+6684; 0 0 ACL extensions FUNCTION postgis_version() supabase_admin
+6685; 0 0 ACL extensions FUNCTION postgis_wagyu_version() supabase_admin
+488; 1255 16570 FUNCTION extensions set_graphql_placeholder() supabase_admin
+6686; 0 0 COMMENT extensions FUNCTION set_graphql_placeholder() supabase_admin
+6687; 0 0 ACL extensions FUNCTION set_graphql_placeholder() supabase_admin
+6688; 0 0 ACL extensions FUNCTION set_limit(real) supabase_admin
+6689; 0 0 ACL extensions FUNCTION show_limit() supabase_admin
+6690; 0 0 ACL extensions FUNCTION show_trgm(text) supabase_admin
+6691; 0 0 ACL extensions FUNCTION similarity(text, text) supabase_admin
+6692; 0 0 ACL extensions FUNCTION similarity_dist(text, text) supabase_admin
+6693; 0 0 ACL extensions FUNCTION similarity_op(text, text) supabase_admin
+6694; 0 0 ACL extensions FUNCTION st_3dclosestpoint(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6695; 0 0 ACL extensions FUNCTION st_3ddfullywithin(geom1 extensions.geometry, geom2 extensions.geometry, double precision) supabase_admin
+6696; 0 0 ACL extensions FUNCTION st_3ddistance(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6697; 0 0 ACL extensions FUNCTION st_3ddwithin(geom1 extensions.geometry, geom2 extensions.geometry, double precision) supabase_admin
+6698; 0 0 ACL extensions FUNCTION st_3dintersects(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6699; 0 0 ACL extensions FUNCTION st_3dlength(extensions.geometry) supabase_admin
+6700; 0 0 ACL extensions FUNCTION st_3dlineinterpolatepoint(extensions.geometry, double precision) supabase_admin
+6701; 0 0 ACL extensions FUNCTION st_3dlongestline(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6702; 0 0 ACL extensions FUNCTION st_3dmakebox(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6703; 0 0 ACL extensions FUNCTION st_3dmaxdistance(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6704; 0 0 ACL extensions FUNCTION st_3dperimeter(extensions.geometry) supabase_admin
+6705; 0 0 ACL extensions FUNCTION st_3dshortestline(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6706; 0 0 ACL extensions FUNCTION st_addmeasure(extensions.geometry, double precision, double precision) supabase_admin
+6707; 0 0 ACL extensions FUNCTION st_addpoint(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6708; 0 0 ACL extensions FUNCTION st_addpoint(geom1 extensions.geometry, geom2 extensions.geometry, integer) supabase_admin
+6709; 0 0 ACL extensions FUNCTION st_affine(extensions.geometry, double precision, double precision, double precision, double precision, double precision, double precision) supabase_admin
+6710; 0 0 ACL extensions FUNCTION st_affine(extensions.geometry, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision) supabase_admin
+6711; 0 0 ACL extensions FUNCTION st_angle(line1 extensions.geometry, line2 extensions.geometry) supabase_admin
+6712; 0 0 ACL extensions FUNCTION st_angle(pt1 extensions.geometry, pt2 extensions.geometry, pt3 extensions.geometry, pt4 extensions.geometry) supabase_admin
+6713; 0 0 ACL extensions FUNCTION st_area(extensions.geometry) supabase_admin
+6714; 0 0 ACL extensions FUNCTION st_area(text) supabase_admin
+6715; 0 0 ACL extensions FUNCTION st_area(geog extensions.geography, use_spheroid boolean) supabase_admin
+6716; 0 0 ACL extensions FUNCTION st_area2d(extensions.geometry) supabase_admin
+6717; 0 0 ACL extensions FUNCTION st_asbinary(extensions.geography) supabase_admin
+6718; 0 0 ACL extensions FUNCTION st_asbinary(extensions.geometry) supabase_admin
+6719; 0 0 ACL extensions FUNCTION st_asbinary(extensions.geography, text) supabase_admin
+6720; 0 0 ACL extensions FUNCTION st_asbinary(extensions.geometry, text) supabase_admin
+6721; 0 0 ACL extensions FUNCTION st_asencodedpolyline(geom extensions.geometry, nprecision integer) supabase_admin
+6722; 0 0 ACL extensions FUNCTION st_asewkb(extensions.geometry) supabase_admin
+6723; 0 0 ACL extensions FUNCTION st_asewkb(extensions.geometry, text) supabase_admin
+6724; 0 0 ACL extensions FUNCTION st_asewkt(extensions.geography) supabase_admin
+6725; 0 0 ACL extensions FUNCTION st_asewkt(extensions.geometry) supabase_admin
+6726; 0 0 ACL extensions FUNCTION st_asewkt(text) supabase_admin
+6727; 0 0 ACL extensions FUNCTION st_asewkt(extensions.geography, integer) supabase_admin
+6728; 0 0 ACL extensions FUNCTION st_asewkt(extensions.geometry, integer) supabase_admin
+6729; 0 0 ACL extensions FUNCTION st_asgeojson(text) supabase_admin
+6730; 0 0 ACL extensions FUNCTION st_asgeojson(geog extensions.geography, maxdecimaldigits integer, options integer) supabase_admin
+6731; 0 0 ACL extensions FUNCTION st_asgeojson(geom extensions.geometry, maxdecimaldigits integer, options integer) supabase_admin
+6732; 0 0 ACL extensions FUNCTION st_asgeojson(r record, geom_column text, maxdecimaldigits integer, pretty_bool boolean) supabase_admin
+6733; 0 0 ACL extensions FUNCTION st_asgml(text) supabase_admin
+6734; 0 0 ACL extensions FUNCTION st_asgml(geom extensions.geometry, maxdecimaldigits integer, options integer) supabase_admin
+6735; 0 0 ACL extensions FUNCTION st_asgml(geog extensions.geography, maxdecimaldigits integer, options integer, nprefix text, id text) supabase_admin
+6736; 0 0 ACL extensions FUNCTION st_asgml(version integer, geog extensions.geography, maxdecimaldigits integer, options integer, nprefix text, id text) supabase_admin
+6737; 0 0 ACL extensions FUNCTION st_asgml(version integer, geom extensions.geometry, maxdecimaldigits integer, options integer, nprefix text, id text) supabase_admin
+6738; 0 0 ACL extensions FUNCTION st_ashexewkb(extensions.geometry) supabase_admin
+6739; 0 0 ACL extensions FUNCTION st_ashexewkb(extensions.geometry, text) supabase_admin
+6740; 0 0 ACL extensions FUNCTION st_askml(text) supabase_admin
+6741; 0 0 ACL extensions FUNCTION st_askml(geog extensions.geography, maxdecimaldigits integer, nprefix text) supabase_admin
+6742; 0 0 ACL extensions FUNCTION st_askml(geom extensions.geometry, maxdecimaldigits integer, nprefix text) supabase_admin
+6743; 0 0 ACL extensions FUNCTION st_aslatlontext(geom extensions.geometry, tmpl text) supabase_admin
+6744; 0 0 ACL extensions FUNCTION st_asmarc21(geom extensions.geometry, format text) supabase_admin
+6745; 0 0 ACL extensions FUNCTION st_asmvtgeom(geom extensions.geometry, bounds extensions.box2d, extent integer, buffer integer, clip_geom boolean) supabase_admin
+6746; 0 0 ACL extensions FUNCTION st_assvg(text) supabase_admin
+6747; 0 0 ACL extensions FUNCTION st_assvg(geog extensions.geography, rel integer, maxdecimaldigits integer) supabase_admin
+6748; 0 0 ACL extensions FUNCTION st_assvg(geom extensions.geometry, rel integer, maxdecimaldigits integer) supabase_admin
+6749; 0 0 ACL extensions FUNCTION st_astext(extensions.geography) supabase_admin
+6750; 0 0 ACL extensions FUNCTION st_astext(extensions.geometry) supabase_admin
+6751; 0 0 ACL extensions FUNCTION st_astext(text) supabase_admin
+6752; 0 0 ACL extensions FUNCTION st_astext(extensions.geography, integer) supabase_admin
+6753; 0 0 ACL extensions FUNCTION st_astext(extensions.geometry, integer) supabase_admin
+6754; 0 0 ACL extensions FUNCTION st_astwkb(geom extensions.geometry, prec integer, prec_z integer, prec_m integer, with_sizes boolean, with_boxes boolean) supabase_admin
+6755; 0 0 ACL extensions FUNCTION st_astwkb(geom extensions.geometry[], ids bigint[], prec integer, prec_z integer, prec_m integer, with_sizes boolean, with_boxes boolean) supabase_admin
+6756; 0 0 ACL extensions FUNCTION st_asx3d(geom extensions.geometry, maxdecimaldigits integer, options integer) supabase_admin
+6757; 0 0 ACL extensions FUNCTION st_azimuth(geog1 extensions.geography, geog2 extensions.geography) supabase_admin
+6758; 0 0 ACL extensions FUNCTION st_azimuth(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6759; 0 0 ACL extensions FUNCTION st_bdmpolyfromtext(text, integer) supabase_admin
+6760; 0 0 ACL extensions FUNCTION st_bdpolyfromtext(text, integer) supabase_admin
+6761; 0 0 ACL extensions FUNCTION st_boundary(extensions.geometry) supabase_admin
+6762; 0 0 ACL extensions FUNCTION st_boundingdiagonal(geom extensions.geometry, fits boolean) supabase_admin
+6763; 0 0 ACL extensions FUNCTION st_box2dfromgeohash(text, integer) supabase_admin
+6764; 0 0 ACL extensions FUNCTION st_buffer(extensions.geography, double precision) supabase_admin
+6765; 0 0 ACL extensions FUNCTION st_buffer(text, double precision) supabase_admin
+6766; 0 0 ACL extensions FUNCTION st_buffer(extensions.geography, double precision, integer) supabase_admin
+6767; 0 0 ACL extensions FUNCTION st_buffer(extensions.geography, double precision, text) supabase_admin
+6768; 0 0 ACL extensions FUNCTION st_buffer(geom extensions.geometry, radius double precision, quadsegs integer) supabase_admin
+6769; 0 0 ACL extensions FUNCTION st_buffer(geom extensions.geometry, radius double precision, options text) supabase_admin
+6770; 0 0 ACL extensions FUNCTION st_buffer(text, double precision, integer) supabase_admin
+6771; 0 0 ACL extensions FUNCTION st_buffer(text, double precision, text) supabase_admin
+6772; 0 0 ACL extensions FUNCTION st_buildarea(extensions.geometry) supabase_admin
+6773; 0 0 ACL extensions FUNCTION st_centroid(extensions.geometry) supabase_admin
+6774; 0 0 ACL extensions FUNCTION st_centroid(text) supabase_admin
+6775; 0 0 ACL extensions FUNCTION st_centroid(extensions.geography, use_spheroid boolean) supabase_admin
+6776; 0 0 ACL extensions FUNCTION st_chaikinsmoothing(extensions.geometry, integer, boolean) supabase_admin
+6777; 0 0 ACL extensions FUNCTION st_cleangeometry(extensions.geometry) supabase_admin
+6778; 0 0 ACL extensions FUNCTION st_clipbybox2d(geom extensions.geometry, box extensions.box2d) supabase_admin
+6779; 0 0 ACL extensions FUNCTION st_closestpoint(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6780; 0 0 ACL extensions FUNCTION st_closestpointofapproach(extensions.geometry, extensions.geometry) supabase_admin
+6781; 0 0 ACL extensions FUNCTION st_clusterdbscan(extensions.geometry, eps double precision, minpoints integer) supabase_admin
+6782; 0 0 ACL extensions FUNCTION st_clusterintersecting(extensions.geometry[]) supabase_admin
+6783; 0 0 ACL extensions FUNCTION st_clusterkmeans(geom extensions.geometry, k integer, max_radius double precision) supabase_admin
+6784; 0 0 ACL extensions FUNCTION st_clusterwithin(extensions.geometry[], double precision) supabase_admin
+6785; 0 0 ACL extensions FUNCTION st_collect(extensions.geometry[]) supabase_admin
+6786; 0 0 ACL extensions FUNCTION st_collect(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6787; 0 0 ACL extensions FUNCTION st_collectionextract(extensions.geometry) supabase_admin
+6788; 0 0 ACL extensions FUNCTION st_collectionextract(extensions.geometry, integer) supabase_admin
+6789; 0 0 ACL extensions FUNCTION st_collectionhomogenize(extensions.geometry) supabase_admin
+6790; 0 0 ACL extensions FUNCTION st_combinebbox(extensions.box2d, extensions.geometry) supabase_admin
+6791; 0 0 ACL extensions FUNCTION st_combinebbox(extensions.box3d, extensions.box3d) supabase_admin
+6792; 0 0 ACL extensions FUNCTION st_combinebbox(extensions.box3d, extensions.geometry) supabase_admin
+6793; 0 0 ACL extensions FUNCTION st_concavehull(param_geom extensions.geometry, param_pctconvex double precision, param_allow_holes boolean) supabase_admin
+6794; 0 0 ACL extensions FUNCTION st_contains(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6795; 0 0 ACL extensions FUNCTION st_containsproperly(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6796; 0 0 ACL extensions FUNCTION st_convexhull(extensions.geometry) supabase_admin
+6797; 0 0 ACL extensions FUNCTION st_coorddim(geometry extensions.geometry) supabase_admin
+6798; 0 0 ACL extensions FUNCTION st_coveredby(geog1 extensions.geography, geog2 extensions.geography) supabase_admin
+6799; 0 0 ACL extensions FUNCTION st_coveredby(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6800; 0 0 ACL extensions FUNCTION st_coveredby(text, text) supabase_admin
+6801; 0 0 ACL extensions FUNCTION st_covers(geog1 extensions.geography, geog2 extensions.geography) supabase_admin
+6802; 0 0 ACL extensions FUNCTION st_covers(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6803; 0 0 ACL extensions FUNCTION st_covers(text, text) supabase_admin
+6804; 0 0 ACL extensions FUNCTION st_cpawithin(extensions.geometry, extensions.geometry, double precision) supabase_admin
+6805; 0 0 ACL extensions FUNCTION st_crosses(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6806; 0 0 ACL extensions FUNCTION st_curvetoline(geom extensions.geometry, tol double precision, toltype integer, flags integer) supabase_admin
+6807; 0 0 ACL extensions FUNCTION st_delaunaytriangles(g1 extensions.geometry, tolerance double precision, flags integer) supabase_admin
+6808; 0 0 ACL extensions FUNCTION st_dfullywithin(geom1 extensions.geometry, geom2 extensions.geometry, double precision) supabase_admin
+6809; 0 0 ACL extensions FUNCTION st_difference(geom1 extensions.geometry, geom2 extensions.geometry, gridsize double precision) supabase_admin
+6810; 0 0 ACL extensions FUNCTION st_dimension(extensions.geometry) supabase_admin
+6811; 0 0 ACL extensions FUNCTION st_disjoint(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6812; 0 0 ACL extensions FUNCTION st_distance(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6813; 0 0 ACL extensions FUNCTION st_distance(text, text) supabase_admin
+6814; 0 0 ACL extensions FUNCTION st_distance(geog1 extensions.geography, geog2 extensions.geography, use_spheroid boolean) supabase_admin
+6815; 0 0 ACL extensions FUNCTION st_distancecpa(extensions.geometry, extensions.geometry) supabase_admin
+6816; 0 0 ACL extensions FUNCTION st_distancesphere(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6817; 0 0 ACL extensions FUNCTION st_distancesphere(geom1 extensions.geometry, geom2 extensions.geometry, radius double precision) supabase_admin
+6818; 0 0 ACL extensions FUNCTION st_distancespheroid(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6819; 0 0 ACL extensions FUNCTION st_distancespheroid(geom1 extensions.geometry, geom2 extensions.geometry, extensions.spheroid) supabase_admin
+6820; 0 0 ACL extensions FUNCTION st_dump(extensions.geometry) supabase_admin
+6821; 0 0 ACL extensions FUNCTION st_dumppoints(extensions.geometry) supabase_admin
+6822; 0 0 ACL extensions FUNCTION st_dumprings(extensions.geometry) supabase_admin
+6823; 0 0 ACL extensions FUNCTION st_dumpsegments(extensions.geometry) supabase_admin
+6824; 0 0 ACL extensions FUNCTION st_dwithin(geom1 extensions.geometry, geom2 extensions.geometry, double precision) supabase_admin
+6825; 0 0 ACL extensions FUNCTION st_dwithin(text, text, double precision) supabase_admin
+6826; 0 0 ACL extensions FUNCTION st_dwithin(geog1 extensions.geography, geog2 extensions.geography, tolerance double precision, use_spheroid boolean) supabase_admin
+6827; 0 0 ACL extensions FUNCTION st_endpoint(extensions.geometry) supabase_admin
+6828; 0 0 ACL extensions FUNCTION st_envelope(extensions.geometry) supabase_admin
+6829; 0 0 ACL extensions FUNCTION st_equals(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6830; 0 0 ACL extensions FUNCTION st_estimatedextent(text, text) supabase_admin
+6831; 0 0 ACL extensions FUNCTION st_estimatedextent(text, text, text) supabase_admin
+6832; 0 0 ACL extensions FUNCTION st_estimatedextent(text, text, text, boolean) supabase_admin
+6833; 0 0 ACL extensions FUNCTION st_expand(extensions.box2d, double precision) supabase_admin
+6834; 0 0 ACL extensions FUNCTION st_expand(extensions.box3d, double precision) supabase_admin
+6835; 0 0 ACL extensions FUNCTION st_expand(extensions.geometry, double precision) supabase_admin
+6836; 0 0 ACL extensions FUNCTION st_expand(box extensions.box2d, dx double precision, dy double precision) supabase_admin
+6837; 0 0 ACL extensions FUNCTION st_expand(box extensions.box3d, dx double precision, dy double precision, dz double precision) supabase_admin
+6838; 0 0 ACL extensions FUNCTION st_expand(geom extensions.geometry, dx double precision, dy double precision, dz double precision, dm double precision) supabase_admin
+6839; 0 0 ACL extensions FUNCTION st_exteriorring(extensions.geometry) supabase_admin
+6840; 0 0 ACL extensions FUNCTION st_filterbym(extensions.geometry, double precision, double precision, boolean) supabase_admin
+6841; 0 0 ACL extensions FUNCTION st_findextent(text, text) supabase_admin
+6842; 0 0 ACL extensions FUNCTION st_findextent(text, text, text) supabase_admin
+6843; 0 0 ACL extensions FUNCTION st_flipcoordinates(extensions.geometry) supabase_admin
+6844; 0 0 ACL extensions FUNCTION st_force2d(extensions.geometry) supabase_admin
+6845; 0 0 ACL extensions FUNCTION st_force3d(geom extensions.geometry, zvalue double precision) supabase_admin
+6846; 0 0 ACL extensions FUNCTION st_force3dm(geom extensions.geometry, mvalue double precision) supabase_admin
+6847; 0 0 ACL extensions FUNCTION st_force3dz(geom extensions.geometry, zvalue double precision) supabase_admin
+6848; 0 0 ACL extensions FUNCTION st_force4d(geom extensions.geometry, zvalue double precision, mvalue double precision) supabase_admin
+6849; 0 0 ACL extensions FUNCTION st_forcecollection(extensions.geometry) supabase_admin
+6850; 0 0 ACL extensions FUNCTION st_forcecurve(extensions.geometry) supabase_admin
+6851; 0 0 ACL extensions FUNCTION st_forcepolygonccw(extensions.geometry) supabase_admin
+6852; 0 0 ACL extensions FUNCTION st_forcepolygoncw(extensions.geometry) supabase_admin
+6853; 0 0 ACL extensions FUNCTION st_forcerhr(extensions.geometry) supabase_admin
+6854; 0 0 ACL extensions FUNCTION st_forcesfs(extensions.geometry) supabase_admin
+6855; 0 0 ACL extensions FUNCTION st_forcesfs(extensions.geometry, version text) supabase_admin
+6856; 0 0 ACL extensions FUNCTION st_frechetdistance(geom1 extensions.geometry, geom2 extensions.geometry, double precision) supabase_admin
+6857; 0 0 ACL extensions FUNCTION st_fromflatgeobuf(anyelement, bytea) supabase_admin
+6858; 0 0 ACL extensions FUNCTION st_fromflatgeobuftotable(text, text, bytea) supabase_admin
+6859; 0 0 ACL extensions FUNCTION st_generatepoints(area extensions.geometry, npoints integer) supabase_admin
+6860; 0 0 ACL extensions FUNCTION st_generatepoints(area extensions.geometry, npoints integer, seed integer) supabase_admin
+6861; 0 0 ACL extensions FUNCTION st_geogfromtext(text) supabase_admin
+6862; 0 0 ACL extensions FUNCTION st_geogfromwkb(bytea) supabase_admin
+6863; 0 0 ACL extensions FUNCTION st_geographyfromtext(text) supabase_admin
+6864; 0 0 ACL extensions FUNCTION st_geohash(geog extensions.geography, maxchars integer) supabase_admin
+6865; 0 0 ACL extensions FUNCTION st_geohash(geom extensions.geometry, maxchars integer) supabase_admin
+6866; 0 0 ACL extensions FUNCTION st_geomcollfromtext(text) supabase_admin
+6867; 0 0 ACL extensions FUNCTION st_geomcollfromtext(text, integer) supabase_admin
+6868; 0 0 ACL extensions FUNCTION st_geomcollfromwkb(bytea) supabase_admin
+6869; 0 0 ACL extensions FUNCTION st_geomcollfromwkb(bytea, integer) supabase_admin
+6870; 0 0 ACL extensions FUNCTION st_geometricmedian(g extensions.geometry, tolerance double precision, max_iter integer, fail_if_not_converged boolean) supabase_admin
+6871; 0 0 ACL extensions FUNCTION st_geometryfromtext(text) supabase_admin
+6872; 0 0 ACL extensions FUNCTION st_geometryfromtext(text, integer) supabase_admin
+6873; 0 0 ACL extensions FUNCTION st_geometryn(extensions.geometry, integer) supabase_admin
+6874; 0 0 ACL extensions FUNCTION st_geometrytype(extensions.geometry) supabase_admin
+6875; 0 0 ACL extensions FUNCTION st_geomfromewkb(bytea) supabase_admin
+6876; 0 0 ACL extensions FUNCTION st_geomfromewkt(text) supabase_admin
+6877; 0 0 ACL extensions FUNCTION st_geomfromgeohash(text, integer) supabase_admin
+6878; 0 0 ACL extensions FUNCTION st_geomfromgeojson(json) supabase_admin
+6879; 0 0 ACL extensions FUNCTION st_geomfromgeojson(jsonb) supabase_admin
+6880; 0 0 ACL extensions FUNCTION st_geomfromgeojson(text) supabase_admin
+6881; 0 0 ACL extensions FUNCTION st_geomfromgml(text) supabase_admin
+6882; 0 0 ACL extensions FUNCTION st_geomfromgml(text, integer) supabase_admin
+6883; 0 0 ACL extensions FUNCTION st_geomfromkml(text) supabase_admin
+6884; 0 0 ACL extensions FUNCTION st_geomfrommarc21(marc21xml text) supabase_admin
+6885; 0 0 ACL extensions FUNCTION st_geomfromtext(text) supabase_admin
+6886; 0 0 ACL extensions FUNCTION st_geomfromtext(text, integer) supabase_admin
+6887; 0 0 ACL extensions FUNCTION st_geomfromtwkb(bytea) supabase_admin
+6888; 0 0 ACL extensions FUNCTION st_geomfromwkb(bytea) supabase_admin
+6889; 0 0 ACL extensions FUNCTION st_geomfromwkb(bytea, integer) supabase_admin
+6890; 0 0 ACL extensions FUNCTION st_gmltosql(text) supabase_admin
+6891; 0 0 ACL extensions FUNCTION st_gmltosql(text, integer) supabase_admin
+6892; 0 0 ACL extensions FUNCTION st_hasarc(geometry extensions.geometry) supabase_admin
+6893; 0 0 ACL extensions FUNCTION st_hausdorffdistance(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6894; 0 0 ACL extensions FUNCTION st_hausdorffdistance(geom1 extensions.geometry, geom2 extensions.geometry, double precision) supabase_admin
+6895; 0 0 ACL extensions FUNCTION st_hexagon(size double precision, cell_i integer, cell_j integer, origin extensions.geometry) supabase_admin
+6896; 0 0 ACL extensions FUNCTION st_hexagongrid(size double precision, bounds extensions.geometry, OUT geom extensions.geometry, OUT i integer, OUT j integer) supabase_admin
+6897; 0 0 ACL extensions FUNCTION st_interiorringn(extensions.geometry, integer) supabase_admin
+6898; 0 0 ACL extensions FUNCTION st_interpolatepoint(line extensions.geometry, point extensions.geometry) supabase_admin
+6899; 0 0 ACL extensions FUNCTION st_intersection(extensions.geography, extensions.geography) supabase_admin
+6900; 0 0 ACL extensions FUNCTION st_intersection(text, text) supabase_admin
+6901; 0 0 ACL extensions FUNCTION st_intersection(geom1 extensions.geometry, geom2 extensions.geometry, gridsize double precision) supabase_admin
+6902; 0 0 ACL extensions FUNCTION st_intersects(geog1 extensions.geography, geog2 extensions.geography) supabase_admin
+6903; 0 0 ACL extensions FUNCTION st_intersects(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6904; 0 0 ACL extensions FUNCTION st_intersects(text, text) supabase_admin
+6905; 0 0 ACL extensions FUNCTION st_isclosed(extensions.geometry) supabase_admin
+6906; 0 0 ACL extensions FUNCTION st_iscollection(extensions.geometry) supabase_admin
+6907; 0 0 ACL extensions FUNCTION st_isempty(extensions.geometry) supabase_admin
+6908; 0 0 ACL extensions FUNCTION st_ispolygonccw(extensions.geometry) supabase_admin
+6909; 0 0 ACL extensions FUNCTION st_ispolygoncw(extensions.geometry) supabase_admin
+6910; 0 0 ACL extensions FUNCTION st_isring(extensions.geometry) supabase_admin
+6911; 0 0 ACL extensions FUNCTION st_issimple(extensions.geometry) supabase_admin
+6912; 0 0 ACL extensions FUNCTION st_isvalid(extensions.geometry) supabase_admin
+6913; 0 0 ACL extensions FUNCTION st_isvalid(extensions.geometry, integer) supabase_admin
+6914; 0 0 ACL extensions FUNCTION st_isvaliddetail(geom extensions.geometry, flags integer) supabase_admin
+6915; 0 0 ACL extensions FUNCTION st_isvalidreason(extensions.geometry) supabase_admin
+6916; 0 0 ACL extensions FUNCTION st_isvalidreason(extensions.geometry, integer) supabase_admin
+6917; 0 0 ACL extensions FUNCTION st_isvalidtrajectory(extensions.geometry) supabase_admin
+6918; 0 0 ACL extensions FUNCTION st_length(extensions.geometry) supabase_admin
+6919; 0 0 ACL extensions FUNCTION st_length(text) supabase_admin
+6920; 0 0 ACL extensions FUNCTION st_length(geog extensions.geography, use_spheroid boolean) supabase_admin
+6921; 0 0 ACL extensions FUNCTION st_length2d(extensions.geometry) supabase_admin
+6922; 0 0 ACL extensions FUNCTION st_length2dspheroid(extensions.geometry, extensions.spheroid) supabase_admin
+6923; 0 0 ACL extensions FUNCTION st_lengthspheroid(extensions.geometry, extensions.spheroid) supabase_admin
+6924; 0 0 ACL extensions FUNCTION st_letters(letters text, font json) supabase_admin
+6925; 0 0 ACL extensions FUNCTION st_linecrossingdirection(line1 extensions.geometry, line2 extensions.geometry) supabase_admin
+6926; 0 0 ACL extensions FUNCTION st_linefromencodedpolyline(txtin text, nprecision integer) supabase_admin
+6927; 0 0 ACL extensions FUNCTION st_linefrommultipoint(extensions.geometry) supabase_admin
+6928; 0 0 ACL extensions FUNCTION st_linefromtext(text) supabase_admin
+6929; 0 0 ACL extensions FUNCTION st_linefromtext(text, integer) supabase_admin
+6930; 0 0 ACL extensions FUNCTION st_linefromwkb(bytea) supabase_admin
+6931; 0 0 ACL extensions FUNCTION st_linefromwkb(bytea, integer) supabase_admin
+6932; 0 0 ACL extensions FUNCTION st_lineinterpolatepoint(extensions.geometry, double precision) supabase_admin
+6933; 0 0 ACL extensions FUNCTION st_lineinterpolatepoints(extensions.geometry, double precision, repeat boolean) supabase_admin
+6934; 0 0 ACL extensions FUNCTION st_linelocatepoint(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6935; 0 0 ACL extensions FUNCTION st_linemerge(extensions.geometry) supabase_admin
+6936; 0 0 ACL extensions FUNCTION st_linemerge(extensions.geometry, boolean) supabase_admin
+6937; 0 0 ACL extensions FUNCTION st_linestringfromwkb(bytea) supabase_admin
+6938; 0 0 ACL extensions FUNCTION st_linestringfromwkb(bytea, integer) supabase_admin
+6939; 0 0 ACL extensions FUNCTION st_linesubstring(extensions.geometry, double precision, double precision) supabase_admin
+6940; 0 0 ACL extensions FUNCTION st_linetocurve(geometry extensions.geometry) supabase_admin
+6941; 0 0 ACL extensions FUNCTION st_locatealong(geometry extensions.geometry, measure double precision, leftrightoffset double precision) supabase_admin
+6942; 0 0 ACL extensions FUNCTION st_locatebetween(geometry extensions.geometry, frommeasure double precision, tomeasure double precision, leftrightoffset double precision) supabase_admin
+6943; 0 0 ACL extensions FUNCTION st_locatebetweenelevations(geometry extensions.geometry, fromelevation double precision, toelevation double precision) supabase_admin
+6944; 0 0 ACL extensions FUNCTION st_longestline(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6945; 0 0 ACL extensions FUNCTION st_m(extensions.geometry) supabase_admin
+6946; 0 0 ACL extensions FUNCTION st_makebox2d(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6947; 0 0 ACL extensions FUNCTION st_makeenvelope(double precision, double precision, double precision, double precision, integer) supabase_admin
+6948; 0 0 ACL extensions FUNCTION st_makeline(extensions.geometry[]) supabase_admin
+6949; 0 0 ACL extensions FUNCTION st_makeline(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6950; 0 0 ACL extensions FUNCTION st_makepoint(double precision, double precision) supabase_admin
+6951; 0 0 ACL extensions FUNCTION st_makepoint(double precision, double precision, double precision) supabase_admin
+6952; 0 0 ACL extensions FUNCTION st_makepoint(double precision, double precision, double precision, double precision) supabase_admin
+6953; 0 0 ACL extensions FUNCTION st_makepointm(double precision, double precision, double precision) supabase_admin
+6954; 0 0 ACL extensions FUNCTION st_makepolygon(extensions.geometry) supabase_admin
+6955; 0 0 ACL extensions FUNCTION st_makepolygon(extensions.geometry, extensions.geometry[]) supabase_admin
+6956; 0 0 ACL extensions FUNCTION st_makevalid(extensions.geometry) supabase_admin
+6957; 0 0 ACL extensions FUNCTION st_makevalid(geom extensions.geometry, params text) supabase_admin
+6958; 0 0 ACL extensions FUNCTION st_maxdistance(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+6959; 0 0 ACL extensions FUNCTION st_maximuminscribedcircle(extensions.geometry, OUT center extensions.geometry, OUT nearest extensions.geometry, OUT radius double precision) supabase_admin
+6960; 0 0 ACL extensions FUNCTION st_memsize(extensions.geometry) supabase_admin
+6961; 0 0 ACL extensions FUNCTION st_minimumboundingcircle(inputgeom extensions.geometry, segs_per_quarter integer) supabase_admin
+6962; 0 0 ACL extensions FUNCTION st_minimumboundingradius(extensions.geometry, OUT center extensions.geometry, OUT radius double precision) supabase_admin
+6963; 0 0 ACL extensions FUNCTION st_minimumclearance(extensions.geometry) supabase_admin
+6964; 0 0 ACL extensions FUNCTION st_minimumclearanceline(extensions.geometry) supabase_admin
+6965; 0 0 ACL extensions FUNCTION st_mlinefromtext(text) supabase_admin
+6966; 0 0 ACL extensions FUNCTION st_mlinefromtext(text, integer) supabase_admin
+6967; 0 0 ACL extensions FUNCTION st_mlinefromwkb(bytea) supabase_admin
+6968; 0 0 ACL extensions FUNCTION st_mlinefromwkb(bytea, integer) supabase_admin
+6969; 0 0 ACL extensions FUNCTION st_mpointfromtext(text) supabase_admin
+6970; 0 0 ACL extensions FUNCTION st_mpointfromtext(text, integer) supabase_admin
+6971; 0 0 ACL extensions FUNCTION st_mpointfromwkb(bytea) supabase_admin
+6972; 0 0 ACL extensions FUNCTION st_mpointfromwkb(bytea, integer) supabase_admin
+6973; 0 0 ACL extensions FUNCTION st_mpolyfromtext(text) supabase_admin
+6974; 0 0 ACL extensions FUNCTION st_mpolyfromtext(text, integer) supabase_admin
+6975; 0 0 ACL extensions FUNCTION st_mpolyfromwkb(bytea) supabase_admin
+6976; 0 0 ACL extensions FUNCTION st_mpolyfromwkb(bytea, integer) supabase_admin
+6977; 0 0 ACL extensions FUNCTION st_multi(extensions.geometry) supabase_admin
+6978; 0 0 ACL extensions FUNCTION st_multilinefromwkb(bytea) supabase_admin
+6979; 0 0 ACL extensions FUNCTION st_multilinestringfromtext(text) supabase_admin
+6980; 0 0 ACL extensions FUNCTION st_multilinestringfromtext(text, integer) supabase_admin
+6981; 0 0 ACL extensions FUNCTION st_multipointfromtext(text) supabase_admin
+6982; 0 0 ACL extensions FUNCTION st_multipointfromwkb(bytea) supabase_admin
+6983; 0 0 ACL extensions FUNCTION st_multipointfromwkb(bytea, integer) supabase_admin
+6984; 0 0 ACL extensions FUNCTION st_multipolyfromwkb(bytea) supabase_admin
+6985; 0 0 ACL extensions FUNCTION st_multipolyfromwkb(bytea, integer) supabase_admin
+6986; 0 0 ACL extensions FUNCTION st_multipolygonfromtext(text) supabase_admin
+6987; 0 0 ACL extensions FUNCTION st_multipolygonfromtext(text, integer) supabase_admin
+6988; 0 0 ACL extensions FUNCTION st_ndims(extensions.geometry) supabase_admin
+6989; 0 0 ACL extensions FUNCTION st_node(g extensions.geometry) supabase_admin
+6990; 0 0 ACL extensions FUNCTION st_normalize(geom extensions.geometry) supabase_admin
+6991; 0 0 ACL extensions FUNCTION st_npoints(extensions.geometry) supabase_admin
+6992; 0 0 ACL extensions FUNCTION st_nrings(extensions.geometry) supabase_admin
+6993; 0 0 ACL extensions FUNCTION st_numgeometries(extensions.geometry) supabase_admin
+6994; 0 0 ACL extensions FUNCTION st_numinteriorring(extensions.geometry) supabase_admin
+6995; 0 0 ACL extensions FUNCTION st_numinteriorrings(extensions.geometry) supabase_admin
+6996; 0 0 ACL extensions FUNCTION st_numpatches(extensions.geometry) supabase_admin
+6997; 0 0 ACL extensions FUNCTION st_numpoints(extensions.geometry) supabase_admin
+6998; 0 0 ACL extensions FUNCTION st_offsetcurve(line extensions.geometry, distance double precision, params text) supabase_admin
+6999; 0 0 ACL extensions FUNCTION st_orderingequals(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+7000; 0 0 ACL extensions FUNCTION st_orientedenvelope(extensions.geometry) supabase_admin
+7001; 0 0 ACL extensions FUNCTION st_overlaps(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+7002; 0 0 ACL extensions FUNCTION st_patchn(extensions.geometry, integer) supabase_admin
+7003; 0 0 ACL extensions FUNCTION st_perimeter(extensions.geometry) supabase_admin
+7004; 0 0 ACL extensions FUNCTION st_perimeter(geog extensions.geography, use_spheroid boolean) supabase_admin
+7005; 0 0 ACL extensions FUNCTION st_perimeter2d(extensions.geometry) supabase_admin
+7006; 0 0 ACL extensions FUNCTION st_point(double precision, double precision) supabase_admin
+7007; 0 0 ACL extensions FUNCTION st_point(double precision, double precision, srid integer) supabase_admin
+7008; 0 0 ACL extensions FUNCTION st_pointfromgeohash(text, integer) supabase_admin
+7009; 0 0 ACL extensions FUNCTION st_pointfromtext(text) supabase_admin
+7010; 0 0 ACL extensions FUNCTION st_pointfromtext(text, integer) supabase_admin
+7011; 0 0 ACL extensions FUNCTION st_pointfromwkb(bytea) supabase_admin
+7012; 0 0 ACL extensions FUNCTION st_pointfromwkb(bytea, integer) supabase_admin
+7013; 0 0 ACL extensions FUNCTION st_pointinsidecircle(extensions.geometry, double precision, double precision, double precision) supabase_admin
+7014; 0 0 ACL extensions FUNCTION st_pointm(xcoordinate double precision, ycoordinate double precision, mcoordinate double precision, srid integer) supabase_admin
+7015; 0 0 ACL extensions FUNCTION st_pointn(extensions.geometry, integer) supabase_admin
+7016; 0 0 ACL extensions FUNCTION st_pointonsurface(extensions.geometry) supabase_admin
+7017; 0 0 ACL extensions FUNCTION st_points(extensions.geometry) supabase_admin
+7018; 0 0 ACL extensions FUNCTION st_pointz(xcoordinate double precision, ycoordinate double precision, zcoordinate double precision, srid integer) supabase_admin
+7019; 0 0 ACL extensions FUNCTION st_pointzm(xcoordinate double precision, ycoordinate double precision, zcoordinate double precision, mcoordinate double precision, srid integer) supabase_admin
+7020; 0 0 ACL extensions FUNCTION st_polyfromtext(text) supabase_admin
+7021; 0 0 ACL extensions FUNCTION st_polyfromtext(text, integer) supabase_admin
+7022; 0 0 ACL extensions FUNCTION st_polyfromwkb(bytea) supabase_admin
+7023; 0 0 ACL extensions FUNCTION st_polyfromwkb(bytea, integer) supabase_admin
+7024; 0 0 ACL extensions FUNCTION st_polygon(extensions.geometry, integer) supabase_admin
+7025; 0 0 ACL extensions FUNCTION st_polygonfromtext(text) supabase_admin
+7026; 0 0 ACL extensions FUNCTION st_polygonfromtext(text, integer) supabase_admin
+7027; 0 0 ACL extensions FUNCTION st_polygonfromwkb(bytea) supabase_admin
+7028; 0 0 ACL extensions FUNCTION st_polygonfromwkb(bytea, integer) supabase_admin
+7029; 0 0 ACL extensions FUNCTION st_polygonize(extensions.geometry[]) supabase_admin
+7030; 0 0 ACL extensions FUNCTION st_project(geog extensions.geography, distance double precision, azimuth double precision) supabase_admin
+7031; 0 0 ACL extensions FUNCTION st_quantizecoordinates(g extensions.geometry, prec_x integer, prec_y integer, prec_z integer, prec_m integer) supabase_admin
+7032; 0 0 ACL extensions FUNCTION st_reduceprecision(geom extensions.geometry, gridsize double precision) supabase_admin
+7033; 0 0 ACL extensions FUNCTION st_relate(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+7034; 0 0 ACL extensions FUNCTION st_relate(geom1 extensions.geometry, geom2 extensions.geometry, integer) supabase_admin
+7035; 0 0 ACL extensions FUNCTION st_relate(geom1 extensions.geometry, geom2 extensions.geometry, text) supabase_admin
+7036; 0 0 ACL extensions FUNCTION st_relatematch(text, text) supabase_admin
+7037; 0 0 ACL extensions FUNCTION st_removepoint(extensions.geometry, integer) supabase_admin
+7038; 0 0 ACL extensions FUNCTION st_removerepeatedpoints(geom extensions.geometry, tolerance double precision) supabase_admin
+7039; 0 0 ACL extensions FUNCTION st_reverse(extensions.geometry) supabase_admin
+7040; 0 0 ACL extensions FUNCTION st_rotate(extensions.geometry, double precision) supabase_admin
+7041; 0 0 ACL extensions FUNCTION st_rotate(extensions.geometry, double precision, extensions.geometry) supabase_admin
+7042; 0 0 ACL extensions FUNCTION st_rotate(extensions.geometry, double precision, double precision, double precision) supabase_admin
+7043; 0 0 ACL extensions FUNCTION st_rotatex(extensions.geometry, double precision) supabase_admin
+7044; 0 0 ACL extensions FUNCTION st_rotatey(extensions.geometry, double precision) supabase_admin
+7045; 0 0 ACL extensions FUNCTION st_rotatez(extensions.geometry, double precision) supabase_admin
+7046; 0 0 ACL extensions FUNCTION st_scale(extensions.geometry, extensions.geometry) supabase_admin
+7047; 0 0 ACL extensions FUNCTION st_scale(extensions.geometry, extensions.geometry, origin extensions.geometry) supabase_admin
+7048; 0 0 ACL extensions FUNCTION st_scale(extensions.geometry, double precision, double precision) supabase_admin
+7049; 0 0 ACL extensions FUNCTION st_scale(extensions.geometry, double precision, double precision, double precision) supabase_admin
+7050; 0 0 ACL extensions FUNCTION st_scroll(extensions.geometry, extensions.geometry) supabase_admin
+7051; 0 0 ACL extensions FUNCTION st_segmentize(geog extensions.geography, max_segment_length double precision) supabase_admin
+7052; 0 0 ACL extensions FUNCTION st_segmentize(extensions.geometry, double precision) supabase_admin
+7053; 0 0 ACL extensions FUNCTION st_seteffectivearea(extensions.geometry, double precision, integer) supabase_admin
+7054; 0 0 ACL extensions FUNCTION st_setpoint(extensions.geometry, integer, extensions.geometry) supabase_admin
+7055; 0 0 ACL extensions FUNCTION st_setsrid(geog extensions.geography, srid integer) supabase_admin
+7056; 0 0 ACL extensions FUNCTION st_setsrid(geom extensions.geometry, srid integer) supabase_admin
+7057; 0 0 ACL extensions FUNCTION st_sharedpaths(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+7058; 0 0 ACL extensions FUNCTION st_shiftlongitude(extensions.geometry) supabase_admin
+7059; 0 0 ACL extensions FUNCTION st_shortestline(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+7060; 0 0 ACL extensions FUNCTION st_simplify(extensions.geometry, double precision) supabase_admin
+7061; 0 0 ACL extensions FUNCTION st_simplify(extensions.geometry, double precision, boolean) supabase_admin
+7062; 0 0 ACL extensions FUNCTION st_simplifypolygonhull(geom extensions.geometry, vertex_fraction double precision, is_outer boolean) supabase_admin
+7063; 0 0 ACL extensions FUNCTION st_simplifypreservetopology(extensions.geometry, double precision) supabase_admin
+7064; 0 0 ACL extensions FUNCTION st_simplifyvw(extensions.geometry, double precision) supabase_admin
+7065; 0 0 ACL extensions FUNCTION st_snap(geom1 extensions.geometry, geom2 extensions.geometry, double precision) supabase_admin
+7066; 0 0 ACL extensions FUNCTION st_snaptogrid(extensions.geometry, double precision) supabase_admin
+7067; 0 0 ACL extensions FUNCTION st_snaptogrid(extensions.geometry, double precision, double precision) supabase_admin
+7068; 0 0 ACL extensions FUNCTION st_snaptogrid(extensions.geometry, double precision, double precision, double precision, double precision) supabase_admin
+7069; 0 0 ACL extensions FUNCTION st_snaptogrid(geom1 extensions.geometry, geom2 extensions.geometry, double precision, double precision, double precision, double precision) supabase_admin
+7070; 0 0 ACL extensions FUNCTION st_split(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+7071; 0 0 ACL extensions FUNCTION st_square(size double precision, cell_i integer, cell_j integer, origin extensions.geometry) supabase_admin
+7072; 0 0 ACL extensions FUNCTION st_squaregrid(size double precision, bounds extensions.geometry, OUT geom extensions.geometry, OUT i integer, OUT j integer) supabase_admin
+7073; 0 0 ACL extensions FUNCTION st_srid(geog extensions.geography) supabase_admin
+7074; 0 0 ACL extensions FUNCTION st_srid(geom extensions.geometry) supabase_admin
+7075; 0 0 ACL extensions FUNCTION st_startpoint(extensions.geometry) supabase_admin
+7076; 0 0 ACL extensions FUNCTION st_subdivide(geom extensions.geometry, maxvertices integer, gridsize double precision) supabase_admin
+7077; 0 0 ACL extensions FUNCTION st_summary(extensions.geography) supabase_admin
+7078; 0 0 ACL extensions FUNCTION st_summary(extensions.geometry) supabase_admin
+7079; 0 0 ACL extensions FUNCTION st_swapordinates(geom extensions.geometry, ords cstring) supabase_admin
+7080; 0 0 ACL extensions FUNCTION st_symdifference(geom1 extensions.geometry, geom2 extensions.geometry, gridsize double precision) supabase_admin
+7081; 0 0 ACL extensions FUNCTION st_symmetricdifference(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+7082; 0 0 ACL extensions FUNCTION st_tileenvelope(zoom integer, x integer, y integer, bounds extensions.geometry, margin double precision) supabase_admin
+7083; 0 0 ACL extensions FUNCTION st_touches(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+7084; 0 0 ACL extensions FUNCTION st_transform(extensions.geometry, integer) supabase_admin
+7085; 0 0 ACL extensions FUNCTION st_transform(geom extensions.geometry, to_proj text) supabase_admin
+7086; 0 0 ACL extensions FUNCTION st_transform(geom extensions.geometry, from_proj text, to_srid integer) supabase_admin
+7087; 0 0 ACL extensions FUNCTION st_transform(geom extensions.geometry, from_proj text, to_proj text) supabase_admin
+7088; 0 0 ACL extensions FUNCTION st_translate(extensions.geometry, double precision, double precision) supabase_admin
+7089; 0 0 ACL extensions FUNCTION st_translate(extensions.geometry, double precision, double precision, double precision) supabase_admin
+7090; 0 0 ACL extensions FUNCTION st_transscale(extensions.geometry, double precision, double precision, double precision, double precision) supabase_admin
+7091; 0 0 ACL extensions FUNCTION st_triangulatepolygon(g1 extensions.geometry) supabase_admin
+7092; 0 0 ACL extensions FUNCTION st_unaryunion(extensions.geometry, gridsize double precision) supabase_admin
+7093; 0 0 ACL extensions FUNCTION st_union(extensions.geometry[]) supabase_admin
+7094; 0 0 ACL extensions FUNCTION st_union(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+7095; 0 0 ACL extensions FUNCTION st_union(geom1 extensions.geometry, geom2 extensions.geometry, gridsize double precision) supabase_admin
+7096; 0 0 ACL extensions FUNCTION st_voronoilines(g1 extensions.geometry, tolerance double precision, extend_to extensions.geometry) supabase_admin
+7097; 0 0 ACL extensions FUNCTION st_voronoipolygons(g1 extensions.geometry, tolerance double precision, extend_to extensions.geometry) supabase_admin
+7098; 0 0 ACL extensions FUNCTION st_within(geom1 extensions.geometry, geom2 extensions.geometry) supabase_admin
+7099; 0 0 ACL extensions FUNCTION st_wkbtosql(wkb bytea) supabase_admin
+7100; 0 0 ACL extensions FUNCTION st_wkttosql(text) supabase_admin
+7101; 0 0 ACL extensions FUNCTION st_wrapx(geom extensions.geometry, wrap double precision, move double precision) supabase_admin
+7102; 0 0 ACL extensions FUNCTION st_x(extensions.geometry) supabase_admin
+7103; 0 0 ACL extensions FUNCTION st_xmax(extensions.box3d) supabase_admin
+7104; 0 0 ACL extensions FUNCTION st_xmin(extensions.box3d) supabase_admin
+7105; 0 0 ACL extensions FUNCTION st_y(extensions.geometry) supabase_admin
+7106; 0 0 ACL extensions FUNCTION st_ymax(extensions.box3d) supabase_admin
+7107; 0 0 ACL extensions FUNCTION st_ymin(extensions.box3d) supabase_admin
+7108; 0 0 ACL extensions FUNCTION st_z(extensions.geometry) supabase_admin
+7109; 0 0 ACL extensions FUNCTION st_zmax(extensions.box3d) supabase_admin
+7110; 0 0 ACL extensions FUNCTION st_zmflag(extensions.geometry) supabase_admin
+7111; 0 0 ACL extensions FUNCTION st_zmin(extensions.box3d) supabase_admin
+7112; 0 0 ACL extensions FUNCTION strict_word_similarity(text, text) supabase_admin
+7113; 0 0 ACL extensions FUNCTION strict_word_similarity_commutator_op(text, text) supabase_admin
+7114; 0 0 ACL extensions FUNCTION strict_word_similarity_dist_commutator_op(text, text) supabase_admin
+7115; 0 0 ACL extensions FUNCTION strict_word_similarity_dist_op(text, text) supabase_admin
+7116; 0 0 ACL extensions FUNCTION strict_word_similarity_op(text, text) supabase_admin
+7117; 0 0 ACL extensions FUNCTION unlockrows(text) supabase_admin
+7118; 0 0 ACL extensions FUNCTION updategeometrysrid(character varying, character varying, integer) supabase_admin
+7119; 0 0 ACL extensions FUNCTION updategeometrysrid(character varying, character varying, character varying, integer) supabase_admin
+7120; 0 0 ACL extensions FUNCTION updategeometrysrid(catalogn_name character varying, schema_name character varying, table_name character varying, column_name character varying, new_srid_in integer) supabase_admin
+7121; 0 0 ACL extensions FUNCTION uuid_generate_v1() postgres
+7122; 0 0 ACL extensions FUNCTION uuid_generate_v1mc() postgres
+7123; 0 0 ACL extensions FUNCTION uuid_generate_v3(namespace uuid, name text) postgres
+7124; 0 0 ACL extensions FUNCTION uuid_generate_v4() postgres
+7125; 0 0 ACL extensions FUNCTION uuid_generate_v5(namespace uuid, name text) postgres
+7126; 0 0 ACL extensions FUNCTION uuid_nil() postgres
+7127; 0 0 ACL extensions FUNCTION uuid_ns_dns() postgres
+7128; 0 0 ACL extensions FUNCTION uuid_ns_oid() postgres
+7129; 0 0 ACL extensions FUNCTION uuid_ns_url() postgres
+7130; 0 0 ACL extensions FUNCTION uuid_ns_x500() postgres
+7131; 0 0 ACL extensions FUNCTION word_similarity(text, text) supabase_admin
+7132; 0 0 ACL extensions FUNCTION word_similarity_commutator_op(text, text) supabase_admin
+7133; 0 0 ACL extensions FUNCTION word_similarity_dist_commutator_op(text, text) supabase_admin
+7134; 0 0 ACL extensions FUNCTION word_similarity_dist_op(text, text) supabase_admin
+7135; 0 0 ACL extensions FUNCTION word_similarity_op(text, text) supabase_admin
+494; 1255 16661 FUNCTION graphql_public graphql(text, text, jsonb, jsonb) supabase_admin
+7136; 0 0 ACL graphql_public FUNCTION graphql("operationName" text, query text, variables jsonb, extensions jsonb) supabase_admin
+7137; 0 0 ACL pg_catalog FUNCTION pg_reload_conf() supabase_admin
+430; 1255 16387 FUNCTION pgbouncer get_auth(text) supabase_admin
+7138; 0 0 ACL pgbouncer FUNCTION get_auth(p_usename text) supabase_admin
+381; 1259 19219 TABLE public absensi postgres
+7139; 0 0 COMMENT public COLUMN absensi.area postgres
+7140; 0 0 COMMENT public COLUMN absensi.outside_location postgres
+7141; 0 0 ACL public TABLE absensi postgres
+1427; 1255 19238 FUNCTION public absensi_to_json(public.absensi) postgres
+7142; 0 0 ACL public FUNCTION absensi_to_json(a public.absensi) postgres
+1428; 1255 19239 FUNCTION public admin_delete_attendance(text, text) postgres
+7143; 0 0 ACL public FUNCTION admin_delete_attendance(p_token text, p_attendance_id text) postgres
+1429; 1255 19240 FUNCTION public admin_delete_attendance_range(text, text, date, date) postgres
+7144; 0 0 ACL public FUNCTION admin_delete_attendance_range(p_token text, p_employee_id text, p_start_date date, p_end_date date) postgres
+1430; 1255 19241 FUNCTION public admin_delete_attendance_today(text, text) postgres
+7145; 0 0 ACL public FUNCTION admin_delete_attendance_today(p_token text, p_employee_id text) postgres
+1431; 1255 19242 FUNCTION public admin_delete_reimbursement(text, text) postgres
+7146; 0 0 ACL public FUNCTION admin_delete_reimbursement(p_token text, p_request_id text) postgres
+1432; 1255 19243 FUNCTION public admin_delete_timeoff(text, text) postgres
+7147; 0 0 ACL public FUNCTION admin_delete_timeoff(p_token text, p_request_id text) postgres
+1578; 1255 20161 FUNCTION public admin_get_attendance_history(text, text, integer, integer) postgres
+7148; 0 0 ACL public FUNCTION admin_get_attendance_history(p_token text, p_employee_id text, p_year integer, p_month integer) postgres
+1433; 1255 19245 FUNCTION public admin_get_reimbursement_records(text, text) postgres
+7149; 0 0 ACL public FUNCTION admin_get_reimbursement_records(p_token text, p_employee_id text) postgres
+1434; 1255 19246 FUNCTION public admin_get_timeoff_records(text, text) postgres
+7150; 0 0 ACL public FUNCTION admin_get_timeoff_records(p_token text, p_employee_id text) postgres
+1435; 1255 19247 FUNCTION public app_version() postgres
+7151; 0 0 ACL public FUNCTION app_version() postgres
+1436; 1255 19248 FUNCTION public attendance_capture_schedule_snapshot() postgres
+7152; 0 0 ACL public FUNCTION attendance_capture_schedule_snapshot() postgres
+1437; 1255 19249 FUNCTION public attendance_resolved_day_type(date, text) postgres
+7153; 0 0 ACL public FUNCTION attendance_resolved_day_type(p_date date, p_branch text) postgres
+1438; 1255 19250 FUNCTION public attendance_track_employee_branch_change() postgres
+7154; 0 0 ACL public FUNCTION attendance_track_employee_branch_change() postgres
+1439; 1255 19251 FUNCTION public authorize_evidence_access(text, text) postgres
+7155; 0 0 ACL public FUNCTION authorize_evidence_access(p_token text, p_storage_path text) postgres
+1440; 1255 19252 FUNCTION public authorize_evidence_upload(text, text) postgres
+7156; 0 0 ACL public FUNCTION authorize_evidence_upload(p_token text, p_absensi_id text) postgres
+1441; 1255 19253 FUNCTION public authorize_reimbursement_attachment_access(text, text) postgres
+7157; 0 0 ACL public FUNCTION authorize_reimbursement_attachment_access(p_token text, p_storage_path text) postgres
+1442; 1255 19254 FUNCTION public authorize_reimbursement_attachment_access_batch(text, text[]) postgres
+7158; 0 0 ACL public FUNCTION authorize_reimbursement_attachment_access_batch(p_token text, p_storage_paths text[]) postgres
+1443; 1255 19255 FUNCTION public authorize_reimbursement_attachment_upload(text, text) postgres
+7159; 0 0 ACL public FUNCTION authorize_reimbursement_attachment_upload(p_token text, p_category text) postgres
+7160; 0 0 ACL public FUNCTION binary_quantize(public.halfvec) supabase_admin
+7161; 0 0 ACL public FUNCTION binary_quantize(public.vector) supabase_admin
+1444; 1255 19256 FUNCTION public bootstrap(text) postgres
+7162; 0 0 ACL public FUNCTION bootstrap(p_token text) postgres
+1445; 1255 19257 FUNCTION public change_my_password(text, text, text) postgres
+7163; 0 0 ACL public FUNCTION change_my_password(p_token text, p_old_pin text, p_new_pin text) postgres
+1446; 1255 19258 FUNCTION public confirm_reimbursement_attachment_upload(text, text) postgres
+7164; 0 0 ACL public FUNCTION confirm_reimbursement_attachment_upload(p_token text, p_storage_path text) postgres
+7165; 0 0 ACL public FUNCTION cosine_distance(public.halfvec, public.halfvec) supabase_admin
+7166; 0 0 ACL public FUNCTION cosine_distance(public.sparsevec, public.sparsevec) supabase_admin
+7167; 0 0 ACL public FUNCTION cosine_distance(public.vector, public.vector) supabase_admin
+382; 1259 19259 TABLE public pengajuan_cuti postgres
+7168; 0 0 COMMENT public COLUMN pengajuan_cuti.delegate_to postgres
+7169; 0 0 ACL public TABLE pengajuan_cuti postgres
+1447; 1255 19269 FUNCTION public cuti_to_json(public.pengajuan_cuti) postgres
+7170; 0 0 ACL public FUNCTION cuti_to_json(c public.pengajuan_cuti) postgres
+1448; 1255 19270 FUNCTION public delete_evidence(text) postgres
+7171; 0 0 ACL public FUNCTION delete_evidence(p_absensi_id text) postgres
+1449; 1255 19271 FUNCTION public delete_lokasi_kantor(text, text) postgres
+7172; 0 0 ACL public FUNCTION delete_lokasi_kantor(p_token text, p_branch text) postgres
+1450; 1255 19272 FUNCTION public get_delegate_options(text) postgres
+7173; 0 0 ACL public FUNCTION get_delegate_options(p_token text) postgres
+1451; 1255 19273 FUNCTION public get_face_photos(text, text[]) postgres
+7174; 0 0 ACL public FUNCTION get_face_photos(p_token text, p_niks text[]) postgres
+1452; 1255 19274 FUNCTION public get_face_registration_progress(text) postgres
+7175; 0 0 ACL public FUNCTION get_face_registration_progress(p_token text) postgres
+1453; 1255 19275 FUNCTION public get_karyawan_options(text) postgres
+7176; 0 0 ACL public FUNCTION get_karyawan_options(p_token text) postgres
+1454; 1255 19276 FUNCTION public get_karyawan_summary(text) postgres
+7177; 0 0 ACL public FUNCTION get_karyawan_summary(p_token text) postgres
+1455; 1255 19277 FUNCTION public get_lokasi_kantor(text) postgres
+7178; 0 0 ACL public FUNCTION get_lokasi_kantor(p_token text) postgres
+1456; 1255 19278 FUNCTION public get_master_cuti(text) postgres
+7179; 0 0 ACL public FUNCTION get_master_cuti(p_token text) postgres
+1457; 1255 19279 FUNCTION public get_my_attendance_approval_detail(text, text) postgres
+7180; 0 0 ACL public FUNCTION get_my_attendance_approval_detail(p_token text, p_id text) postgres
+1458; 1255 19280 FUNCTION public get_my_face_data(text) postgres
+7181; 0 0 ACL public FUNCTION get_my_face_data(p_token text) postgres
+1459; 1255 19281 FUNCTION public get_my_notifications(text) postgres
+7182; 0 0 ACL public FUNCTION get_my_notifications(p_token text) postgres
+1460; 1255 19283 FUNCTION public get_my_pending_requests(text) postgres
+7183; 0 0 ACL public FUNCTION get_my_pending_requests(p_token text) postgres
+1461; 1255 19284 FUNCTION public get_my_profile(text) postgres
+7184; 0 0 ACL public FUNCTION get_my_profile(p_token text) postgres
+1462; 1255 19285 FUNCTION public get_my_timeoff_request_detail(text, text) postgres
+7185; 0 0 ACL public FUNCTION get_my_timeoff_request_detail(p_token text, p_id text) postgres
+1463; 1255 19286 FUNCTION public get_org_chart(text) postgres
+7186; 0 0 ACL public FUNCTION get_org_chart(p_token text) postgres
+1464; 1255 19287 FUNCTION public get_pending_approvals(text) postgres
+7187; 0 0 ACL public FUNCTION get_pending_approvals(p_token text) postgres
+1465; 1255 19288 FUNCTION public get_riwayat_cuti(text) postgres
+7188; 0 0 ACL public FUNCTION get_riwayat_cuti(p_token text) postgres
+1466; 1255 19289 FUNCTION public get_riwayat_kehadiran(text, integer, integer) postgres
+7189; 0 0 ACL public FUNCTION get_riwayat_kehadiran(p_token text, p_year integer, p_month integer) postgres
+1467; 1255 19290 FUNCTION public get_sisa_cuti(text, text) postgres
+7190; 0 0 ACL public FUNCTION get_sisa_cuti(p_token text, p_kode text) postgres
+1468; 1255 19291 FUNCTION public get_status_hari_ini(text) postgres
+7191; 0 0 ACL public FUNCTION get_status_hari_ini(p_token text) postgres
+1469; 1255 19292 FUNCTION public get_team_activity(text, date) postgres
+7192; 0 0 ACL public FUNCTION get_team_activity(p_token text, p_date date) postgres
+1470; 1255 19293 FUNCTION public grant_face_registration(text, text, integer) postgres
+7193; 0 0 ACL public FUNCTION grant_face_registration(p_token text, p_employee_id text, p_duration_minutes integer) postgres
+1471; 1255 19294 FUNCTION public grant_mass_face_registration(text, integer) postgres
+7194; 0 0 ACL public FUNCTION grant_mass_face_registration(p_token text, p_duration_minutes integer) postgres
+7195; 0 0 ACL public FUNCTION halfvec_accum(double precision[], public.halfvec) supabase_admin
+7196; 0 0 ACL public FUNCTION halfvec_add(public.halfvec, public.halfvec) supabase_admin
+7197; 0 0 ACL public FUNCTION halfvec_avg(double precision[]) supabase_admin
+7198; 0 0 ACL public FUNCTION halfvec_cmp(public.halfvec, public.halfvec) supabase_admin
+7199; 0 0 ACL public FUNCTION halfvec_combine(double precision[], double precision[]) supabase_admin
+7200; 0 0 ACL public FUNCTION halfvec_concat(public.halfvec, public.halfvec) supabase_admin
+7201; 0 0 ACL public FUNCTION halfvec_eq(public.halfvec, public.halfvec) supabase_admin
+7202; 0 0 ACL public FUNCTION halfvec_ge(public.halfvec, public.halfvec) supabase_admin
+7203; 0 0 ACL public FUNCTION halfvec_gt(public.halfvec, public.halfvec) supabase_admin
+7204; 0 0 ACL public FUNCTION halfvec_l2_squared_distance(public.halfvec, public.halfvec) supabase_admin
+7205; 0 0 ACL public FUNCTION halfvec_le(public.halfvec, public.halfvec) supabase_admin
+7206; 0 0 ACL public FUNCTION halfvec_lt(public.halfvec, public.halfvec) supabase_admin
+7207; 0 0 ACL public FUNCTION halfvec_mul(public.halfvec, public.halfvec) supabase_admin
+7208; 0 0 ACL public FUNCTION halfvec_ne(public.halfvec, public.halfvec) supabase_admin
+7209; 0 0 ACL public FUNCTION halfvec_negative_inner_product(public.halfvec, public.halfvec) supabase_admin
+7210; 0 0 ACL public FUNCTION halfvec_spherical_distance(public.halfvec, public.halfvec) supabase_admin
+7211; 0 0 ACL public FUNCTION halfvec_sub(public.halfvec, public.halfvec) supabase_admin
+7212; 0 0 ACL public FUNCTION hamming_distance(bit, bit) supabase_admin
+1472; 1255 19295 FUNCTION public haversine_m(double precision, double precision, double precision, double precision) postgres
+7213; 0 0 ACL public FUNCTION haversine_m(lat1 double precision, lon1 double precision, lat2 double precision, lon2 double precision) postgres
+7214; 0 0 ACL public FUNCTION hnsw_bit_support(internal) supabase_admin
+7215; 0 0 ACL public FUNCTION hnsw_halfvec_support(internal) supabase_admin
+7216; 0 0 ACL public FUNCTION hnsw_sparsevec_support(internal) supabase_admin
+7217; 0 0 ACL public FUNCTION hnswhandler(internal) supabase_admin
+1473; 1255 19296 FUNCTION public hr_add_karyawan(text, text, text, text, text, text, text, text, text, text, text, date, text, text) postgres
+7218; 0 0 ACL public FUNCTION hr_add_karyawan(p_token text, p_nik text, p_nama text, p_branch text, p_org text, p_level text, p_pos text, p_grade text, p_class text, p_status_kerja text, p_atasan_id text, p_join_date date, p_role text, p_pin text) postgres
+1474; 1255 19297 FUNCTION public hr_attendance_recap(text, integer, integer) postgres
+7219; 0 0 ACL public FUNCTION hr_attendance_recap(p_token text, p_year integer, p_month integer) postgres
+1475; 1255 19298 FUNCTION public hr_attendance_today(text, date) postgres
+7220; 0 0 ACL public FUNCTION hr_attendance_today(p_token text, p_date date) postgres
+1476; 1255 19299 FUNCTION public hr_attendance_week(text, date) postgres
+7221; 0 0 ACL public FUNCTION hr_attendance_week(p_token text, p_end date) postgres
+1477; 1255 19300 FUNCTION public hr_contract_expiring(text, integer) postgres
+7222; 0 0 ACL public FUNCTION hr_contract_expiring(p_token text, p_days integer) postgres
+1478; 1255 19301 FUNCTION public hr_deactivate_karyawan(text, text) postgres
+7223; 0 0 ACL public FUNCTION hr_deactivate_karyawan(p_token text, p_nik text) postgres
+1479; 1255 19302 FUNCTION public hr_delete_employee_doc(text, text) postgres
+7224; 0 0 ACL public FUNCTION hr_delete_employee_doc(p_token text, p_id text) postgres
+1480; 1255 19303 FUNCTION public hr_get_activity_log(text, text, text, text, date, date, integer) postgres
+7225; 0 0 ACL public FUNCTION hr_get_activity_log(p_token text, p_q text, p_module text, p_status text, p_from date, p_to date, p_limit integer) postgres
+1572; 1255 20115 FUNCTION public hr_get_app_rules(text, text) postgres
+7226; 0 0 ACL public FUNCTION hr_get_app_rules(p_token text, p_nik text) postgres
+1481; 1255 19305 FUNCTION public hr_get_attendance_approval_status(text, text) postgres
+7227; 0 0 ACL public FUNCTION hr_get_attendance_approval_status(p_token text, p_id text) postgres
+1482; 1255 19306 FUNCTION public hr_get_attendance_monitoring(text, date, date) postgres
+7228; 0 0 ACL public FUNCTION hr_get_attendance_monitoring(p_token text, p_start_date date, p_end_date date) postgres
+1483; 1255 19308 FUNCTION public hr_get_attendance_schedule(text) postgres
+7229; 0 0 ACL public FUNCTION hr_get_attendance_schedule(p_token text) postgres
+1484; 1255 19309 FUNCTION public hr_get_attendance_summary(text, date, date) postgres
+7230; 0 0 ACL public FUNCTION hr_get_attendance_summary(p_token text, p_start_date date, p_end_date date) postgres
+1485; 1255 19311 FUNCTION public hr_get_dashboard_panels(text) postgres
+7231; 0 0 ACL public FUNCTION hr_get_dashboard_panels(p_token text) postgres
+1486; 1255 19312 FUNCTION public hr_get_employee_attendance_history(text, text, integer, integer) postgres
+7232; 0 0 ACL public FUNCTION hr_get_employee_attendance_history(p_token text, p_employee_id text, p_year integer, p_month integer) postgres
+1487; 1255 19313 FUNCTION public hr_get_employee_directory(text) postgres
+7233; 0 0 ACL public FUNCTION hr_get_employee_directory(p_token text) postgres
+1488; 1255 19314 FUNCTION public hr_get_employee_directory_summary(text) postgres
+7234; 0 0 ACL public FUNCTION hr_get_employee_directory_summary(p_token text) postgres
+1489; 1255 19315 FUNCTION public hr_get_employee_doc(text, text) postgres
+7235; 0 0 ACL public FUNCTION hr_get_employee_doc(p_token text, p_id text) postgres
+1576; 1255 20145 FUNCTION public hr_get_incentive_employee_recap(text, date, date, text) postgres
+7236; 0 0 ACL public FUNCTION hr_get_incentive_employee_recap(p_token text, p_start_date date, p_end_date date, p_employee_id text) postgres
+1490; 1255 19316 FUNCTION public hr_get_incentive_employee_recap__base(text, date, date, text) postgres
+7237; 0 0 ACL public FUNCTION hr_get_incentive_employee_recap__base(p_token text, p_start_date date, p_end_date date, p_employee_id text) postgres
+1491; 1255 19317 FUNCTION public hr_get_incentive_exclusions(text) postgres
+7238; 0 0 ACL public FUNCTION hr_get_incentive_exclusions(p_token text) postgres
+1492; 1255 19318 FUNCTION public hr_get_incentive_formula(text) postgres
+7239; 0 0 ACL public FUNCTION hr_get_incentive_formula(p_token text) postgres
+1493; 1255 19319 FUNCTION public hr_get_incentive_signatories(text) postgres
+7240; 0 0 ACL public FUNCTION hr_get_incentive_signatories(p_token text) postgres
+1494; 1255 19320 FUNCTION public hr_get_incentive_total_recap(text, date, date) postgres
+7241; 0 0 ACL public FUNCTION hr_get_incentive_total_recap(p_token text, p_start_date date, p_end_date date) postgres
+1495; 1255 19321 FUNCTION public hr_get_leave_list(text, integer) postgres
+7242; 0 0 ACL public FUNCTION hr_get_leave_list(p_token text, p_year integer) postgres
+1496; 1255 19322 FUNCTION public hr_get_leave_list_v2(text, integer) postgres
+7243; 0 0 ACL public FUNCTION hr_get_leave_list_v2(p_token text, p_year integer) postgres
+1497; 1255 19323 FUNCTION public hr_get_my_attendance_dayoff_context(text) postgres
+7244; 0 0 ACL public FUNCTION hr_get_my_attendance_dayoff_context(p_token text) postgres
+1498; 1255 19324 FUNCTION public hr_get_my_reimbursement_balance(text) postgres
+7245; 0 0 ACL public FUNCTION hr_get_my_reimbursement_balance(p_token text) postgres
+1499; 1255 19325 FUNCTION public hr_get_my_reimbursement_requests(text) postgres
+7246; 0 0 ACL public FUNCTION hr_get_my_reimbursement_requests(p_token text) postgres
+1500; 1255 19326 FUNCTION public hr_get_my_timeoff_clockin_guard(text) postgres
+7247; 0 0 ACL public FUNCTION hr_get_my_timeoff_clockin_guard(p_token text) postgres
+1501; 1255 19327 FUNCTION public hr_get_pending_approval_tracking(text) postgres
+7248; 0 0 COMMENT public FUNCTION hr_get_pending_approval_tracking(p_token text) postgres
+7249; 0 0 ACL public FUNCTION hr_get_pending_approval_tracking(p_token text) postgres
+1502; 1255 19328 FUNCTION public hr_get_pending_reimbursement_approvals(text) postgres
+7250; 0 0 ACL public FUNCTION hr_get_pending_reimbursement_approvals(p_token text) postgres
+1503; 1255 19329 FUNCTION public hr_get_pending_reimbursement_tracking(text) postgres
+7251; 0 0 ACL public FUNCTION hr_get_pending_reimbursement_tracking(p_token text) postgres
+1504; 1255 19330 FUNCTION public hr_get_personal_file(text, text) postgres
+7252; 0 0 ACL public FUNCTION hr_get_personal_file(p_token text, p_nik text) postgres
+1505; 1255 19331 FUNCTION public hr_get_reimbursement_approval_status(text, text) postgres
+7253; 0 0 ACL public FUNCTION hr_get_reimbursement_approval_status(p_token text, p_id text) postgres
+1506; 1255 19332 FUNCTION public hr_get_reimbursement_limits(text) postgres
+7254; 0 0 ACL public FUNCTION hr_get_reimbursement_limits(p_token text) postgres
+1507; 1255 19333 FUNCTION public hr_get_reimbursement_recap(text, date, date, text) postgres
+7255; 0 0 ACL public FUNCTION hr_get_reimbursement_recap(p_token text, p_start_date date, p_end_date date, p_employee_id text) postgres
+1508; 1255 19334 FUNCTION public hr_get_working_calendar(text, date, date, text) postgres
+7256; 0 0 ACL public FUNCTION hr_get_working_calendar(p_token text, p_start_date date, p_end_date date, p_branch text) postgres
+1509; 1255 19335 FUNCTION public hr_import_public_holidays(text, integer, jsonb) postgres
+7257; 0 0 ACL public FUNCTION hr_import_public_holidays(p_token text, p_year integer, p_rows jsonb) postgres
+1510; 1255 19336 FUNCTION public hr_leave_yearly_stats(text, integer) postgres
+7258; 0 0 ACL public FUNCTION hr_leave_yearly_stats(p_token text, p_year integer) postgres
+1511; 1255 19337 FUNCTION public hr_list_attendance_adjustments(text, text, date, date) postgres
+7259; 0 0 ACL public FUNCTION hr_list_attendance_adjustments(p_token text, p_employee_id text, p_start_date date, p_end_date date) postgres
+1512; 1255 19338 FUNCTION public hr_list_employee_docs(text, text) postgres
+7260; 0 0 ACL public FUNCTION hr_list_employee_docs(p_token text, p_nik text) postgres
+1513; 1255 19339 FUNCTION public hr_monthly_report(text, integer, integer) postgres
+7261; 0 0 ACL public FUNCTION hr_monthly_report(p_token text, p_year integer, p_month integer) postgres
+1514; 1255 19341 FUNCTION public hr_reactivate_karyawan(text, text) postgres
+7262; 0 0 ACL public FUNCTION hr_reactivate_karyawan(p_token text, p_nik text) postgres
+1515; 1255 19342 FUNCTION public hr_reimbursement_period_bounds(date) postgres
+7263; 0 0 ACL public FUNCTION hr_reimbursement_period_bounds(p_date date) postgres
+1516; 1255 19343 FUNCTION public hr_reset_pin(text, text) postgres
+7264; 0 0 ACL public FUNCTION hr_reset_pin(p_token text, p_nik text) postgres
+1573; 1255 20116 FUNCTION public hr_save_app_rules(text, jsonb) postgres
+7265; 0 0 ACL public FUNCTION hr_save_app_rules(p_token text, p_rules jsonb) postgres
+1577; 1255 20156 FUNCTION public hr_save_attendance_adjustment(text, text, text, text, date, text, text, text, text, boolean, text, text, text) postgres
+7266; 0 0 ACL public FUNCTION hr_save_attendance_adjustment(p_token text, p_action text, p_attendance_id text, p_employee_id text, p_date date, p_type text, p_time text, p_reason text, p_area text, p_is_outside boolean, p_attendance_mode text, p_status_approval text, p_catatan text) postgres
+1517; 1255 19346 FUNCTION public hr_save_attendance_schedule(text, text, integer, boolean, text, text, text, time without time zone, time without time zone, integer, integer, date) postgres
+7267; 0 0 ACL public FUNCTION hr_save_attendance_schedule(p_token text, p_branch text, p_day_of_week integer, p_is_workday boolean, p_shift_name text, p_shift_code text, p_shift_label text, p_scheduled_check_in time without time zone, p_scheduled_check_out time without time zone, p_early_window_minutes integer, p_late_tolerance_minutes integer, p_effective_from date) postgres
+1518; 1255 19348 FUNCTION public hr_save_calendar_override(text, date, text, text, text, text) postgres
+7268; 0 0 ACL public FUNCTION hr_save_calendar_override(p_token text, p_calendar_date date, p_scope_branch text, p_day_type text, p_label text, p_reason text) postgres
+1519; 1255 19349 FUNCTION public hr_save_employee_doc(text, text, text, text, text, text) postgres
+7269; 0 0 ACL public FUNCTION hr_save_employee_doc(p_token text, p_nik text, p_jenis text, p_filename text, p_mime text, p_base64 text) postgres
+1520; 1255 19350 FUNCTION public hr_save_face_reference(text, text, double precision[], text) postgres
+7270; 0 0 ACL public FUNCTION hr_save_face_reference(p_token text, p_employee_id text, p_descriptor double precision[], p_photo text) postgres
+1521; 1255 19351 FUNCTION public hr_save_incentive_formula(text, jsonb) postgres
+7271; 0 0 ACL public FUNCTION hr_save_incentive_formula(p_token text, p_config jsonb) postgres
+1522; 1255 19353 FUNCTION public hr_save_incentive_signatories(text, jsonb) postgres
+7272; 0 0 ACL public FUNCTION hr_save_incentive_signatories(p_token text, p_signatories jsonb) postgres
+1523; 1255 19354 FUNCTION public hr_save_incentive_underpayment(text, text, date, date, numeric, text) postgres
+7273; 0 0 ACL public FUNCTION hr_save_incentive_underpayment(p_token text, p_employee_id text, p_period_start date, p_period_end date, p_amount numeric, p_note text) postgres
+1524; 1255 19355 FUNCTION public hr_save_reimbursement_limits(text, numeric, numeric) postgres
+7274; 0 0 ACL public FUNCTION hr_save_reimbursement_limits(p_token text, p_entertain_limit numeric, p_transport_limit numeric) postgres
+1525; 1255 19356 FUNCTION public hr_set_incentive_employee_exclusion(text, text, boolean, text) postgres
+7275; 0 0 ACL public FUNCTION hr_set_incentive_employee_exclusion(p_token text, p_employee_id text, p_is_excluded boolean, p_reason text) postgres
+1526; 1255 19357 FUNCTION public hr_set_role(text, text, text) postgres
+7276; 0 0 ACL public FUNCTION hr_set_role(p_token text, p_nik text, p_role text) postgres
+1527; 1255 19358 FUNCTION public hr_submit_reimbursement_request(text, text, date, numeric, text, text) postgres
+7277; 0 0 ACL public FUNCTION hr_submit_reimbursement_request(p_token text, p_category text, p_tanggal date, p_nominal numeric, p_catatan text, p_lampiran text) postgres
+1528; 1255 19360 FUNCTION public hr_update_employee_profile(text, text, text, text, text, text, text, text, text, text, text, date, date, date, date, text, text, text, date, text, text, text, text, text, text, text, text, text, text, text) postgres
+7278; 0 0 ACL public FUNCTION hr_update_employee_profile(p_token text, p_employee_id text, p_department text, p_branch text, p_job_level text, p_job_position text, p_job_code text, p_grade text, p_class text, p_employment_status text, p_approval_line_id text, p_join_date date, p_transfer_date date, p_contract_start_date date, p_contract_end_date date, p_address text, p_ktp_number text, p_place_of_birth text, p_birth_date date, p_phone text, p_email text, p_education text, p_gender text, p_religion text, p_marital_status text, p_npwp text, p_bpjs_kesehatan text, p_bpjs_ketenagakerjaan text, p_bank_name text, p_bank_account text) postgres
+1529; 1255 19361 FUNCTION public hr_update_karyawan(text, text, text, text, text, text, text, text, text, text, text, date, text) postgres
+7279; 0 0 ACL public FUNCTION hr_update_karyawan(p_token text, p_nik text, p_nama text, p_branch text, p_org text, p_level text, p_pos text, p_grade text, p_class text, p_status_kerja text, p_atasan_id text, p_join_date date, p_role text) postgres
+1530; 1255 19362 FUNCTION public hris_activity_row_audit() postgres
+7280; 0 0 COMMENT public FUNCTION hris_activity_row_audit() postgres
+7281; 0 0 ACL public FUNCTION hris_activity_row_audit() postgres
+383; 1259 19364 TABLE public karyawan postgres
+7282; 0 0 COMMENT public COLUMN karyawan.organization postgres
+7283; 0 0 COMMENT public COLUMN karyawan.contract_start_date postgres
+7284; 0 0 COMMENT public COLUMN karyawan.place_of_birth postgres
+7285; 0 0 COMMENT public COLUMN karyawan.education postgres
+7286; 0 0 COMMENT public COLUMN karyawan.religion postgres
+7287; 0 0 ACL public TABLE karyawan postgres
+1531; 1255 19382 FUNCTION public hris_assert_incentive_reader(text) postgres
+7288; 0 0 ACL public FUNCTION hris_assert_incentive_reader(p_token text) postgres
+1532; 1255 19383 FUNCTION public hris_calculate_remaining_leave(text, integer, text) postgres
+7289; 0 0 ACL public FUNCTION hris_calculate_remaining_leave(p_employee_id text, p_year integer, p_kode_cuti text) postgres
+1533; 1255 19384 FUNCTION public hris_incentive_calculate(date, date, text) postgres
+7290; 0 0 ACL public FUNCTION hris_incentive_calculate(p_start_date date, p_end_date date, p_employee_id text) postgres
+1534; 1255 19386 FUNCTION public hris_log_attendance_approval_change() postgres
+7291; 0 0 ACL public FUNCTION hris_log_attendance_approval_change() postgres
+1535; 1255 19387 FUNCTION public hris_log_timeoff_approval_change() postgres
+7292; 0 0 ACL public FUNCTION hris_log_timeoff_approval_change() postgres
+1536; 1255 19388 FUNCTION public hris_reholz_attendance_incentive_guard() postgres
+7293; 0 0 ACL public FUNCTION hris_reholz_attendance_incentive_guard() postgres
+1537; 1255 19389 FUNCTION public hris_validate_outside_location_attendance() postgres
+7294; 0 0 COMMENT public FUNCTION hris_validate_outside_location_attendance() postgres
+7295; 0 0 ACL public FUNCTION hris_validate_outside_location_attendance() postgres
+1538; 1255 19390 FUNCTION public hris_validate_timeoff_h7() postgres
+7296; 0 0 ACL public FUNCTION hris_validate_timeoff_h7() postgres
+7297; 0 0 ACL public FUNCTION inner_product(public.halfvec, public.halfvec) supabase_admin
+7298; 0 0 ACL public FUNCTION inner_product(public.sparsevec, public.sparsevec) supabase_admin
+7299; 0 0 ACL public FUNCTION inner_product(public.vector, public.vector) supabase_admin
+7300; 0 0 ACL public FUNCTION ivfflat_bit_support(internal) supabase_admin
+7301; 0 0 ACL public FUNCTION ivfflat_halfvec_support(internal) supabase_admin
+7302; 0 0 ACL public FUNCTION ivfflathandler(internal) supabase_admin
+7303; 0 0 ACL public FUNCTION jaccard_distance(bit, bit) supabase_admin
+1539; 1255 19391 FUNCTION public karyawan_normalize_profile_uppercase() postgres
+7304; 0 0 ACL public FUNCTION karyawan_normalize_profile_uppercase() postgres
+1540; 1255 19392 FUNCTION public karyawan_to_profile(public.karyawan) postgres
+7305; 0 0 ACL public FUNCTION karyawan_to_profile(k public.karyawan) postgres
+1541; 1255 19393 FUNCTION public karyawan_working_period(date, date) postgres
+7306; 0 0 ACL public FUNCTION karyawan_working_period(p_join_date date, p_as_of date) postgres
+7307; 0 0 ACL public FUNCTION l1_distance(public.halfvec, public.halfvec) supabase_admin
+7308; 0 0 ACL public FUNCTION l1_distance(public.sparsevec, public.sparsevec) supabase_admin
+7309; 0 0 ACL public FUNCTION l1_distance(public.vector, public.vector) supabase_admin
+7310; 0 0 ACL public FUNCTION l2_distance(public.halfvec, public.halfvec) supabase_admin
+7311; 0 0 ACL public FUNCTION l2_distance(public.sparsevec, public.sparsevec) supabase_admin
+7312; 0 0 ACL public FUNCTION l2_distance(public.vector, public.vector) supabase_admin
+7313; 0 0 ACL public FUNCTION l2_norm(public.halfvec) supabase_admin
+7314; 0 0 ACL public FUNCTION l2_norm(public.sparsevec) supabase_admin
+7315; 0 0 ACL public FUNCTION l2_normalize(public.halfvec) supabase_admin
+7316; 0 0 ACL public FUNCTION l2_normalize(public.sparsevec) supabase_admin
+7317; 0 0 ACL public FUNCTION l2_normalize(public.vector) supabase_admin
+1542; 1255 19394 FUNCTION public log_activity(text, text, text, text, text, text) postgres
+7318; 0 0 ACL public FUNCTION log_activity(p_token text, p_action text, p_module text, p_target text, p_detail text, p_status text) postgres
+1543; 1255 19395 FUNCTION public login_pin(text, text, text, text) postgres
+7319; 0 0 ACL public FUNCTION login_pin(p_employee_id text, p_pin text, p_device_id text, p_user_agent text) postgres
+1544; 1255 19396 FUNCTION public logout(text) postgres
+7320; 0 0 ACL public FUNCTION logout(p_token text) postgres
+1545; 1255 19397 FUNCTION public mark_my_notification_read(text, text) postgres
+7321; 0 0 ACL public FUNCTION mark_my_notification_read(p_token text, p_notification_id text) postgres
+1546; 1255 19398 FUNCTION public mark_my_notifications_read(text) postgres
+7322; 0 0 ACL public FUNCTION mark_my_notifications_read(p_token text) postgres
+1547; 1255 19399 FUNCTION public pengajuan_cuti_normalize_employee_name() postgres
+7323; 0 0 ACL public FUNCTION pengajuan_cuti_normalize_employee_name() postgres
+1548; 1255 19400 FUNCTION public ping_server() postgres
+7324; 0 0 ACL public FUNCTION ping_server() postgres
+1549; 1255 19401 FUNCTION public process_approval(text, text, text, text) postgres
+7325; 0 0 ACL public FUNCTION process_approval(p_token text, p_id text, p_action text, p_alasan text) postgres
+1550; 1255 19402 FUNCTION public process_cuti_approval(text, text, text, text) postgres
+7326; 0 0 ACL public FUNCTION process_cuti_approval(p_token text, p_id text, p_action text, p_alasan text) postgres
+1551; 1255 19404 FUNCTION public process_reimbursement_approval(text, text, text, text) postgres
+7327; 0 0 ACL public FUNCTION process_reimbursement_approval(p_token text, p_id text, p_action text, p_alasan text) postgres
+1552; 1255 19406 FUNCTION public reset_face_registration(text, text) postgres
+7328; 0 0 ACL public FUNCTION reset_face_registration(p_token text, p_employee_id text) postgres
+1553; 1255 19407 FUNCTION public retention_list_candidates(text, integer) postgres
+7329; 0 0 ACL public FUNCTION retention_list_candidates(p_mode text, p_limit integer) postgres
+1554; 1255 19408 FUNCTION public retention_mark_deleted(text) postgres
+7330; 0 0 ACL public FUNCTION retention_mark_deleted(p_object_path text) postgres
+1555; 1255 19409 FUNCTION public revoke_face_session(text, text) postgres
+7331; 0 0 ACL public FUNCTION revoke_face_session(p_token text, p_employee_id text) postgres
+1575; 1255 20132 FUNCTION public rh_actor_has_superadmin_delegation(text, date) postgres
+7332; 0 0 ACL public FUNCTION rh_actor_has_superadmin_delegation(p_actor_nik text, p_today date) postgres
+1587; 1255 20214 FUNCTION public rh_cancel_cuti_request(text, text) postgres
+7333; 0 0 ACL public FUNCTION rh_cancel_cuti_request(p_token text, p_id text) postgres
+1590; 1255 20220 FUNCTION public rh_cancel_reimbursement_request(text, text) postgres
+7334; 0 0 ACL public FUNCTION rh_cancel_reimbursement_request(p_token text, p_id text) postgres
+1583; 1255 20204 FUNCTION public rh_cuti_quota_table_name() postgres
+7335; 0 0 ACL public FUNCTION rh_cuti_quota_table_name() postgres
+1582; 1255 20203 FUNCTION public rh_cuti_schema_info() postgres
+7336; 0 0 ACL public FUNCTION rh_cuti_schema_info() postgres
+1581; 1255 20199 FUNCTION public rh_cuti_table_name() postgres
+7337; 0 0 ACL public FUNCTION rh_cuti_table_name() postgres
+1574; 1255 20131 FUNCTION public rh_delegators_for_actor(text, date) postgres
+7338; 0 0 ACL public FUNCTION rh_delegators_for_actor(p_actor_nik text, p_today date) postgres
+1586; 1255 20213 FUNCTION public rh_employee_manager_id(text) postgres
+7339; 0 0 ACL public FUNCTION rh_employee_manager_id(p_employee_id text) postgres
+1593; 1255 20226 FUNCTION public rh_get_pending_cancellation_approvals(text) postgres
+7340; 0 0 ACL public FUNCTION rh_get_pending_cancellation_approvals(p_token text) postgres
+1571; 1255 20114 FUNCTION public rh_get_secondary_branches(text, text, text) postgres
+7341; 0 0 ACL public FUNCTION rh_get_secondary_branches(p_nik text, p_primary_branch text, p_job_code text) postgres
+1556; 1255 19410 FUNCTION public rh_is_active_approver(text) postgres
+7342; 0 0 ACL public FUNCTION rh_is_active_approver(p_employee_id text) postgres
+1579; 1255 20170 FUNCTION public rh_normalize_absensi_area(text, text, text, boolean) postgres
+7343; 0 0 ACL public FUNCTION rh_normalize_absensi_area(p_area text, p_catatan text, p_attendance_code text, p_outside_location boolean) postgres
+1585; 1255 20211 FUNCTION public rh_prevent_cuti_overlap() postgres
+7344; 0 0 ACL public FUNCTION rh_prevent_cuti_overlap() postgres
+1589; 1255 20216 FUNCTION public rh_process_cuti_cancellation(text, text, text, text) postgres
+7345; 0 0 ACL public FUNCTION rh_process_cuti_cancellation(p_token text, p_id text, p_action text, p_alasan text) postgres
+1592; 1255 20222 FUNCTION public rh_process_reimbursement_cancellation(text, text, text, text) postgres
+7346; 0 0 ACL public FUNCTION rh_process_reimbursement_cancellation(p_token text, p_id text, p_action text, p_alasan text) postgres
+1584; 1255 20205 FUNCTION public rh_reimbursement_table_name() postgres
+7347; 0 0 ACL public FUNCTION rh_reimbursement_table_name() postgres
+1588; 1255 20215 FUNCTION public rh_request_cuti_cancellation(text, text, text) postgres
+7348; 0 0 ACL public FUNCTION rh_request_cuti_cancellation(p_token text, p_id text, p_reason text) postgres
+1591; 1255 20221 FUNCTION public rh_request_reimbursement_cancellation(text, text, text) postgres
+7349; 0 0 ACL public FUNCTION rh_request_reimbursement_cancellation(p_token text, p_id text, p_reason text) postgres
+1580; 1255 20175 FUNCTION public rh_trg_normalize_absensi_area() postgres
+7350; 0 0 ACL public FUNCTION rh_trg_normalize_absensi_area() postgres
+539; 1255 17653 FUNCTION public rls_auto_enable() postgres
+1557; 1255 19411 FUNCTION public save_evidence_path(text, text, text, text) postgres
+7351; 0 0 ACL public FUNCTION save_evidence_path(p_token text, p_absensi_id text, p_storage_path text, p_public_url text) postgres
+1558; 1255 19412 FUNCTION public save_lokasi_kantor(text, text, text, numeric, numeric, integer, integer, text) postgres
+7352; 0 0 ACL public FUNCTION save_lokasi_kantor(p_token text, p_branch text, p_alamat text, p_lat numeric, p_lon numeric, p_radius integer, p_max_accuracy integer, p_status text) postgres
+1559; 1255 19413 FUNCTION public save_lokasi_kantor(text, text, text, text, numeric, numeric, integer, integer, text) postgres
+7353; 0 0 ACL public FUNCTION save_lokasi_kantor(p_token text, p_old_branch text, p_branch text, p_alamat text, p_lat numeric, p_lon numeric, p_radius integer, p_max_accuracy integer, p_status text) postgres
+1560; 1255 19415 FUNCTION public save_my_face(text, double precision[], text) postgres
+7354; 0 0 ACL public FUNCTION save_my_face(p_token text, p_descriptor double precision[], p_photo text) postgres
+1561; 1255 19416 FUNCTION public session_karyawan(text) postgres
+7355; 0 0 ACL public FUNCTION session_karyawan(p_token text) postgres
+7356; 0 0 ACL public FUNCTION sparsevec_cmp(public.sparsevec, public.sparsevec) supabase_admin
+7357; 0 0 ACL public FUNCTION sparsevec_eq(public.sparsevec, public.sparsevec) supabase_admin
+7358; 0 0 ACL public FUNCTION sparsevec_ge(public.sparsevec, public.sparsevec) supabase_admin
+7359; 0 0 ACL public FUNCTION sparsevec_gt(public.sparsevec, public.sparsevec) supabase_admin
+7360; 0 0 ACL public FUNCTION sparsevec_l2_squared_distance(public.sparsevec, public.sparsevec) supabase_admin
+7361; 0 0 ACL public FUNCTION sparsevec_le(public.sparsevec, public.sparsevec) supabase_admin
+7362; 0 0 ACL public FUNCTION sparsevec_lt(public.sparsevec, public.sparsevec) supabase_admin
+7363; 0 0 ACL public FUNCTION sparsevec_ne(public.sparsevec, public.sparsevec) supabase_admin
+7364; 0 0 ACL public FUNCTION sparsevec_negative_inner_product(public.sparsevec, public.sparsevec) supabase_admin
+1562; 1255 19417 FUNCTION public submit_attendance(text, text, double precision, double precision, double precision, double precision[], text, text) postgres
+7365; 0 0 ACL public FUNCTION submit_attendance(p_token text, p_tipe text, p_lat double precision, p_lon double precision, p_acc double precision, p_descriptor double precision[], p_catatan text, p_address text) postgres
+1563; 1255 19419 FUNCTION public submit_attendance(text, text, double precision, double precision, double precision, text, text, text, text) postgres
+7366; 0 0 ACL public FUNCTION submit_attendance(p_token text, p_tipe text, p_lat double precision, p_lon double precision, p_acc double precision, p_descriptor text, p_catatan text, p_address text, p_foto_base64 text) postgres
+1564; 1255 19421 FUNCTION public submit_attendance_with_photo(text, text, double precision, double precision, double precision, text, text, text, text) postgres
+7367; 0 0 ACL public FUNCTION submit_attendance_with_photo(p_token text, p_tipe text, p_lat double precision, p_lon double precision, p_acc double precision, p_descriptor text, p_catatan text, p_address text, p_foto_base64 text) postgres
+1565; 1255 19422 FUNCTION public submit_attendance_with_photo__v12_internal(text, text, double precision, double precision, double precision, text, text, text, text) postgres
+7368; 0 0 ACL public FUNCTION submit_attendance_with_photo__v12_internal(p_token text, p_tipe text, p_lat double precision, p_lon double precision, p_acc double precision, p_descriptor text, p_catatan text, p_address text, p_foto_base64 text) postgres
+1566; 1255 19423 FUNCTION public submit_cuti(text, text, date, date, text, text) postgres
+7369; 0 0 ACL public FUNCTION submit_cuti(p_token text, p_kode text, p_mulai date, p_selesai date, p_alasan text, p_dokumen text) postgres
+1567; 1255 19424 FUNCTION public submit_cuti(text, text, date, date, text, text, text) postgres
+7370; 0 0 ACL public FUNCTION submit_cuti(p_token text, p_kode text, p_mulai date, p_selesai date, p_alasan text, p_dokumen text, p_delegate_to text) postgres
+1568; 1255 19425 FUNCTION public submit_cuti(text, text, date, date, text, text, text, boolean, text) postgres
+7371; 0 0 ACL public FUNCTION submit_cuti(p_token text, p_kode text, p_mulai date, p_selesai date, p_alasan text, p_dokumen text, p_delegate_to text, p_sakit_dinas_luar boolean, p_sakit_area text) postgres
+1569; 1255 19427 FUNCTION public submit_dayoff_attendance_with_photo(text, text, double precision, double precision, double precision, text, text, text, text, text) postgres
+7372; 0 0 ACL public FUNCTION submit_dayoff_attendance_with_photo(p_token text, p_tipe text, p_lat double precision, p_lon double precision, p_acc double precision, p_descriptor text, p_catatan text, p_address text, p_foto_base64 text, p_attendance_mode text) postgres
+7373; 0 0 ACL public FUNCTION subvector(public.halfvec, integer, integer) supabase_admin
+7374; 0 0 ACL public FUNCTION subvector(public.vector, integer, integer) supabase_admin
+7375; 0 0 ACL public FUNCTION vector_accum(double precision[], public.vector) supabase_admin
+7376; 0 0 ACL public FUNCTION vector_add(public.vector, public.vector) supabase_admin
+7377; 0 0 ACL public FUNCTION vector_avg(double precision[]) supabase_admin
+7378; 0 0 ACL public FUNCTION vector_cmp(public.vector, public.vector) supabase_admin
+7379; 0 0 ACL public FUNCTION vector_combine(double precision[], double precision[]) supabase_admin
+7380; 0 0 ACL public FUNCTION vector_concat(public.vector, public.vector) supabase_admin
+7381; 0 0 ACL public FUNCTION vector_dims(public.halfvec) supabase_admin
+7382; 0 0 ACL public FUNCTION vector_dims(public.vector) supabase_admin
+7383; 0 0 ACL public FUNCTION vector_eq(public.vector, public.vector) supabase_admin
+7384; 0 0 ACL public FUNCTION vector_ge(public.vector, public.vector) supabase_admin
+7385; 0 0 ACL public FUNCTION vector_gt(public.vector, public.vector) supabase_admin
+7386; 0 0 ACL public FUNCTION vector_l2_squared_distance(public.vector, public.vector) supabase_admin
+7387; 0 0 ACL public FUNCTION vector_le(public.vector, public.vector) supabase_admin
+7388; 0 0 ACL public FUNCTION vector_lt(public.vector, public.vector) supabase_admin
+7389; 0 0 ACL public FUNCTION vector_mul(public.vector, public.vector) supabase_admin
+7390; 0 0 ACL public FUNCTION vector_ne(public.vector, public.vector) supabase_admin
+7391; 0 0 ACL public FUNCTION vector_negative_inner_product(public.vector, public.vector) supabase_admin
+7392; 0 0 ACL public FUNCTION vector_norm(public.vector) supabase_admin
+7393; 0 0 ACL public FUNCTION vector_spherical_distance(public.vector, public.vector) supabase_admin
+7394; 0 0 ACL public FUNCTION vector_sub(public.vector, public.vector) supabase_admin
+1570; 1255 19429 FUNCTION public vector_to_float8_array(public.vector) postgres
+7395; 0 0 ACL public FUNCTION vector_to_float8_array(v public.vector) postgres
+502; 1255 17438 FUNCTION realtime apply_rls(jsonb, integer) supabase_realtime_admin
+7396; 0 0 ACL realtime FUNCTION apply_rls(wal jsonb, max_record_bytes integer) supabase_realtime_admin
+503; 1255 17441 FUNCTION realtime authorize(text, text, text, text, text, text[], text[]) supabase_realtime_admin
+7397; 0 0 ACL realtime FUNCTION authorize(role_name text, topic_name text, claims text, sub text, headers text, read_extensions text[], write_extensions text[], OUT read_allowed boolean[], OUT write_allowed boolean[]) supabase_realtime_admin
+504; 1255 17442 FUNCTION realtime broadcast_changes(text, text, text, text, text, record, record, text) supabase_realtime_admin
+7398; 0 0 ACL realtime FUNCTION broadcast_changes(topic_name text, event_name text, operation text, table_name text, table_schema text, new record, old record, level text) supabase_realtime_admin
+505; 1255 17443 FUNCTION realtime build_prepared_statement_sql(text, regclass, realtime.wal_column[]) supabase_realtime_admin
+7399; 0 0 ACL realtime FUNCTION build_prepared_statement_sql(prepared_statement_name text, entity regclass, columns realtime.wal_column[]) supabase_realtime_admin
+506; 1255 17444 FUNCTION realtime cast(text, regtype) supabase_realtime_admin
+7400; 0 0 ACL realtime FUNCTION "cast"(val text, type_ regtype) supabase_realtime_admin
+507; 1255 17445 FUNCTION realtime check_equality_op(realtime.equality_op, regtype, text, text) supabase_realtime_admin
+7401; 0 0 ACL realtime FUNCTION check_equality_op(op realtime.equality_op, type_ regtype, val_1 text, val_2 text) supabase_realtime_admin
+508; 1255 17446 FUNCTION realtime check_equality_op(realtime.equality_op, regtype, text, text, boolean) supabase_realtime_admin
+7402; 0 0 ACL realtime FUNCTION check_equality_op(op realtime.equality_op, type_ regtype, val_1 text, val_2 text, negate boolean) supabase_realtime_admin
+509; 1255 17447 FUNCTION realtime filters_hash(realtime.user_defined_filter[]) supabase_realtime_admin
+7403; 0 0 ACL realtime FUNCTION filters_hash(filters realtime.user_defined_filter[]) supabase_realtime_admin
+510; 1255 17448 FUNCTION realtime is_visible_through_filters(realtime.wal_column[], realtime.user_defined_filter[]) supabase_realtime_admin
+7404; 0 0 ACL realtime FUNCTION is_visible_through_filters(columns realtime.wal_column[], filters realtime.user_defined_filter[]) supabase_realtime_admin
+511; 1255 17449 FUNCTION realtime list_changes(name, name, integer, integer) supabase_realtime_admin
+7405; 0 0 ACL realtime FUNCTION list_changes(publication name, slot_name name, max_changes integer, max_record_bytes integer) supabase_realtime_admin
+512; 1255 17450 FUNCTION realtime list_changes_sync(name, name, integer, integer) supabase_realtime_admin
+7406; 0 0 ACL realtime FUNCTION list_changes_sync(publication name, slot_name name, max_changes integer, max_record_bytes integer) supabase_realtime_admin
+513; 1255 17451 FUNCTION realtime quote_wal2json(regclass) supabase_realtime_admin
+7407; 0 0 ACL realtime FUNCTION quote_wal2json(entity regclass) supabase_realtime_admin
+514; 1255 17452 FUNCTION realtime send(jsonb, text, text, boolean) supabase_realtime_admin
+7408; 0 0 ACL realtime FUNCTION send(payload jsonb, event text, topic text, private boolean) supabase_realtime_admin
+515; 1255 17453 FUNCTION realtime send_binary(bytea, text, text, boolean) supabase_realtime_admin
+7409; 0 0 ACL realtime FUNCTION send_binary(payload bytea, event text, topic text, private boolean) supabase_realtime_admin
+516; 1255 17454 FUNCTION realtime settled_changes(name, integer, text[]) supabase_realtime_admin
+7410; 0 0 ACL realtime FUNCTION settled_changes(slot_name name, max_changes integer, VARIADIC opts text[]) supabase_realtime_admin
+517; 1255 17457 FUNCTION realtime subscription_check_filters() supabase_realtime_admin
+7411; 0 0 ACL realtime FUNCTION subscription_check_filters() supabase_realtime_admin
+518; 1255 17460 FUNCTION realtime to_regrole(text) supabase_realtime_admin
+7412; 0 0 ACL realtime FUNCTION to_regrole(role_name text) supabase_realtime_admin
+519; 1255 17461 FUNCTION realtime topic() supabase_realtime_admin
+7413; 0 0 ACL realtime FUNCTION topic() supabase_realtime_admin
+520; 1255 17462 FUNCTION realtime wal2json_escape_identifier(text) supabase_realtime_admin
+7414; 0 0 ACL realtime FUNCTION wal2json_escape_identifier(name text) supabase_realtime_admin
+525; 1255 17577 FUNCTION storage allow_any_operation(text[]) supabase_storage_admin
+524; 1255 17576 FUNCTION storage allow_only_operation(text) supabase_storage_admin
+500; 1255 17329 FUNCTION storage can_insert_object(text, text, uuid, jsonb) supabase_storage_admin
+538; 1255 17639 FUNCTION storage delete_lifecycle_objects(uuid[]) supabase_storage_admin
+7415; 0 0 ACL storage FUNCTION delete_lifecycle_objects(object_ids uuid[]) supabase_storage_admin
+527; 1255 17591 FUNCTION storage enforce_bucket_lifecycle_service_role() supabase_storage_admin
+521; 1255 17463 FUNCTION storage enforce_bucket_name_length() supabase_storage_admin
+534; 1255 17610 FUNCTION storage enforce_versioning_status_transition() supabase_storage_admin
+498; 1255 17304 FUNCTION storage extension(text) supabase_storage_admin
+497; 1255 17303 FUNCTION storage filename(text) supabase_storage_admin
+496; 1255 17302 FUNCTION storage foldername(text) supabase_storage_admin
+522; 1255 17565 FUNCTION storage get_common_prefix(text, text, text) supabase_storage_admin
+533; 1255 17608 FUNCTION storage get_size_by_bucket(text, text) supabase_storage_admin
+528; 1255 17600 FUNCTION storage list_multipart_uploads_with_delimiter(text, text, text, integer, text, text, text) supabase_storage_admin
+529; 1255 17601 FUNCTION storage list_objects_with_delimiter(text, text, text, integer, text, text, text, text, text, timestamp with time zone, text) supabase_storage_admin
+501; 1255 17384 FUNCTION storage operation() supabase_storage_admin
+535; 1255 17633 FUNCTION storage protect_active_lifecycle_states() supabase_storage_admin
+7416; 0 0 ACL storage FUNCTION protect_active_lifecycle_states() supabase_storage_admin
+526; 1255 17590 FUNCTION storage protect_bucket_control_columns() supabase_storage_admin
+523; 1255 17572 FUNCTION storage protect_delete() supabase_storage_admin
+536; 1255 17635 FUNCTION storage reconcile_lifecycle_state(text, boolean) supabase_storage_admin
+7417; 0 0 ACL storage FUNCTION reconcile_lifecycle_state(target_bucket_id text, policy_changed boolean) supabase_storage_admin
+530; 1255 17603 FUNCTION storage search(text, text, integer, integer, integer, text, text, text, text, text) supabase_storage_admin
+531; 1255 17605 FUNCTION storage search_by_timestamp(text, text, integer, integer, text, text, text, text, text, text, text) supabase_storage_admin
+532; 1255 17607 FUNCTION storage search_v2(text, text, integer, integer, text, text, text, text, text, text, timestamp with time zone, text, boolean) supabase_storage_admin
+499; 1255 17319 FUNCTION storage update_updated_at_column() supabase_storage_admin
+537; 1255 17636 FUNCTION storage wake_lifecycle_state() supabase_storage_admin
+7418; 0 0 ACL storage FUNCTION wake_lifecycle_state() supabase_storage_admin
+7419; 0 0 ACL vault FUNCTION _crypto_aead_det_decrypt(message bytea, additional bytea, key_id bigint, context bytea, nonce bytea) supabase_admin
+7420; 0 0 ACL vault FUNCTION create_secret(new_secret text, new_name text, new_description text, new_key_id uuid) supabase_admin
+7421; 0 0 ACL vault FUNCTION update_secret(secret_id uuid, new_secret text, new_name text, new_description text, new_key_id uuid) supabase_admin
+7422; 0 0 ACL extensions FUNCTION st_3dextent(extensions.geometry) supabase_admin
+7423; 0 0 ACL extensions FUNCTION st_asflatgeobuf(anyelement) supabase_admin
+7424; 0 0 ACL extensions FUNCTION st_asflatgeobuf(anyelement, boolean) supabase_admin
+7425; 0 0 ACL extensions FUNCTION st_asflatgeobuf(anyelement, boolean, text) supabase_admin
+7426; 0 0 ACL extensions FUNCTION st_asgeobuf(anyelement) supabase_admin
+7427; 0 0 ACL extensions FUNCTION st_asgeobuf(anyelement, text) supabase_admin
+7428; 0 0 ACL extensions FUNCTION st_asmvt(anyelement) supabase_admin
+7429; 0 0 ACL extensions FUNCTION st_asmvt(anyelement, text) supabase_admin
+7430; 0 0 ACL extensions FUNCTION st_asmvt(anyelement, text, integer) supabase_admin
+7431; 0 0 ACL extensions FUNCTION st_asmvt(anyelement, text, integer, text) supabase_admin
+7432; 0 0 ACL extensions FUNCTION st_asmvt(anyelement, text, integer, text, text) supabase_admin
+7433; 0 0 ACL extensions FUNCTION st_clusterintersecting(extensions.geometry) supabase_admin
+7434; 0 0 ACL extensions FUNCTION st_clusterwithin(extensions.geometry, double precision) supabase_admin
+7435; 0 0 ACL extensions FUNCTION st_collect(extensions.geometry) supabase_admin
+7436; 0 0 ACL extensions FUNCTION st_extent(extensions.geometry) supabase_admin
+7437; 0 0 ACL extensions FUNCTION st_makeline(extensions.geometry) supabase_admin
+7438; 0 0 ACL extensions FUNCTION st_memcollect(extensions.geometry) supabase_admin
+7439; 0 0 ACL extensions FUNCTION st_memunion(extensions.geometry) supabase_admin
+7440; 0 0 ACL extensions FUNCTION st_polygonize(extensions.geometry) supabase_admin
+7441; 0 0 ACL extensions FUNCTION st_union(extensions.geometry) supabase_admin
+7442; 0 0 ACL extensions FUNCTION st_union(extensions.geometry, double precision) supabase_admin
+7443; 0 0 ACL public FUNCTION avg(public.halfvec) supabase_admin
+7444; 0 0 ACL public FUNCTION avg(public.vector) supabase_admin
+7445; 0 0 ACL public FUNCTION sum(public.halfvec) supabase_admin
+7446; 0 0 ACL public FUNCTION sum(public.vector) supabase_admin
+324; 1259 16525 TABLE auth audit_log_entries supabase_auth_admin
+7447; 0 0 COMMENT auth TABLE audit_log_entries supabase_auth_admin
+7448; 0 0 ACL auth TABLE audit_log_entries supabase_auth_admin
+343; 1259 17080 TABLE auth custom_oauth_providers supabase_auth_admin
+7449; 0 0 ACL auth TABLE custom_oauth_providers supabase_auth_admin
+337; 1259 16885 TABLE auth flow_state supabase_auth_admin
+7450; 0 0 COMMENT auth TABLE flow_state supabase_auth_admin
+7451; 0 0 ACL auth TABLE flow_state supabase_auth_admin
+328; 1259 16682 TABLE auth identities supabase_auth_admin
+7452; 0 0 COMMENT auth TABLE identities supabase_auth_admin
+7453; 0 0 COMMENT auth COLUMN identities.email supabase_auth_admin
+7454; 0 0 ACL auth TABLE identities supabase_auth_admin
+323; 1259 16518 TABLE auth instances supabase_auth_admin
+7455; 0 0 COMMENT auth TABLE instances supabase_auth_admin
+7456; 0 0 ACL auth TABLE instances supabase_auth_admin
+332; 1259 16772 TABLE auth mfa_amr_claims supabase_auth_admin
+7457; 0 0 COMMENT auth TABLE mfa_amr_claims supabase_auth_admin
+7458; 0 0 ACL auth TABLE mfa_amr_claims supabase_auth_admin
+331; 1259 16760 TABLE auth mfa_challenges supabase_auth_admin
+7459; 0 0 COMMENT auth TABLE mfa_challenges supabase_auth_admin
+7460; 0 0 ACL auth TABLE mfa_challenges supabase_auth_admin
+330; 1259 16747 TABLE auth mfa_factors supabase_auth_admin
+7461; 0 0 COMMENT auth TABLE mfa_factors supabase_auth_admin
+7462; 0 0 COMMENT auth COLUMN mfa_factors.last_webauthn_challenge_data supabase_auth_admin
+7463; 0 0 ACL auth TABLE mfa_factors supabase_auth_admin
+348; 1259 17215 TABLE auth mfa_recovery_code_sets supabase_auth_admin
+7464; 0 0 ACL auth TABLE mfa_recovery_code_sets supabase_auth_admin
+349; 1259 17238 TABLE auth mfa_recovery_codes supabase_auth_admin
+7465; 0 0 ACL auth TABLE mfa_recovery_codes supabase_auth_admin
+340; 1259 16997 TABLE auth oauth_authorizations supabase_auth_admin
+7466; 0 0 ACL auth TABLE oauth_authorizations supabase_auth_admin
+342; 1259 17070 TABLE auth oauth_client_states supabase_auth_admin
+7467; 0 0 COMMENT auth TABLE oauth_client_states supabase_auth_admin
+7468; 0 0 ACL auth TABLE oauth_client_states supabase_auth_admin
+339; 1259 16967 TABLE auth oauth_clients supabase_auth_admin
+7469; 0 0 ACL auth TABLE oauth_clients supabase_auth_admin
+341; 1259 17030 TABLE auth oauth_consents supabase_auth_admin
+7470; 0 0 ACL auth TABLE oauth_consents supabase_auth_admin
+338; 1259 16935 TABLE auth one_time_tokens supabase_auth_admin
+7471; 0 0 ACL auth TABLE one_time_tokens supabase_auth_admin
+322; 1259 16507 TABLE auth refresh_tokens supabase_auth_admin
+7472; 0 0 COMMENT auth TABLE refresh_tokens supabase_auth_admin
+7473; 0 0 ACL auth TABLE refresh_tokens supabase_auth_admin
+321; 1259 16506 SEQUENCE auth refresh_tokens_id_seq supabase_auth_admin
+7474; 0 0 SEQUENCE OWNED BY auth refresh_tokens_id_seq supabase_auth_admin
+7475; 0 0 ACL auth SEQUENCE refresh_tokens_id_seq supabase_auth_admin
+335; 1259 16814 TABLE auth saml_providers supabase_auth_admin
+7476; 0 0 COMMENT auth TABLE saml_providers supabase_auth_admin
+7477; 0 0 ACL auth TABLE saml_providers supabase_auth_admin
+336; 1259 16832 TABLE auth saml_relay_states supabase_auth_admin
+7478; 0 0 COMMENT auth TABLE saml_relay_states supabase_auth_admin
+7479; 0 0 ACL auth TABLE saml_relay_states supabase_auth_admin
+325; 1259 16533 TABLE auth schema_migrations supabase_auth_admin
+7480; 0 0 COMMENT auth TABLE schema_migrations supabase_auth_admin
+7481; 0 0 ACL auth TABLE schema_migrations supabase_auth_admin
+347; 1259 17194 TABLE auth scim_tokens supabase_auth_admin
+7482; 0 0 ACL auth TABLE scim_tokens supabase_auth_admin
+346; 1259 17163 TABLE auth scim_users supabase_auth_admin
+7483; 0 0 ACL auth TABLE scim_users supabase_auth_admin
+329; 1259 16712 TABLE auth sessions supabase_auth_admin
+7484; 0 0 COMMENT auth TABLE sessions supabase_auth_admin
+7485; 0 0 COMMENT auth COLUMN sessions.not_after supabase_auth_admin
+7486; 0 0 COMMENT auth COLUMN sessions.refresh_token_hmac_key supabase_auth_admin
+7487; 0 0 COMMENT auth COLUMN sessions.refresh_token_counter supabase_auth_admin
+7488; 0 0 ACL auth TABLE sessions supabase_auth_admin
+334; 1259 16799 TABLE auth sso_domains supabase_auth_admin
+7489; 0 0 COMMENT auth TABLE sso_domains supabase_auth_admin
+7490; 0 0 ACL auth TABLE sso_domains supabase_auth_admin
+333; 1259 16790 TABLE auth sso_providers supabase_auth_admin
+7491; 0 0 COMMENT auth TABLE sso_providers supabase_auth_admin
+7492; 0 0 COMMENT auth COLUMN sso_providers.resource_id supabase_auth_admin
+7493; 0 0 ACL auth TABLE sso_providers supabase_auth_admin
+320; 1259 16495 TABLE auth users supabase_auth_admin
+7494; 0 0 COMMENT auth TABLE users supabase_auth_admin
+7495; 0 0 COMMENT auth COLUMN users.is_sso_user supabase_auth_admin
+7496; 0 0 ACL auth TABLE users supabase_auth_admin
+345; 1259 17145 TABLE auth webauthn_challenges supabase_auth_admin
+7497; 0 0 ACL auth TABLE webauthn_challenges supabase_auth_admin
+344; 1259 17122 TABLE auth webauthn_credentials supabase_auth_admin
+7498; 0 0 ACL auth TABLE webauthn_credentials supabase_auth_admin
+7499; 0 0 ACL cron TABLE job supabase_admin
+7500; 0 0 ACL cron TABLE job_run_details supabase_admin
+7501; 0 0 ACL extensions TABLE pg_stat_statements postgres
+7502; 0 0 ACL extensions TABLE pg_stat_statements_info postgres
+384; 1259 19430 TABLE public activity_log postgres
+7503; 0 0 ACL public TABLE activity_log postgres
+385; 1259 19437 SEQUENCE public activity_log_id_seq postgres
+7504; 0 0 ACL public SEQUENCE activity_log_id_seq postgres
+386; 1259 19438 TABLE public app_sessions postgres
+7505; 0 0 ACL public TABLE app_sessions postgres
+387; 1259 19446 TABLE public approval_log postgres
+7506; 0 0 ACL public TABLE approval_log postgres
+388; 1259 19452 TABLE public attendance_adjustment_audit postgres
+7507; 0 0 ACL public TABLE attendance_adjustment_audit postgres
+389; 1259 19459 SEQUENCE public attendance_adjustment_audit_id_seq postgres
+7508; 0 0 SEQUENCE OWNED BY public attendance_adjustment_audit_id_seq postgres
+7509; 0 0 ACL public SEQUENCE attendance_adjustment_audit_id_seq postgres
+390; 1259 19460 TABLE public attendance_calendar_overrides postgres
+7510; 0 0 ACL public TABLE attendance_calendar_overrides postgres
+391; 1259 19469 SEQUENCE public attendance_calendar_overrides_id_seq postgres
+7511; 0 0 SEQUENCE OWNED BY public attendance_calendar_overrides_id_seq postgres
+7512; 0 0 ACL public SEQUENCE attendance_calendar_overrides_id_seq postgres
+392; 1259 19470 TABLE public attendance_calendar_source_days postgres
+7513; 0 0 ACL public TABLE attendance_calendar_source_days postgres
+393; 1259 19477 TABLE public attendance_employee_branch_history postgres
+7514; 0 0 ACL public TABLE attendance_employee_branch_history postgres
+394; 1259 19484 SEQUENCE public attendance_employee_branch_history_id_seq postgres
+7515; 0 0 SEQUENCE OWNED BY public attendance_employee_branch_history_id_seq postgres
+7516; 0 0 ACL public SEQUENCE attendance_employee_branch_history_id_seq postgres
+395; 1259 19485 TABLE public attendance_schedule_rules postgres
+7517; 0 0 ACL public TABLE attendance_schedule_rules postgres
+396; 1259 19501 SEQUENCE public attendance_schedule_rules_id_seq postgres
+7518; 0 0 SEQUENCE OWNED BY public attendance_schedule_rules_id_seq postgres
+7519; 0 0 ACL public SEQUENCE attendance_schedule_rules_id_seq postgres
+397; 1259 19502 TABLE public employee_documents postgres
+7520; 0 0 ACL public TABLE employee_documents postgres
+398; 1259 19509 TABLE public face_sessions postgres
+7521; 0 0 ACL public TABLE face_sessions postgres
+399; 1259 19518 TABLE public hr_reimbursement_attachment_uploads postgres
+7522; 0 0 ACL public TABLE hr_reimbursement_attachment_uploads postgres
+400; 1259 19526 TABLE public hr_reimbursement_period_locks postgres
+7523; 0 0 ACL public TABLE hr_reimbursement_period_locks postgres
+401; 1259 19533 TABLE public hr_reimbursement_requests postgres
+7524; 0 0 ACL public TABLE hr_reimbursement_requests postgres
+402; 1259 19552 TABLE public hris_feature_migrations postgres
+7525; 0 0 ACL public TABLE hris_feature_migrations postgres
+403; 1259 19559 TABLE public hris_notification_reads postgres
+7526; 0 0 ACL public TABLE hris_notification_reads postgres
+404; 1259 19565 TABLE public incentive_employee_exclusions postgres
+7527; 0 0 COMMENT public TABLE incentive_employee_exclusions postgres
+7528; 0 0 ACL public TABLE incentive_employee_exclusions postgres
+405; 1259 19574 TABLE public incentive_formula_versions postgres
+7529; 0 0 ACL public TABLE incentive_formula_versions postgres
+406; 1259 19582 SEQUENCE public incentive_formula_versions_id_seq postgres
+7530; 0 0 ACL public SEQUENCE incentive_formula_versions_id_seq postgres
+407; 1259 19583 TABLE public incentive_reimbursement_limits postgres
+7531; 0 0 ACL public TABLE incentive_reimbursement_limits postgres
+408; 1259 19595 TABLE public incentive_signatory_configs postgres
+7532; 0 0 ACL public TABLE incentive_signatory_configs postgres
+409; 1259 19602 TABLE public incentive_underpayments postgres
+7533; 0 0 ACL public TABLE incentive_underpayments postgres
+410; 1259 19612 TABLE public login_attempts postgres
+7534; 0 0 ACL public TABLE login_attempts postgres
+411; 1259 19619 SEQUENCE public login_attempts_id_seq postgres
+7535; 0 0 ACL public SEQUENCE login_attempts_id_seq postgres
+412; 1259 19620 TABLE public lokasi_kantor postgres
+7536; 0 0 ACL public TABLE lokasi_kantor postgres
+413; 1259 19629 TABLE public master_cuti postgres
+7537; 0 0 ACL public TABLE master_cuti postgres
+414; 1259 19639 TABLE public photo_retention_config postgres
+7538; 0 0 ACL public TABLE photo_retention_config postgres
+417; 1259 20104 TABLE public rh_app_rules postgres
+7539; 0 0 ACL public TABLE rh_app_rules postgres
+415; 1259 19644 TABLE public settings postgres
+7540; 0 0 ACL public TABLE settings postgres
+416; 1259 19650 TABLE public sisa_cuti postgres
+7541; 0 0 ACL public TABLE sisa_cuti postgres
+358; 1259 17464 TABLE realtime messages supabase_realtime_admin
+7542; 0 0 ACL realtime TABLE messages supabase_realtime_admin
+359; 1259 17473 TABLE realtime schema_migrations supabase_admin
+360; 1259 17482 TABLE realtime subscription supabase_realtime_admin
+7543; 0 0 ACL realtime TABLE subscription supabase_realtime_admin
+362; 1259 17502 SEQUENCE realtime subscription_id_seq supabase_realtime_admin
+7544; 0 0 ACL realtime SEQUENCE subscription_id_seq supabase_realtime_admin
+365; 1259 17612 TABLE storage bucket_lifecycle_states supabase_storage_admin
+7545; 0 0 ACL storage TABLE bucket_lifecycle_states supabase_storage_admin
+351; 1259 17274 TABLE storage buckets supabase_storage_admin
+7546; 0 0 COMMENT storage COLUMN buckets.owner supabase_storage_admin
+7547; 0 0 ACL storage TABLE buckets supabase_storage_admin
+361; 1259 17490 TABLE storage buckets_analytics supabase_storage_admin
+7548; 0 0 ACL storage TABLE buckets_analytics supabase_storage_admin
+363; 1259 17522 TABLE storage buckets_vectors supabase_storage_admin
+7549; 0 0 ACL storage TABLE buckets_vectors supabase_storage_admin
+366; 1259 17640 TABLE storage lifecycle_abandoned_artifacts supabase_storage_admin
+7550; 0 0 ACL storage TABLE lifecycle_abandoned_artifacts supabase_storage_admin
+350; 1259 17266 TABLE storage migrations supabase_storage_admin
+352; 1259 17284 TABLE storage objects supabase_storage_admin
+7551; 0 0 COMMENT storage COLUMN objects.owner supabase_storage_admin
+7552; 0 0 ACL storage TABLE objects supabase_storage_admin
+353; 1259 17333 TABLE storage s3_multipart_uploads supabase_storage_admin
+7553; 0 0 ACL storage TABLE s3_multipart_uploads supabase_storage_admin
+354; 1259 17347 TABLE storage s3_multipart_uploads_parts supabase_storage_admin
+7554; 0 0 ACL storage TABLE s3_multipart_uploads_parts supabase_storage_admin
+364; 1259 17532 TABLE storage vector_indexes supabase_storage_admin
+7555; 0 0 ACL storage TABLE vector_indexes supabase_storage_admin
+7556; 0 0 ACL vault TABLE secrets supabase_admin
+7557; 0 0 ACL vault TABLE decrypted_secrets supabase_admin
+5234; 2604 16510 DEFAULT auth refresh_tokens id supabase_auth_admin
+5370; 2604 19656 DEFAULT public attendance_adjustment_audit id postgres
+5372; 2604 19657 DEFAULT public attendance_calendar_overrides id postgres
+5377; 2604 19658 DEFAULT public attendance_employee_branch_history id postgres
+5379; 2604 19659 DEFAULT public attendance_schedule_rules id postgres
+6171; 0 16525 TABLE DATA auth audit_log_entries supabase_auth_admin
+6188; 0 17080 TABLE DATA auth custom_oauth_providers supabase_auth_admin
+6182; 0 16885 TABLE DATA auth flow_state supabase_auth_admin
+6173; 0 16682 TABLE DATA auth identities supabase_auth_admin
+6170; 0 16518 TABLE DATA auth instances supabase_auth_admin
+6177; 0 16772 TABLE DATA auth mfa_amr_claims supabase_auth_admin
+6176; 0 16760 TABLE DATA auth mfa_challenges supabase_auth_admin
+6175; 0 16747 TABLE DATA auth mfa_factors supabase_auth_admin
+6193; 0 17215 TABLE DATA auth mfa_recovery_code_sets supabase_auth_admin
+6194; 0 17238 TABLE DATA auth mfa_recovery_codes supabase_auth_admin
+6185; 0 16997 TABLE DATA auth oauth_authorizations supabase_auth_admin
+6187; 0 17070 TABLE DATA auth oauth_client_states supabase_auth_admin
+6184; 0 16967 TABLE DATA auth oauth_clients supabase_auth_admin
+6186; 0 17030 TABLE DATA auth oauth_consents supabase_auth_admin
+6183; 0 16935 TABLE DATA auth one_time_tokens supabase_auth_admin
+6169; 0 16507 TABLE DATA auth refresh_tokens supabase_auth_admin
+6180; 0 16814 TABLE DATA auth saml_providers supabase_auth_admin
+6181; 0 16832 TABLE DATA auth saml_relay_states supabase_auth_admin
+6172; 0 16533 TABLE DATA auth schema_migrations supabase_auth_admin
+6192; 0 17194 TABLE DATA auth scim_tokens supabase_auth_admin
+6191; 0 17163 TABLE DATA auth scim_users supabase_auth_admin
+6174; 0 16712 TABLE DATA auth sessions supabase_auth_admin
+6179; 0 16799 TABLE DATA auth sso_domains supabase_auth_admin
+6178; 0 16790 TABLE DATA auth sso_providers supabase_auth_admin
+6167; 0 16495 TABLE DATA auth users supabase_auth_admin
+6190; 0 17145 TABLE DATA auth webauthn_challenges supabase_auth_admin
+6189; 0 17122 TABLE DATA auth webauthn_credentials supabase_auth_admin
+5220; 0 17664 TABLE DATA cron job supabase_admin
+5222; 0 17683 TABLE DATA cron job_run_details supabase_admin
+5224; 0 18152 TABLE DATA extensions spatial_ref_sys supabase_admin
+6208; 0 19219 TABLE DATA public absensi postgres
+6211; 0 19430 TABLE DATA public activity_log postgres
+6213; 0 19438 TABLE DATA public app_sessions postgres
+6214; 0 19446 TABLE DATA public approval_log postgres
+6215; 0 19452 TABLE DATA public attendance_adjustment_audit postgres
+6217; 0 19460 TABLE DATA public attendance_calendar_overrides postgres
+6219; 0 19470 TABLE DATA public attendance_calendar_source_days postgres
+6220; 0 19477 TABLE DATA public attendance_employee_branch_history postgres
+6222; 0 19485 TABLE DATA public attendance_schedule_rules postgres
+6224; 0 19502 TABLE DATA public employee_documents postgres
+6225; 0 19509 TABLE DATA public face_sessions postgres
+6226; 0 19518 TABLE DATA public hr_reimbursement_attachment_uploads postgres
+6227; 0 19526 TABLE DATA public hr_reimbursement_period_locks postgres
+6228; 0 19533 TABLE DATA public hr_reimbursement_requests postgres
+6229; 0 19552 TABLE DATA public hris_feature_migrations postgres
+6230; 0 19559 TABLE DATA public hris_notification_reads postgres
+6231; 0 19565 TABLE DATA public incentive_employee_exclusions postgres
+6232; 0 19574 TABLE DATA public incentive_formula_versions postgres
+6234; 0 19583 TABLE DATA public incentive_reimbursement_limits postgres
+6235; 0 19595 TABLE DATA public incentive_signatory_configs postgres
+6236; 0 19602 TABLE DATA public incentive_underpayments postgres
+6210; 0 19364 TABLE DATA public karyawan postgres
+6237; 0 19612 TABLE DATA public login_attempts postgres
+6239; 0 19620 TABLE DATA public lokasi_kantor postgres
+6240; 0 19629 TABLE DATA public master_cuti postgres
+6209; 0 19259 TABLE DATA public pengajuan_cuti postgres
+6241; 0 19639 TABLE DATA public photo_retention_config postgres
+6244; 0 20104 TABLE DATA public rh_app_rules postgres
+6242; 0 19644 TABLE DATA public settings postgres
+6243; 0 19650 TABLE DATA public sisa_cuti postgres
+6200; 0 17473 TABLE DATA realtime schema_migrations supabase_admin
+6201; 0 17482 TABLE DATA realtime subscription supabase_realtime_admin
+6206; 0 17612 TABLE DATA storage bucket_lifecycle_states supabase_storage_admin
+6196; 0 17274 TABLE DATA storage buckets supabase_storage_admin
+6202; 0 17490 TABLE DATA storage buckets_analytics supabase_storage_admin
+6204; 0 17522 TABLE DATA storage buckets_vectors supabase_storage_admin
+6207; 0 17640 TABLE DATA storage lifecycle_abandoned_artifacts supabase_storage_admin
+6195; 0 17266 TABLE DATA storage migrations supabase_storage_admin
+6197; 0 17284 TABLE DATA storage objects supabase_storage_admin
+6198; 0 17333 TABLE DATA storage s3_multipart_uploads supabase_storage_admin
+6199; 0 17347 TABLE DATA storage s3_multipart_uploads_parts supabase_storage_admin
+6205; 0 17532 TABLE DATA storage vector_indexes supabase_storage_admin
+5219; 0 16608 TABLE DATA vault secrets supabase_admin
+7558; 0 0 SEQUENCE SET auth refresh_tokens_id_seq supabase_auth_admin
+7559; 0 0 SEQUENCE SET cron jobid_seq supabase_admin
+7560; 0 0 SEQUENCE SET cron runid_seq supabase_admin
+7561; 0 0 SEQUENCE SET public activity_log_id_seq postgres
+7562; 0 0 SEQUENCE SET public attendance_adjustment_audit_id_seq postgres
+7563; 0 0 SEQUENCE SET public attendance_calendar_overrides_id_seq postgres
+7564; 0 0 SEQUENCE SET public attendance_employee_branch_history_id_seq postgres
+7565; 0 0 SEQUENCE SET public attendance_schedule_rules_id_seq postgres
+7566; 0 0 SEQUENCE SET public incentive_formula_versions_id_seq postgres
+7567; 0 0 SEQUENCE SET public login_attempts_id_seq postgres
+7568; 0 0 SEQUENCE SET realtime subscription_id_seq supabase_realtime_admin
+5590; 2606 16785 CONSTRAINT auth mfa_amr_claims amr_id_pk supabase_auth_admin
+5559; 2606 16531 CONSTRAINT auth audit_log_entries audit_log_entries_pkey supabase_auth_admin
+5646; 2606 17117 CONSTRAINT auth custom_oauth_providers custom_oauth_providers_identifier_key supabase_auth_admin
+5648; 2606 17115 CONSTRAINT auth custom_oauth_providers custom_oauth_providers_pkey supabase_auth_admin
+5613; 2606 16891 CONSTRAINT auth flow_state flow_state_pkey supabase_auth_admin
+5568; 2606 16909 CONSTRAINT auth identities identities_pkey supabase_auth_admin
+5570; 2606 16919 CONSTRAINT auth identities identities_provider_id_provider_unique supabase_auth_admin
+5557; 2606 16524 CONSTRAINT auth instances instances_pkey supabase_auth_admin
+5592; 2606 16778 CONSTRAINT auth mfa_amr_claims mfa_amr_claims_session_id_authentication_method_pkey supabase_auth_admin
+5588; 2606 16766 CONSTRAINT auth mfa_challenges mfa_challenges_pkey supabase_auth_admin
+5580; 2606 16959 CONSTRAINT auth mfa_factors mfa_factors_last_challenged_at_key supabase_auth_admin
+5582; 2606 16753 CONSTRAINT auth mfa_factors mfa_factors_pkey supabase_auth_admin
+5676; 2606 17227 CONSTRAINT auth mfa_recovery_code_sets mfa_recovery_code_sets_mfa_factor_id_key supabase_auth_admin
+5678; 2606 17223 CONSTRAINT auth mfa_recovery_code_sets mfa_recovery_code_sets_pkey supabase_auth_admin
+5680; 2606 17225 CONSTRAINT auth mfa_recovery_code_sets mfa_recovery_code_sets_user_id_key supabase_auth_admin
+5682; 2606 17245 CONSTRAINT auth mfa_recovery_codes mfa_recovery_codes_pkey supabase_auth_admin
+5627; 2606 17018 CONSTRAINT auth oauth_authorizations oauth_authorizations_authorization_code_key supabase_auth_admin
+5629; 2606 17016 CONSTRAINT auth oauth_authorizations oauth_authorizations_authorization_id_key supabase_auth_admin
+5631; 2606 17014 CONSTRAINT auth oauth_authorizations oauth_authorizations_pkey supabase_auth_admin
+5641; 2606 17076 CONSTRAINT auth oauth_client_states oauth_client_states_pkey supabase_auth_admin
+5624; 2606 16978 CONSTRAINT auth oauth_clients oauth_clients_pkey supabase_auth_admin
+5635; 2606 17040 CONSTRAINT auth oauth_consents oauth_consents_pkey supabase_auth_admin
+5637; 2606 17042 CONSTRAINT auth oauth_consents oauth_consents_user_client_unique supabase_auth_admin
+5618; 2606 16944 CONSTRAINT auth one_time_tokens one_time_tokens_pkey supabase_auth_admin
+5551; 2606 16514 CONSTRAINT auth refresh_tokens refresh_tokens_pkey supabase_auth_admin
+5554; 2606 16695 CONSTRAINT auth refresh_tokens refresh_tokens_token_unique supabase_auth_admin
+5602; 2606 16825 CONSTRAINT auth saml_providers saml_providers_entity_id_key supabase_auth_admin
+5604; 2606 16823 CONSTRAINT auth saml_providers saml_providers_pkey supabase_auth_admin
+5609; 2606 16839 CONSTRAINT auth saml_relay_states saml_relay_states_pkey supabase_auth_admin
+5562; 2606 16537 CONSTRAINT auth schema_migrations schema_migrations_pkey supabase_auth_admin
+5671; 2606 17204 CONSTRAINT auth scim_tokens scim_tokens_pkey supabase_auth_admin
+5663; 2606 17174 CONSTRAINT auth scim_users scim_users_pkey supabase_auth_admin
+5575; 2606 16716 CONSTRAINT auth sessions sessions_pkey supabase_auth_admin
+5599; 2606 16806 CONSTRAINT auth sso_domains sso_domains_pkey supabase_auth_admin
+5594; 2606 16797 CONSTRAINT auth sso_providers sso_providers_pkey supabase_auth_admin
+5544; 2606 16879 CONSTRAINT auth users users_phone_key supabase_auth_admin
+5546; 2606 16501 CONSTRAINT auth users users_pkey supabase_auth_admin
+5656; 2606 17154 CONSTRAINT auth webauthn_challenges webauthn_challenges_pkey supabase_auth_admin
+5652; 2606 17137 CONSTRAINT auth webauthn_credentials webauthn_credentials_pkey supabase_auth_admin
+5740; 2606 19661 CONSTRAINT public absensi absensi_pkey postgres
+5775; 2606 19663 CONSTRAINT public activity_log activity_log_pkey postgres
+5779; 2606 19665 CONSTRAINT public app_sessions app_sessions_pkey postgres
+5781; 2606 19667 CONSTRAINT public app_sessions app_sessions_token_hash_key postgres
+5787; 2606 19669 CONSTRAINT public approval_log approval_log_pkey postgres
+5792; 2606 19671 CONSTRAINT public attendance_adjustment_audit attendance_adjustment_audit_pkey postgres
+5804; 2606 19673 CONSTRAINT public attendance_employee_branch_history attendance_branch_history_employee_from_uq postgres
+5795; 2606 19675 CONSTRAINT public attendance_calendar_overrides attendance_calendar_override_date_scope_uq postgres
+5797; 2606 19677 CONSTRAINT public attendance_calendar_overrides attendance_calendar_overrides_pkey postgres
+5801; 2606 19679 CONSTRAINT public attendance_calendar_source_days attendance_calendar_source_days_pkey postgres
+5806; 2606 19681 CONSTRAINT public attendance_employee_branch_history attendance_employee_branch_history_pkey postgres
+5809; 2606 19683 CONSTRAINT public attendance_schedule_rules attendance_schedule_rules_branch_day_from_uq postgres
+5811; 2606 19685 CONSTRAINT public attendance_schedule_rules attendance_schedule_rules_pkey postgres
+5815; 2606 19687 CONSTRAINT public employee_documents employee_documents_pkey postgres
+5818; 2606 19689 CONSTRAINT public face_sessions face_sessions_pkey postgres
+5824; 2606 19691 CONSTRAINT public hr_reimbursement_attachment_uploads hr_reimbursement_attachment_uploads_pkey postgres
+5826; 2606 19693 CONSTRAINT public hr_reimbursement_period_locks hr_reimbursement_period_locks_pkey postgres
+5517; 2606 20210 CHECK CONSTRAINT public hr_reimbursement_requests hr_reimbursement_requests_cancel_status_check postgres
+5830; 2606 19695 CONSTRAINT public hr_reimbursement_requests hr_reimbursement_requests_pkey postgres
+5520; 2606 20209 CHECK CONSTRAINT public hr_reimbursement_requests hr_reimbursement_requests_status_check postgres
+5833; 2606 19697 CONSTRAINT public hris_feature_migrations hris_feature_migrations_pkey postgres
+5835; 2606 19699 CONSTRAINT public hris_notification_reads hris_notification_reads_pkey postgres
+5838; 2606 19701 CONSTRAINT public incentive_employee_exclusions incentive_employee_exclusions_pkey postgres
+5841; 2606 19703 CONSTRAINT public incentive_formula_versions incentive_formula_versions_pkey postgres
+5843; 2606 19705 CONSTRAINT public incentive_formula_versions incentive_formula_versions_version_no_key postgres
+5845; 2606 19707 CONSTRAINT public incentive_reimbursement_limits incentive_reimbursement_limits_pkey postgres
+5847; 2606 19709 CONSTRAINT public incentive_signatory_configs incentive_signatory_configs_pkey postgres
+5849; 2606 19711 CONSTRAINT public incentive_underpayments incentive_underpayments_pkey postgres
+5771; 2606 19713 CONSTRAINT public karyawan karyawan_employee_id_key postgres
+5773; 2606 19715 CONSTRAINT public karyawan karyawan_pkey postgres
+5853; 2606 19717 CONSTRAINT public login_attempts login_attempts_pkey postgres
+5855; 2606 19719 CONSTRAINT public lokasi_kantor lokasi_kantor_pkey postgres
+5857; 2606 19721 CONSTRAINT public master_cuti master_cuti_pkey postgres
+5493; 2606 20208 CHECK CONSTRAINT public pengajuan_cuti pengajuan_cuti_cancel_status_check postgres
+5762; 2606 19723 CONSTRAINT public pengajuan_cuti pengajuan_cuti_pkey postgres
+5495; 2606 20206 CHECK CONSTRAINT public pengajuan_cuti pengajuan_cuti_status_atasan_check postgres
+5496; 2606 20207 CHECK CONSTRAINT public pengajuan_cuti pengajuan_cuti_status_hr_check postgres
+5859; 2606 19725 CONSTRAINT public photo_retention_config photo_retention_config_pkey postgres
+5865; 2606 20113 CONSTRAINT public rh_app_rules rh_app_rules_pkey postgres
+5861; 2606 19727 CONSTRAINT public settings settings_pkey postgres
+5863; 2606 19729 CONSTRAINT public sisa_cuti sisa_cuti_pkey postgres
+5483; 2606 17505 CHECK CONSTRAINT realtime messages messages_payload_exclusive supabase_realtime_admin
+5709; 2606 17507 CONSTRAINT realtime messages messages_pkey supabase_realtime_admin
+5715; 2606 17509 CONSTRAINT realtime subscription pk_subscription supabase_realtime_admin
+5712; 2606 17511 CONSTRAINT realtime schema_migrations schema_migrations_pkey supabase_admin
+5727; 2606 17624 CONSTRAINT storage bucket_lifecycle_states bucket_lifecycle_states_pkey supabase_storage_admin
+5718; 2606 17563 CONSTRAINT storage buckets_analytics buckets_analytics_pkey supabase_storage_admin
+5690; 2606 17282 CONSTRAINT storage buckets buckets_pkey supabase_storage_admin
+5721; 2606 17531 CONSTRAINT storage buckets_vectors buckets_vectors_pkey supabase_storage_admin
+5730; 2606 17647 CONSTRAINT storage lifecycle_abandoned_artifacts lifecycle_abandoned_artifacts_pkey supabase_storage_admin
+5685; 2606 17273 CONSTRAINT storage migrations migrations_name_key supabase_storage_admin
+5687; 2606 17271 CONSTRAINT storage migrations migrations_pkey supabase_storage_admin
+5701; 2606 17294 CONSTRAINT storage objects objects_pkey supabase_storage_admin
+5707; 2606 17356 CONSTRAINT storage s3_multipart_uploads_parts s3_multipart_uploads_parts_pkey supabase_storage_admin
+5704; 2606 17341 CONSTRAINT storage s3_multipart_uploads s3_multipart_uploads_pkey supabase_storage_admin
+5724; 2606 17541 CONSTRAINT storage vector_indexes vector_indexes_pkey supabase_storage_admin
+5560; 1259 16532 INDEX auth audit_logs_instance_id_idx supabase_auth_admin
+5530; 1259 16705 INDEX auth confirmation_token_idx supabase_auth_admin
+5642; 1259 17121 INDEX auth custom_oauth_providers_created_at_idx supabase_auth_admin
+5643; 1259 17120 INDEX auth custom_oauth_providers_enabled_idx supabase_auth_admin
+5644; 1259 17118 INDEX auth custom_oauth_providers_identifier_idx supabase_auth_admin
+5649; 1259 17119 INDEX auth custom_oauth_providers_provider_type_idx supabase_auth_admin
+5531; 1259 16707 INDEX auth email_change_token_current_idx supabase_auth_admin
+5532; 1259 16708 INDEX auth email_change_token_new_idx supabase_auth_admin
+5578; 1259 16787 INDEX auth factor_id_created_at_idx supabase_auth_admin
+5611; 1259 16895 INDEX auth flow_state_created_at_idx supabase_auth_admin
+5566; 1259 16875 INDEX auth identities_email_idx supabase_auth_admin
+7569; 0 0 COMMENT auth INDEX identities_email_idx supabase_auth_admin
+5571; 1259 16702 INDEX auth identities_user_id_idx supabase_auth_admin
+5614; 1259 16892 INDEX auth idx_auth_code supabase_auth_admin
+5639; 1259 17077 INDEX auth idx_oauth_client_states_created_at supabase_auth_admin
+5615; 1259 16893 INDEX auth idx_user_id_auth_method supabase_auth_admin
+5533; 1259 17254 INDEX auth idx_users_created_at_desc supabase_auth_admin
+5534; 1259 17253 INDEX auth idx_users_email supabase_auth_admin
+5535; 1259 17255 INDEX auth idx_users_last_sign_in_at_desc supabase_auth_admin
+5536; 1259 17256 INDEX auth idx_users_name supabase_auth_admin
+5586; 1259 16898 INDEX auth mfa_challenge_created_at_idx supabase_auth_admin
+5583; 1259 16759 INDEX auth mfa_factors_user_friendly_name_unique supabase_auth_admin
+5584; 1259 16904 INDEX auth mfa_factors_user_id_idx supabase_auth_admin
+5683; 1259 17251 INDEX auth mfa_recovery_codes_set_id_idx supabase_auth_admin
+5625; 1259 17029 INDEX auth oauth_auth_pending_exp_idx supabase_auth_admin
+5622; 1259 16982 INDEX auth oauth_clients_deleted_at_idx supabase_auth_admin
+5632; 1259 17055 INDEX auth oauth_consents_active_client_idx supabase_auth_admin
+5633; 1259 17053 INDEX auth oauth_consents_active_user_client_idx supabase_auth_admin
+5638; 1259 17054 INDEX auth oauth_consents_user_order_idx supabase_auth_admin
+5616; 1259 17252 INDEX auth one_time_tokens_link_token_hash_hash_idx supabase_auth_admin
+5619; 1259 16951 INDEX auth one_time_tokens_relates_to_hash_idx supabase_auth_admin
+5620; 1259 16950 INDEX auth one_time_tokens_token_hash_hash_idx supabase_auth_admin
+5621; 1259 16952 INDEX auth one_time_tokens_user_id_token_type_key supabase_auth_admin
+5537; 1259 16709 INDEX auth reauthentication_token_idx supabase_auth_admin
+5538; 1259 16706 INDEX auth recovery_token_idx supabase_auth_admin
+5547; 1259 16515 INDEX auth refresh_tokens_instance_id_idx supabase_auth_admin
+5548; 1259 16516 INDEX auth refresh_tokens_instance_id_user_id_idx supabase_auth_admin
+5549; 1259 16701 INDEX auth refresh_tokens_parent_idx supabase_auth_admin
+5552; 1259 16789 INDEX auth refresh_tokens_session_id_revoked_idx supabase_auth_admin
+5555; 1259 16894 INDEX auth refresh_tokens_updated_at_idx supabase_auth_admin
+5605; 1259 16831 INDEX auth saml_providers_sso_provider_id_idx supabase_auth_admin
+5606; 1259 16896 INDEX auth saml_relay_states_created_at_idx supabase_auth_admin
+5607; 1259 16846 INDEX auth saml_relay_states_for_email_idx supabase_auth_admin
+5610; 1259 16845 INDEX auth saml_relay_states_sso_provider_id_idx supabase_auth_admin
+5669; 1259 17212 INDEX auth scim_tokens_expires_at_idx supabase_auth_admin
+5672; 1259 17213 INDEX auth scim_tokens_revoked_at_idx supabase_auth_admin
+5673; 1259 17211 INDEX auth scim_tokens_sso_provider_id_idx supabase_auth_admin
+5674; 1259 17210 INDEX auth scim_tokens_token_hash_key supabase_auth_admin
+5658; 1259 17190 INDEX auth scim_users_created_at_idx supabase_auth_admin
+5659; 1259 17193 INDEX auth scim_users_deleted_at_idx supabase_auth_admin
+5660; 1259 17186 INDEX auth scim_users_external_id_key supabase_auth_admin
+5661; 1259 17188 INDEX auth scim_users_id_idx supabase_auth_admin
+5664; 1259 17192 INDEX auth scim_users_sso_provider_id_idx supabase_auth_admin
+5665; 1259 17191 INDEX auth scim_users_updated_at_idx supabase_auth_admin
+5666; 1259 17187 INDEX auth scim_users_user_id_idx supabase_auth_admin
+5667; 1259 17189 INDEX auth scim_users_user_name_idx supabase_auth_admin
+5668; 1259 17185 INDEX auth scim_users_user_name_key supabase_auth_admin
+5572; 1259 16897 INDEX auth sessions_not_after_idx supabase_auth_admin
+5573; 1259 17067 INDEX auth sessions_oauth_client_id_idx supabase_auth_admin
+5576; 1259 16788 INDEX auth sessions_user_id_idx supabase_auth_admin
+5597; 1259 16813 INDEX auth sso_domains_domain_idx supabase_auth_admin
+5600; 1259 16812 INDEX auth sso_domains_sso_provider_id_idx supabase_auth_admin
+5595; 1259 16798 INDEX auth sso_providers_resource_id_idx supabase_auth_admin
+5596; 1259 16960 INDEX auth sso_providers_resource_id_pattern_idx supabase_auth_admin
+5585; 1259 16957 INDEX auth unique_phone_factor_per_user supabase_auth_admin
+5577; 1259 16786 INDEX auth user_id_created_at_idx supabase_auth_admin
+5539; 1259 16866 INDEX auth users_email_partial_key supabase_auth_admin
+7570; 0 0 COMMENT auth INDEX users_email_partial_key supabase_auth_admin
+5540; 1259 16703 INDEX auth users_instance_id_email_idx supabase_auth_admin
+5541; 1259 16505 INDEX auth users_instance_id_idx supabase_auth_admin
+5542; 1259 16921 INDEX auth users_is_anonymous_idx supabase_auth_admin
+5654; 1259 17161 INDEX auth webauthn_challenges_expires_at_idx supabase_auth_admin
+5657; 1259 17160 INDEX auth webauthn_challenges_user_id_idx supabase_auth_admin
+5650; 1259 17143 INDEX auth webauthn_credentials_credential_id_key supabase_auth_admin
+5653; 1259 17144 INDEX auth webauthn_credentials_user_id_idx supabase_auth_admin
+5785; 1259 19730 INDEX public approval_log_employee_notification_recent_idx postgres
+5822; 1259 19731 INDEX public hr_reimbursement_attachment_uploads_owner_idx postgres
+5827; 1259 19732 INDEX public hr_reimbursement_requests_employee_period_idx postgres
+5828; 1259 19733 INDEX public hr_reimbursement_requests_pending_idx postgres
+5741; 1259 19734 INDEX public idx_absensi_atasan_id postgres
+5742; 1259 19735 INDEX public idx_absensi_atasan_status postgres
+5743; 1259 19736 INDEX public idx_absensi_attendance_branch_snapshot postgres
+5744; 1259 19737 INDEX public idx_absensi_attendance_punctuality postgres
+5745; 1259 19738 INDEX public idx_absensi_emp_status postgres
+5746; 1259 19739 INDEX public idx_absensi_employee_tanggal postgres
+5747; 1259 19740 INDEX public idx_absensi_photo_retention_due postgres
+5748; 1259 19741 INDEX public idx_absensi_status_approval postgres
+5749; 1259 20041 INDEX public idx_absensi_storage_path postgres
+5750; 1259 19742 INDEX public idx_absensi_tanggal_status postgres
+5751; 1259 20039 INDEX public idx_absensi_tanggal_tipe_status postgres
+5752; 1259 19743 INDEX public idx_absensi_timestamp postgres
+5776; 1259 19744 INDEX public idx_actlog_emp postgres
+5777; 1259 19745 INDEX public idx_actlog_time postgres
+5782; 1259 20038 INDEX public idx_app_sessions_active_token postgres
+5783; 1259 19746 INDEX public idx_app_sessions_employee_id postgres
+5784; 1259 19747 INDEX public idx_app_sessions_token_hash postgres
+5788; 1259 20042 INDEX public idx_approval_log_notif_all postgres
+5789; 1259 19748 INDEX public idx_approval_log_target_id postgres
+5790; 1259 19749 INDEX public idx_approval_log_timestamp postgres
+5807; 1259 19750 INDEX public idx_att_branch_history_lookup postgres
+5798; 1259 19751 INDEX public idx_att_calendar_override_date postgres
+5799; 1259 20036 INDEX public idx_att_calendar_override_date_btrim postgres
+5802; 1259 19752 INDEX public idx_att_calendar_source_date postgres
+5812; 1259 19753 INDEX public idx_att_schedule_effective postgres
+5813; 1259 20035 INDEX public idx_att_schedule_effective_btrim postgres
+5793; 1259 19754 INDEX public idx_attendance_adjustment_audit_employee_date postgres
+5754; 1259 19755 INDEX public idx_cuti_approval postgres
+5755; 1259 19756 INDEX public idx_cuti_emp_status postgres
+5756; 1259 19757 INDEX public idx_cuti_employee_id postgres
+5757; 1259 19758 INDEX public idx_cuti_status_atasan postgres
+5758; 1259 19759 INDEX public idx_cuti_status_hr postgres
+5759; 1259 19760 INDEX public idx_cuti_timestamp postgres
+5816; 1259 19761 INDEX public idx_empdoc_emp postgres
+5819; 1259 19762 INDEX public idx_face_sessions_employee_id postgres
+5820; 1259 19763 INDEX public idx_face_sessions_expires_at postgres
+5821; 1259 19764 INDEX public idx_face_sessions_status postgres
+5831; 1259 20040 INDEX public idx_hr_reimbursement_period_status_emp postgres
+5839; 1259 19765 INDEX public idx_incentive_formula_effective postgres
+5763; 1259 19766 INDEX public idx_karyawan_approval_line postgres
+5764; 1259 19767 INDEX public idx_karyawan_approval_line_id postgres
+5765; 1259 19768 INDEX public idx_karyawan_branch postgres
+5766; 1259 19769 INDEX public idx_karyawan_employee_id postgres
+5767; 1259 19770 INDEX public idx_karyawan_role postgres
+5768; 1259 19771 INDEX public idx_karyawan_status_akun postgres
+5769; 1259 20037 INDEX public idx_karyawan_upper_btrim_emp_id postgres
+5850; 1259 19772 INDEX public idx_login_attempts_created_at postgres
+5851; 1259 19773 INDEX public idx_login_attempts_employee_id postgres
+5760; 1259 20034 INDEX public idx_pengajuan_cuti_approved_emp_dates postgres
+5836; 1259 19774 INDEX public incentive_employee_exclusions_active_idx postgres
+5753; 1259 19775 INDEX public uniq_absensi_valid postgres
+5713; 1259 17512 INDEX realtime ix_realtime_subscription_entity supabase_realtime_admin
+5710; 1259 17513 INDEX realtime messages_replay_index supabase_realtime_admin
+5716; 1259 17514 INDEX realtime subscription_subscription_id_entity_filters_hash_key supabase_realtime_admin
+5688; 1259 17283 INDEX storage bname supabase_storage_admin
+5725; 1259 17630 INDEX storage bucket_lifecycle_states_due_idx supabase_storage_admin
+5719; 1259 17564 INDEX storage buckets_analytics_unique_name_idx supabase_storage_admin
+5702; 1259 17367 INDEX storage idx_multipart_uploads_list supabase_storage_admin
+5705; 1259 20056 INDEX storage idx_multipart_uploads_parts_upload_part supabase_storage_admin
+5691; 1259 17332 INDEX storage idx_objects_bucket_id_name supabase_storage_admin
+5692; 1259 17571 INDEX storage idx_objects_bucket_id_name_lower supabase_storage_admin
+5693; 1259 17585 INDEX storage idx_objects_current_version supabase_storage_admin
+5694; 1259 17609 INDEX storage idx_objects_delete_markers supabase_storage_admin
+5695; 1259 17586 INDEX storage idx_objects_null_version supabase_storage_admin
+5728; 1259 17648 INDEX storage lifecycle_abandoned_artifacts_attempted_at_idx supabase_storage_admin
+5696; 1259 17301 INDEX storage name_prefix_search supabase_storage_admin
+5697; 1259 17632 INDEX storage objects_archived_due_idx supabase_storage_admin
+5698; 1259 17631 INDEX storage objects_archived_order_uq supabase_storage_admin
+5699; 1259 17584 INDEX storage objects_bucket_id_name_version_key supabase_storage_admin
+5722; 1259 17551 INDEX storage vector_indexes_name_bucket_id_idx supabase_storage_admin
+5929; 2620 20176 TRIGGER public absensi aaa_rh_normalize_absensi_area_trg postgres
+5936; 2620 20212 TRIGGER public pengajuan_cuti rh_trg_prevent_cuti_overlap postgres
+5930; 2620 19776 TRIGGER public absensi trg_attendance_capture_schedule_snapshot postgres
+5941; 2620 19777 TRIGGER public karyawan trg_attendance_seed_employee_branch postgres
+5942; 2620 19778 TRIGGER public karyawan trg_attendance_track_employee_branch postgres
+5931; 2620 19779 TRIGGER public absensi trg_hris_activity_absensi postgres
+5948; 2620 19780 TRIGGER public attendance_schedule_rules trg_hris_activity_attendance_schedule postgres
+5947; 2620 19781 TRIGGER public attendance_employee_branch_history trg_hris_activity_branch_history postgres
+5945; 2620 19782 TRIGGER public attendance_calendar_overrides trg_hris_activity_calendar_overrides postgres
+5946; 2620 19783 TRIGGER public attendance_calendar_source_days trg_hris_activity_calendar_source_days postgres
+5949; 2620 19784 TRIGGER public incentive_employee_exclusions trg_hris_activity_incentive_exclusion postgres
+5950; 2620 19785 TRIGGER public incentive_formula_versions trg_hris_activity_incentive_formula postgres
+5951; 2620 19786 TRIGGER public incentive_signatory_configs trg_hris_activity_incentive_signatory postgres
+5943; 2620 19787 TRIGGER public karyawan trg_hris_activity_karyawan postgres
+5952; 2620 19788 TRIGGER public lokasi_kantor trg_hris_activity_lokasi_kantor postgres
+5953; 2620 19789 TRIGGER public master_cuti trg_hris_activity_master_cuti postgres
+5954; 2620 19790 TRIGGER public photo_retention_config trg_hris_activity_photo_retention postgres
+5955; 2620 19791 TRIGGER public settings trg_hris_activity_settings postgres
+5937; 2620 19792 TRIGGER public pengajuan_cuti trg_hris_activity_timeoff postgres
+5932; 2620 19793 TRIGGER public absensi trg_hris_log_attendance_approval_change postgres
+5938; 2620 19794 TRIGGER public pengajuan_cuti trg_hris_log_timeoff_approval_change postgres
+5933; 2620 20153 TRIGGER public absensi trg_hris_validate_outside_location postgres
+5939; 2620 19796 TRIGGER public pengajuan_cuti trg_hris_validate_timeoff_h7 postgres
+5944; 2620 19797 TRIGGER public karyawan trg_karyawan_normalize_profile_uppercase postgres
+5940; 2620 19798 TRIGGER public pengajuan_cuti trg_pengajuan_cuti_normalize_employee_name postgres
+5934; 2620 20154 TRIGGER public absensi trg_z_reholz_attendance_incentive_guard postgres
+5935; 2620 20177 TRIGGER public absensi zzz_rh_normalize_absensi_area_trg postgres
+5928; 2620 17515 TRIGGER realtime subscription tr_check_filters supabase_realtime_admin
+5917; 2620 17465 TRIGGER storage buckets enforce_bucket_name_length_trigger supabase_storage_admin
+5918; 2620 17611 TRIGGER storage buckets enforce_versioning_status_transition supabase_storage_admin
+5919; 2620 17634 TRIGGER storage buckets protect_active_lifecycle_states supabase_storage_admin
+5920; 2620 17592 TRIGGER storage buckets protect_bucket_control_insert supabase_storage_admin
+5921; 2620 17593 TRIGGER storage buckets protect_bucket_control_update supabase_storage_admin
+5922; 2620 17594 TRIGGER storage buckets protect_bucket_control_update_role supabase_storage_admin
+5923; 2620 17573 TRIGGER storage buckets protect_buckets_delete supabase_storage_admin
+5926; 2620 17574 TRIGGER storage objects protect_objects_delete supabase_storage_admin
+5927; 2620 17320 TRIGGER storage objects update_objects_updated_at supabase_storage_admin
+5924; 2620 17638 TRIGGER storage buckets wake_lifecycle_on_policy_write supabase_storage_admin
+5925; 2620 17637 TRIGGER storage buckets wake_lifecycle_on_versioning_enable supabase_storage_admin
+5867; 2606 16689 FK CONSTRAINT auth identities identities_user_id_fkey supabase_auth_admin
+5872; 2606 16779 FK CONSTRAINT auth mfa_amr_claims mfa_amr_claims_session_id_fkey supabase_auth_admin
+5871; 2606 16767 FK CONSTRAINT auth mfa_challenges mfa_challenges_auth_factor_id_fkey supabase_auth_admin
+5870; 2606 16754 FK CONSTRAINT auth mfa_factors mfa_factors_user_id_fkey supabase_auth_admin
+5887; 2606 17233 FK CONSTRAINT auth mfa_recovery_code_sets mfa_recovery_code_sets_mfa_factor_id_fkey supabase_auth_admin
+5888; 2606 17228 FK CONSTRAINT auth mfa_recovery_code_sets mfa_recovery_code_sets_user_id_fkey supabase_auth_admin
+5889; 2606 17246 FK CONSTRAINT auth mfa_recovery_codes mfa_recovery_codes_mfa_recovery_code_set_id_fkey supabase_auth_admin
+5878; 2606 17019 FK CONSTRAINT auth oauth_authorizations oauth_authorizations_client_id_fkey supabase_auth_admin
+5879; 2606 17024 FK CONSTRAINT auth oauth_authorizations oauth_authorizations_user_id_fkey supabase_auth_admin
+5880; 2606 17048 FK CONSTRAINT auth oauth_consents oauth_consents_client_id_fkey supabase_auth_admin
+5881; 2606 17043 FK CONSTRAINT auth oauth_consents oauth_consents_user_id_fkey supabase_auth_admin
+5877; 2606 16945 FK CONSTRAINT auth one_time_tokens one_time_tokens_user_id_fkey supabase_auth_admin
+5866; 2606 16722 FK CONSTRAINT auth refresh_tokens refresh_tokens_session_id_fkey supabase_auth_admin
+5874; 2606 16826 FK CONSTRAINT auth saml_providers saml_providers_sso_provider_id_fkey supabase_auth_admin
+5875; 2606 16899 FK CONSTRAINT auth saml_relay_states saml_relay_states_flow_state_id_fkey supabase_auth_admin
+5876; 2606 16840 FK CONSTRAINT auth saml_relay_states saml_relay_states_sso_provider_id_fkey supabase_auth_admin
+5886; 2606 17205 FK CONSTRAINT auth scim_tokens scim_tokens_sso_provider_id_fkey supabase_auth_admin
+5884; 2606 17175 FK CONSTRAINT auth scim_users scim_users_sso_provider_id_fkey supabase_auth_admin
+5885; 2606 17180 FK CONSTRAINT auth scim_users scim_users_user_id_fkey supabase_auth_admin
+5868; 2606 17062 FK CONSTRAINT auth sessions sessions_oauth_client_id_fkey supabase_auth_admin
+5869; 2606 16717 FK CONSTRAINT auth sessions sessions_user_id_fkey supabase_auth_admin
+5873; 2606 16807 FK CONSTRAINT auth sso_domains sso_domains_sso_provider_id_fkey supabase_auth_admin
+5883; 2606 17155 FK CONSTRAINT auth webauthn_challenges webauthn_challenges_user_id_fkey supabase_auth_admin
+5882; 2606 17138 FK CONSTRAINT auth webauthn_credentials webauthn_credentials_user_id_fkey supabase_auth_admin
+5896; 2606 19800 FK CONSTRAINT public absensi absensi_employee_id_fkey postgres
+5900; 2606 19805 FK CONSTRAINT public app_sessions app_sessions_employee_id_fkey postgres
+5901; 2606 19810 FK CONSTRAINT public employee_documents employee_documents_employee_id_fkey postgres
+5902; 2606 19815 FK CONSTRAINT public face_sessions face_sessions_employee_id_fkey postgres
+5903; 2606 19820 FK CONSTRAINT public hr_reimbursement_attachment_uploads hr_reimbursement_attachment_uploads_employee_id_fkey postgres
+5904; 2606 19825 FK CONSTRAINT public hr_reimbursement_attachment_uploads hr_reimbursement_attachment_uploads_request_id_fkey postgres
+5905; 2606 19830 FK CONSTRAINT public hr_reimbursement_period_locks hr_reimbursement_period_locks_employee_id_fkey postgres
+5906; 2606 19835 FK CONSTRAINT public hr_reimbursement_requests hr_reimbursement_requests_employee_id_fkey postgres
+5907; 2606 19840 FK CONSTRAINT public incentive_employee_exclusions incentive_employee_exclusions_employee_id_fkey postgres
+5908; 2606 19845 FK CONSTRAINT public incentive_employee_exclusions incentive_employee_exclusions_updated_by_employee_id_fkey postgres
+5909; 2606 19850 FK CONSTRAINT public incentive_formula_versions incentive_formula_versions_created_by_employee_id_fkey postgres
+5910; 2606 19855 FK CONSTRAINT public incentive_reimbursement_limits incentive_reimbursement_limits_updated_by_employee_id_fkey postgres
+5911; 2606 19860 FK CONSTRAINT public incentive_signatory_configs incentive_signatory_configs_approved_by_employee_id_fkey postgres
+5912; 2606 19865 FK CONSTRAINT public incentive_signatory_configs incentive_signatory_configs_prepared_by_employee_id_fkey postgres
+5913; 2606 19870 FK CONSTRAINT public incentive_signatory_configs incentive_signatory_configs_updated_by_employee_id_fkey postgres
+5914; 2606 19875 FK CONSTRAINT public incentive_underpayments incentive_underpayments_employee_id_fkey postgres
+5897; 2606 19880 FK CONSTRAINT public pengajuan_cuti pengajuan_cuti_delegate_to_fkey postgres
+5898; 2606 19885 FK CONSTRAINT public pengajuan_cuti pengajuan_cuti_employee_id_fkey postgres
+5899; 2606 19890 FK CONSTRAINT public pengajuan_cuti pengajuan_cuti_kode_cuti_fkey postgres
+5915; 2606 19895 FK CONSTRAINT public sisa_cuti sisa_cuti_employee_id_fkey postgres
+5916; 2606 19900 FK CONSTRAINT public sisa_cuti sisa_cuti_kode_cuti_fkey postgres
+5895; 2606 17625 FK CONSTRAINT storage bucket_lifecycle_states bucket_lifecycle_states_bucket_id_fkey supabase_storage_admin
+5890; 2606 17295 FK CONSTRAINT storage objects objects_bucketId_fkey supabase_storage_admin
+5891; 2606 17342 FK CONSTRAINT storage s3_multipart_uploads s3_multipart_uploads_bucket_id_fkey supabase_storage_admin
+5892; 2606 17362 FK CONSTRAINT storage s3_multipart_uploads_parts s3_multipart_uploads_parts_bucket_id_fkey supabase_storage_admin
+5893; 2606 17357 FK CONSTRAINT storage s3_multipart_uploads_parts s3_multipart_uploads_parts_upload_id_fkey supabase_storage_admin
+5894; 2606 17542 FK CONSTRAINT storage vector_indexes vector_indexes_bucket_id_fkey supabase_storage_admin
+6112; 0 16525 ROW SECURITY auth audit_log_entries supabase_auth_admin
+6123; 0 16885 ROW SECURITY auth flow_state supabase_auth_admin
+6114; 0 16682 ROW SECURITY auth identities supabase_auth_admin
+6111; 0 16518 ROW SECURITY auth instances supabase_auth_admin
+6118; 0 16772 ROW SECURITY auth mfa_amr_claims supabase_auth_admin
+6117; 0 16760 ROW SECURITY auth mfa_challenges supabase_auth_admin
+6116; 0 16747 ROW SECURITY auth mfa_factors supabase_auth_admin
+6124; 0 16935 ROW SECURITY auth one_time_tokens supabase_auth_admin
+6110; 0 16507 ROW SECURITY auth refresh_tokens supabase_auth_admin
+6121; 0 16814 ROW SECURITY auth saml_providers supabase_auth_admin
+6122; 0 16832 ROW SECURITY auth saml_relay_states supabase_auth_admin
+6113; 0 16533 ROW SECURITY auth schema_migrations supabase_auth_admin
+6115; 0 16712 ROW SECURITY auth sessions supabase_auth_admin
+6120; 0 16799 ROW SECURITY auth sso_domains supabase_auth_admin
+6119; 0 16790 ROW SECURITY auth sso_providers supabase_auth_admin
+6109; 0 16495 ROW SECURITY auth users supabase_auth_admin
+6136; 0 19219 ROW SECURITY public absensi postgres
+6139; 0 19430 ROW SECURITY public activity_log postgres
+6140; 0 19438 ROW SECURITY public app_sessions postgres
+6141; 0 19446 ROW SECURITY public approval_log postgres
+6142; 0 19452 ROW SECURITY public attendance_adjustment_audit postgres
+6143; 0 19460 ROW SECURITY public attendance_calendar_overrides postgres
+6144; 0 19470 ROW SECURITY public attendance_calendar_source_days postgres
+6145; 0 19477 ROW SECURITY public attendance_employee_branch_history postgres
+6146; 0 19485 ROW SECURITY public attendance_schedule_rules postgres
+6147; 0 19502 ROW SECURITY public employee_documents postgres
+6148; 0 19509 ROW SECURITY public face_sessions postgres
+6149; 0 19518 ROW SECURITY public hr_reimbursement_attachment_uploads postgres
+6150; 0 19526 ROW SECURITY public hr_reimbursement_period_locks postgres
+6151; 0 19533 ROW SECURITY public hr_reimbursement_requests postgres
+6152; 0 19552 ROW SECURITY public hris_feature_migrations postgres
+6153; 0 19559 ROW SECURITY public hris_notification_reads postgres
+6154; 0 19565 ROW SECURITY public incentive_employee_exclusions postgres
+6155; 0 19574 ROW SECURITY public incentive_formula_versions postgres
+6156; 0 19583 ROW SECURITY public incentive_reimbursement_limits postgres
+6157; 0 19595 ROW SECURITY public incentive_signatory_configs postgres
+6158; 0 19602 ROW SECURITY public incentive_underpayments postgres
+6138; 0 19364 ROW SECURITY public karyawan postgres
+6159; 0 19612 ROW SECURITY public login_attempts postgres
+6160; 0 19620 ROW SECURITY public lokasi_kantor postgres
+6161; 0 19629 ROW SECURITY public master_cuti postgres
+6137; 0 19259 ROW SECURITY public pengajuan_cuti postgres
+6162; 0 19639 ROW SECURITY public photo_retention_config postgres
+6165; 0 20104 ROW SECURITY public rh_app_rules postgres
+6163; 0 19644 ROW SECURITY public settings postgres
+6164; 0 19650 ROW SECURITY public sisa_cuti postgres
+6130; 0 17464 ROW SECURITY realtime messages supabase_realtime_admin
+6134; 0 17612 ROW SECURITY storage bucket_lifecycle_states supabase_storage_admin
+6126; 0 17274 ROW SECURITY storage buckets supabase_storage_admin
+6131; 0 17490 ROW SECURITY storage buckets_analytics supabase_storage_admin
+6132; 0 17522 ROW SECURITY storage buckets_vectors supabase_storage_admin
+6135; 0 17640 ROW SECURITY storage lifecycle_abandoned_artifacts supabase_storage_admin
+6125; 0 17266 ROW SECURITY storage migrations supabase_storage_admin
+6127; 0 17284 ROW SECURITY storage objects supabase_storage_admin
+6128; 0 17333 ROW SECURITY storage s3_multipart_uploads supabase_storage_admin
+6129; 0 17347 ROW SECURITY storage s3_multipart_uploads_parts supabase_storage_admin
+6133; 0 17532 ROW SECURITY storage vector_indexes supabase_storage_admin
+6166; 6104 16426 PUBLICATION - supabase_realtime postgres
+3931; 826 16553 DEFAULT ACL auth DEFAULT PRIVILEGES FOR SEQUENCES supabase_auth_admin
+3932; 826 16554 DEFAULT ACL auth DEFAULT PRIVILEGES FOR FUNCTIONS supabase_auth_admin
+3930; 826 16552 DEFAULT ACL auth DEFAULT PRIVILEGES FOR TABLES supabase_auth_admin
+3946; 826 17711 DEFAULT ACL cron DEFAULT PRIVILEGES FOR SEQUENCES supabase_admin
+3948; 826 17710 DEFAULT ACL cron DEFAULT PRIVILEGES FOR FUNCTIONS supabase_admin
+3947; 826 17709 DEFAULT ACL cron DEFAULT PRIVILEGES FOR TABLES supabase_admin
+3939; 826 16632 DEFAULT ACL extensions DEFAULT PRIVILEGES FOR SEQUENCES supabase_admin
+3938; 826 16631 DEFAULT ACL extensions DEFAULT PRIVILEGES FOR FUNCTIONS supabase_admin
+3937; 826 16630 DEFAULT ACL extensions DEFAULT PRIVILEGES FOR TABLES supabase_admin
+3942; 826 16587 DEFAULT ACL graphql DEFAULT PRIVILEGES FOR SEQUENCES supabase_admin
+3941; 826 16586 DEFAULT ACL graphql DEFAULT PRIVILEGES FOR FUNCTIONS supabase_admin
+3940; 826 16585 DEFAULT ACL graphql DEFAULT PRIVILEGES FOR TABLES supabase_admin
+3933; 826 16567 DEFAULT ACL graphql_public DEFAULT PRIVILEGES FOR SEQUENCES supabase_admin
+3935; 826 16566 DEFAULT ACL graphql_public DEFAULT PRIVILEGES FOR FUNCTIONS supabase_admin
+3934; 826 16565 DEFAULT ACL graphql_public DEFAULT PRIVILEGES FOR TABLES supabase_admin
+3949; 826 16490 DEFAULT ACL public DEFAULT PRIVILEGES FOR SEQUENCES postgres
+3924; 826 16491 DEFAULT ACL public DEFAULT PRIVILEGES FOR SEQUENCES supabase_admin
+3950; 826 16489 DEFAULT ACL public DEFAULT PRIVILEGES FOR FUNCTIONS postgres
+3926; 826 16493 DEFAULT ACL public DEFAULT PRIVILEGES FOR FUNCTIONS supabase_admin
+3936; 826 16488 DEFAULT ACL public DEFAULT PRIVILEGES FOR TABLES postgres
+3925; 826 16492 DEFAULT ACL public DEFAULT PRIVILEGES FOR TABLES supabase_admin
+3943; 826 16557 DEFAULT ACL realtime DEFAULT PRIVILEGES FOR SEQUENCES supabase_admin
+3944; 826 16558 DEFAULT ACL realtime DEFAULT PRIVILEGES FOR FUNCTIONS supabase_admin
+3945; 826 16556 DEFAULT ACL realtime DEFAULT PRIVILEGES FOR TABLES supabase_admin
+3929; 826 16546 DEFAULT ACL storage DEFAULT PRIVILEGES FOR SEQUENCES postgres
+3928; 826 16545 DEFAULT ACL storage DEFAULT PRIVILEGES FOR FUNCTIONS postgres
+3927; 826 16544 DEFAULT ACL storage DEFAULT PRIVILEGES FOR TABLES postgres
+5218; 3466 17654 EVENT TRIGGER - ensure_rls postgres
+5212; 3466 16571 EVENT TRIGGER - issue_graphql_placeholder supabase_admin
+5215; 3466 16650 EVENT TRIGGER - issue_pg_cron_access supabase_admin
+5217; 3466 16662 EVENT TRIGGER - issue_pg_graphql_access supabase_admin
+5216; 3466 16653 EVENT TRIGGER - issue_pg_net_access supabase_admin
+5213; 3466 16572 EVENT TRIGGER - pgrst_ddl_watch supabase_admin
+5214; 3466 16573 EVENT TRIGGER - pgrst_drop_watch supabase_admin

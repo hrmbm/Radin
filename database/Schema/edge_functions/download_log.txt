@@ -1,0 +1,11 @@
+
+Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
+Target: project hrisR (qfnlnaaamgbdfpapalvc) · production
+Found 2 function(s) to download
+Downloading Function: api
+Extracting file: /content/drive/MyDrive/Supabase_Backups/qfnlnaaamgbdfpapalvc_20261204_010649_UTC/logs/supabase_cli_workspace/supabase/functions/api/index.ts
+Downloaded Function api from project qfnlnaaamgbdfpapalvc.
+Downloading Function: photo-retention-worker
+Extracting file: /content/drive/MyDrive/Supabase_Backups/qfnlnaaamgbdfpapalvc_20261204_010649_UTC/logs/supabase_cli_workspace/supabase/functions/photo-retention-worker/index.ts
+Downloaded Function photo-retention-worker from project qfnlnaaamgbdfpapalvc.
+Successfully downloaded all functions from project qfnlnaaamgbdfpapalvc

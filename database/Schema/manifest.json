@@ -1,0 +1,74 @@
+{
+  "project_ref": "qfnlnaaamgbdfpapalvc",
+  "project_url": "https://qfnlnaaamgbdfpapalvc.supabase.co",
+  "backup_timestamp_utc": "20261204_010649_UTC",
+  "backup_directory": "/content/drive/MyDrive/Supabase_Backups/qfnlnaaamgbdfpapalvc_20261204_010649_UTC",
+  "database_data_included": true,
+  "full_database_archive_kept": true,
+  "storage_files_included": false,
+  "storage_folder_structure_included": true,
+  "storage_file_payloads_downloaded": 0,
+  "edge_functions_included": true,
+  "applicable_schemas_detected": [
+    "auth",
+    "cron",
+    "extensions",
+    "graphql",
+    "graphql_public",
+    "net",
+    "pgbouncer",
+    "public",
+    "realtime",
+    "storage",
+    "vault"
+  ],
+  "file_count_before_final_outputs": 46,
+  "status": [
+    {
+      "operation": "Project metadata",
+      "success": true,
+      "detail": ""
+    },
+    {
+      "operation": "Project service configuration",
+      "success": true,
+      "detail": ""
+    },
+    {
+      "operation": "Network restrictions",
+      "success": true,
+      "detail": ""
+    },
+    {
+      "operation": "Database inventory",
+      "success": true,
+      "detail": "11 schema terdeteksi; 10 extension"
+    },
+    {
+      "operation": "Full database dump",
+      "success": true,
+      "detail": "18,238,756 bytes; schema/data diekstrak dari snapshot yang sama"
+    },
+    {
+      "operation": "Edge Functions source",
+      "success": true,
+      "detail": "Download CLI selesai"
+    },
+    {
+      "operation": "Edge Function secret names",
+      "success": true,
+      "detail": ""
+    },
+    {
+      "operation": "Storage buckets",
+      "success": true,
+      "detail": "4 bucket"
+    },
+    {
+      "operation": "Storage folder structure",
+      "success": true,
+      "detail": "4 bucket; 38 folder dicatat; 748 file dilewati tanpa diunduh; 0 listing error"
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,11 @@
+﻿extension_name,version,schema_name,owner
+pg_cron,1.6.4,pg_catalog,supabase_admin
+pg_net,0.20.4,extensions,supabase_admin
+pg_stat_statements,1.11,extensions,postgres
+pg_trgm,1.6,extensions,supabase_admin
+pgcrypto,1.3,extensions,postgres
+plpgsql,1.0,pg_catalog,supabase_admin
+postgis,3.3.7,extensions,supabase_admin
+supabase_vault,0.3.2,vault,supabase_admin
+uuid-ossp,1.1,extensions,postgres
+vector,0.8.2,public,supabase_admin

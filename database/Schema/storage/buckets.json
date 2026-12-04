@@ -1,0 +1,59 @@
+[
+  {
+    "id": "absensi-foto",
+    "name": "absensi-foto",
+    "owner": "",
+    "public": true,
+    "type": "STANDARD",
+    "versioning_status": "DISABLED",
+    "file_size_limit": null,
+    "allowed_mime_types": null,
+    "created_at": "2026-11-25T07:57:40.035Z",
+    "updated_at": "2026-11-25T07:57:40.035Z"
+  },
+  {
+    "id": "fotoreholz",
+    "name": "fotoreholz",
+    "owner": "",
+    "public": true,
+    "type": "STANDARD",
+    "versioning_status": "DISABLED",
+    "file_size_limit": null,
+    "allowed_mime_types": null,
+    "created_at": "2026-11-25T07:57:40.271Z",
+    "updated_at": "2026-11-25T07:57:40.271Z"
+  },
+  {
+    "id": "evidence",
+    "name": "evidence",
+    "owner": "",
+    "public": false,
+    "type": "STANDARD",
+    "versioning_status": "DISABLED",
+    "file_size_limit": 5242880,
+    "allowed_mime_types": [
+      "image/jpeg",
+      "image/jpg",
+      "image/png"
+    ],
+    "created_at": "2026-11-25T07:57:40.468Z",
+    "updated_at": "2026-11-25T07:57:40.468Z"
+  },
+  {
+    "id": "allowance-attachments",
+    "name": "allowance-attachments",
+    "owner": "",
+    "public": false,
+    "type": "STANDARD",
+    "versioning_status": "DISABLED",
+    "file_size_limit": 8388608,
+    "allowed_mime_types": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "application/pdf"
+    ],
+    "created_at": "2026-11-25T07:57:40.655Z",
+    "updated_at": "2026-11-25T07:57:40.655Z"
+  }
+]

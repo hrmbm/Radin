@@ -1,0 +1,16 @@
+{
+  "id": "qfnlnaaamgbdfpapalvc",
+  "ref": "qfnlnaaamgbdfpapalvc",
+  "organization_id": "tvnrsftrojuvvnvgrskd",
+  "organization_slug": "tvnrsftrojuvvnvgrskd",
+  "name": "hrisR",
+  "region": "ap-southeast-1",
+  "created_at": "2026-11-24T20:07:44.579714Z",
+  "status": "ACTIVE_HEALTHY",
+  "database": {
+    "host": "db.qfnlnaaamgbdfpapalvc.supabase.co",
+    "version": "17.12.0.000",
+    "postgres_engine": "17",
+    "release_channel": "ga"
+  }
+}

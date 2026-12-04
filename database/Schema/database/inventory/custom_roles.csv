@@ -1,0 +1,3 @@
+﻿rolname,rolsuper,rolinherit,rolcreaterole,rolcreatedb,rolcanlogin,rolreplication,rolbypassrls,rolconnlimit,rolvaliduntil
+supabase_privileged_role,False,True,False,False,False,False,False,-1,
+supabase_realtime_admin,False,False,False,False,False,False,False,-1,

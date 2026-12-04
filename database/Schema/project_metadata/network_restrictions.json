@@ -1,0 +1,13 @@
+{
+  "entitlement": "allowed",
+  "config": {
+    "dbAllowedCidrs": [
+      "0.0.0.0/0"
+    ],
+    "dbAllowedCidrsV6": [
+      "::/0"
+    ]
+  },
+  "status": "applied",
+  "applied_at": "2026-11-24T20:10:11.565201+00:00"
+}

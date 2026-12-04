@@ -1,0 +1,1190 @@
+﻿schema_name,routine_name,routine_type,identity_arguments,return_type,language,security_definer,leakproof,strict,volatility,parallel_safety,owner
+auth,email,FUNCTION,,text,sql,False,False,False,s,u,supabase_auth_admin
+auth,jwt,FUNCTION,,jsonb,sql,False,False,False,s,u,supabase_auth_admin
+auth,role,FUNCTION,,text,sql,False,False,False,s,u,supabase_auth_admin
+auth,uid,FUNCTION,,uuid,sql,False,False,False,s,u,supabase_auth_admin
+cron,alter_job,FUNCTION,"job_id bigint, schedule text, command text, database text, username text, active boolean",void,c,False,False,False,v,u,supabase_admin
+cron,job_cache_invalidate,FUNCTION,,trigger,c,False,False,False,v,u,supabase_admin
+cron,schedule,FUNCTION,"schedule text, command text",bigint,c,False,False,True,v,u,supabase_admin
+cron,schedule,FUNCTION,"job_name text, schedule text, command text",bigint,c,False,False,False,v,u,supabase_admin
+cron,schedule_in_database,FUNCTION,"job_name text, schedule text, command text, database text, username text, active boolean",bigint,c,False,False,False,v,u,supabase_admin
+cron,unschedule,FUNCTION,job_id bigint,boolean,c,False,False,True,v,u,supabase_admin
+cron,unschedule,FUNCTION,job_name text,boolean,c,False,False,True,v,u,supabase_admin
+extensions,_postgis_deprecate,FUNCTION,"oldname text, newname text, version text",void,plpgsql,False,False,True,i,u,supabase_admin
+extensions,_postgis_index_extent,FUNCTION,"tbl regclass, col text",box2d,c,False,False,True,s,u,supabase_admin
+extensions,_postgis_join_selectivity,FUNCTION,"regclass, text, regclass, text, text",double precision,c,False,False,True,v,s,supabase_admin
+extensions,_postgis_pgsql_version,FUNCTION,,text,sql,False,False,False,s,u,supabase_admin
+extensions,_postgis_scripts_pgsql_version,FUNCTION,,text,sql,False,False,False,i,u,supabase_admin
+extensions,_postgis_selectivity,FUNCTION,"tbl regclass, att_name text, geom geometry, mode text",double precision,c,False,False,True,v,s,supabase_admin
+extensions,_postgis_stats,FUNCTION,"tbl regclass, att_name text, text",text,c,False,False,True,v,s,supabase_admin
+extensions,_st_3ddfullywithin,FUNCTION,"geom1 geometry, geom2 geometry, double precision",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_3ddwithin,FUNCTION,"geom1 geometry, geom2 geometry, double precision",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_3dintersects,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_asgml,FUNCTION,"integer, geometry, integer, integer, text, text",text,c,False,False,False,i,s,supabase_admin
+extensions,_st_asx3d,FUNCTION,"integer, geometry, integer, integer, text",text,c,False,False,False,i,s,supabase_admin
+extensions,_st_bestsrid,FUNCTION,"geography, geography",integer,c,False,False,True,i,s,supabase_admin
+extensions,_st_bestsrid,FUNCTION,geography,integer,c,False,False,True,i,s,supabase_admin
+extensions,_st_contains,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_containsproperly,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_coveredby,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_coveredby,FUNCTION,"geog1 geography, geog2 geography",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_covers,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_covers,FUNCTION,"geog1 geography, geog2 geography",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_crosses,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_dfullywithin,FUNCTION,"geom1 geometry, geom2 geometry, double precision",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_distancetree,FUNCTION,"geography, geography, double precision, boolean",double precision,c,False,False,True,i,u,supabase_admin
+extensions,_st_distancetree,FUNCTION,"geography, geography",double precision,sql,False,False,True,i,u,supabase_admin
+extensions,_st_distanceuncached,FUNCTION,"geography, geography, double precision, boolean",double precision,c,False,False,True,i,u,supabase_admin
+extensions,_st_distanceuncached,FUNCTION,"geography, geography, boolean",double precision,sql,False,False,True,i,u,supabase_admin
+extensions,_st_distanceuncached,FUNCTION,"geography, geography",double precision,sql,False,False,True,i,u,supabase_admin
+extensions,_st_dwithin,FUNCTION,"geom1 geometry, geom2 geometry, double precision",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_dwithin,FUNCTION,"geog1 geography, geog2 geography, tolerance double precision, use_spheroid boolean",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_dwithinuncached,FUNCTION,"geography, geography, double precision, boolean",boolean,c,False,False,True,i,u,supabase_admin
+extensions,_st_dwithinuncached,FUNCTION,"geography, geography, double precision",boolean,sql,False,False,False,i,u,supabase_admin
+extensions,_st_equals,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_expand,FUNCTION,"geography, double precision",geography,c,False,False,True,i,s,supabase_admin
+extensions,_st_geomfromgml,FUNCTION,"text, integer",geometry,c,False,False,False,i,s,supabase_admin
+extensions,_st_intersects,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_linecrossingdirection,FUNCTION,"line1 geometry, line2 geometry",integer,c,False,False,True,i,s,supabase_admin
+extensions,_st_longestline,FUNCTION,"geom1 geometry, geom2 geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,_st_maxdistance,FUNCTION,"geom1 geometry, geom2 geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,_st_orderingequals,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_overlaps,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_pointoutside,FUNCTION,geography,geography,c,False,False,True,i,u,supabase_admin
+extensions,_st_sortablehash,FUNCTION,geom geometry,bigint,c,False,False,True,i,s,supabase_admin
+extensions,_st_touches,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,_st_voronoi,FUNCTION,"g1 geometry, clip geometry, tolerance double precision, return_polygons boolean",geometry,c,False,False,False,i,s,supabase_admin
+extensions,_st_within,FUNCTION,"geom1 geometry, geom2 geometry",boolean,sql,False,False,False,i,s,supabase_admin
+extensions,addauth,FUNCTION,text,boolean,plpgsql,False,False,False,v,u,supabase_admin
+extensions,addgeometrycolumn,FUNCTION,"catalog_name character varying, schema_name character varying, table_name character varying, column_name character varying, new_srid_in integer, new_type character varying, new_dim integer, use_typmod boolean",text,plpgsql,False,False,True,v,u,supabase_admin
+extensions,addgeometrycolumn,FUNCTION,"schema_name character varying, table_name character varying, column_name character varying, new_srid integer, new_type character varying, new_dim integer, use_typmod boolean",text,plpgsql,False,False,True,s,u,supabase_admin
+extensions,addgeometrycolumn,FUNCTION,"table_name character varying, column_name character varying, new_srid integer, new_type character varying, new_dim integer, use_typmod boolean",text,plpgsql,False,False,True,v,u,supabase_admin
+extensions,armor,FUNCTION,bytea,text,c,False,False,True,i,s,postgres
+extensions,armor,FUNCTION,"bytea, text[], text[]",text,c,False,False,True,i,s,postgres
+extensions,box,FUNCTION,geometry,box,c,False,False,True,i,s,supabase_admin
+extensions,box,FUNCTION,box3d,box,c,False,False,True,i,s,supabase_admin
+extensions,box2d,FUNCTION,geometry,box2d,c,False,False,True,i,s,supabase_admin
+extensions,box2d,FUNCTION,box3d,box2d,c,False,False,True,i,s,supabase_admin
+extensions,box2d_in,FUNCTION,cstring,box2d,c,False,False,True,i,s,supabase_admin
+extensions,box2d_out,FUNCTION,box2d,cstring,c,False,False,True,i,s,supabase_admin
+extensions,box2df_in,FUNCTION,cstring,box2df,c,False,False,True,i,s,supabase_admin
+extensions,box2df_out,FUNCTION,box2df,cstring,c,False,False,True,i,s,supabase_admin
+extensions,box3d,FUNCTION,geometry,box3d,c,False,False,True,i,s,supabase_admin
+extensions,box3d,FUNCTION,box2d,box3d,c,False,False,True,i,s,supabase_admin
+extensions,box3d_in,FUNCTION,cstring,box3d,c,False,False,True,i,s,supabase_admin
+extensions,box3d_out,FUNCTION,box3d,cstring,c,False,False,True,i,s,supabase_admin
+extensions,box3dtobox,FUNCTION,box3d,box,c,False,False,True,i,s,supabase_admin
+extensions,bytea,FUNCTION,geometry,bytea,c,False,False,True,i,s,supabase_admin
+extensions,bytea,FUNCTION,geography,bytea,c,False,False,True,i,s,supabase_admin
+extensions,checkauth,FUNCTION,"text, text, text",integer,plpgsql,False,False,False,v,u,supabase_admin
+extensions,checkauth,FUNCTION,"text, text",integer,sql,False,False,False,v,u,supabase_admin
+extensions,checkauthtrigger,FUNCTION,,trigger,c,False,False,False,v,u,supabase_admin
+extensions,contains_2d,FUNCTION,"box2df, geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,contains_2d,FUNCTION,"box2df, box2df",boolean,c,False,False,True,i,s,supabase_admin
+extensions,contains_2d,FUNCTION,"geometry, box2df",boolean,sql,False,False,True,i,s,supabase_admin
+extensions,crypt,FUNCTION,"text, text",text,c,False,False,True,i,s,postgres
+extensions,dearmor,FUNCTION,text,bytea,c,False,False,True,i,s,postgres
+extensions,decrypt,FUNCTION,"bytea, bytea, text",bytea,c,False,False,True,i,s,postgres
+extensions,decrypt_iv,FUNCTION,"bytea, bytea, bytea, text",bytea,c,False,False,True,i,s,postgres
+extensions,digest,FUNCTION,"text, text",bytea,c,False,False,True,i,s,postgres
+extensions,digest,FUNCTION,"bytea, text",bytea,c,False,False,True,i,s,postgres
+extensions,disablelongtransactions,FUNCTION,,text,plpgsql,False,False,False,v,u,supabase_admin
+extensions,dropgeometrycolumn,FUNCTION,"catalog_name character varying, schema_name character varying, table_name character varying, column_name character varying",text,plpgsql,False,False,True,v,u,supabase_admin
+extensions,dropgeometrycolumn,FUNCTION,"schema_name character varying, table_name character varying, column_name character varying",text,plpgsql,False,False,True,v,u,supabase_admin
+extensions,dropgeometrycolumn,FUNCTION,"table_name character varying, column_name character varying",text,plpgsql,False,False,True,v,u,supabase_admin
+extensions,dropgeometrytable,FUNCTION,"catalog_name character varying, schema_name character varying, table_name character varying",text,plpgsql,False,False,True,v,u,supabase_admin
+extensions,dropgeometrytable,FUNCTION,"schema_name character varying, table_name character varying",text,sql,False,False,True,v,u,supabase_admin
+extensions,dropgeometrytable,FUNCTION,table_name character varying,text,sql,False,False,True,v,u,supabase_admin
+extensions,enablelongtransactions,FUNCTION,,text,plpgsql,False,False,False,v,u,supabase_admin
+extensions,encrypt,FUNCTION,"bytea, bytea, text",bytea,c,False,False,True,i,s,postgres
+extensions,encrypt_iv,FUNCTION,"bytea, bytea, bytea, text",bytea,c,False,False,True,i,s,postgres
+extensions,equals,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,find_srid,FUNCTION,"character varying, character varying, character varying",integer,plpgsql,False,False,True,s,s,supabase_admin
+extensions,gen_random_bytes,FUNCTION,integer,bytea,c,False,False,True,v,s,postgres
+extensions,gen_random_uuid,FUNCTION,,uuid,c,False,False,False,v,s,postgres
+extensions,gen_salt,FUNCTION,text,text,c,False,False,True,v,s,postgres
+extensions,gen_salt,FUNCTION,"text, integer",text,c,False,False,True,v,s,postgres
+extensions,geog_brin_inclusion_add_value,FUNCTION,"internal, internal, internal, internal",boolean,c,False,False,False,v,u,supabase_admin
+extensions,geography,FUNCTION,"geography, integer, boolean",geography,c,False,False,True,i,s,supabase_admin
+extensions,geography,FUNCTION,bytea,geography,c,False,False,True,i,s,supabase_admin
+extensions,geography,FUNCTION,geometry,geography,c,False,False,True,i,s,supabase_admin
+extensions,geography_analyze,FUNCTION,internal,boolean,c,False,False,True,v,u,supabase_admin
+extensions,geography_cmp,FUNCTION,"geography, geography",integer,c,False,False,True,i,s,supabase_admin
+extensions,geography_distance_knn,FUNCTION,"geography, geography",double precision,c,False,False,True,i,s,supabase_admin
+extensions,geography_eq,FUNCTION,"geography, geography",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geography_ge,FUNCTION,"geography, geography",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geography_gist_compress,FUNCTION,internal,internal,c,False,False,False,v,u,supabase_admin
+extensions,geography_gist_consistent,FUNCTION,"internal, geography, integer",boolean,c,False,False,False,v,u,supabase_admin
+extensions,geography_gist_decompress,FUNCTION,internal,internal,c,False,False,False,v,u,supabase_admin
+extensions,geography_gist_distance,FUNCTION,"internal, geography, integer",double precision,c,False,False,False,v,u,supabase_admin
+extensions,geography_gist_penalty,FUNCTION,"internal, internal, internal",internal,c,False,False,False,v,u,supabase_admin
+extensions,geography_gist_picksplit,FUNCTION,"internal, internal",internal,c,False,False,False,v,u,supabase_admin
+extensions,geography_gist_same,FUNCTION,"box2d, box2d, internal",internal,c,False,False,False,v,u,supabase_admin
+extensions,geography_gist_union,FUNCTION,"bytea, internal",internal,c,False,False,False,v,u,supabase_admin
+extensions,geography_gt,FUNCTION,"geography, geography",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geography_in,FUNCTION,"cstring, oid, integer",geography,c,False,False,True,i,s,supabase_admin
+extensions,geography_le,FUNCTION,"geography, geography",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geography_lt,FUNCTION,"geography, geography",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geography_out,FUNCTION,geography,cstring,c,False,False,True,i,s,supabase_admin
+extensions,geography_overlaps,FUNCTION,"geography, geography",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geography_recv,FUNCTION,"internal, oid, integer",geography,c,False,False,True,i,s,supabase_admin
+extensions,geography_send,FUNCTION,geography,bytea,c,False,False,True,i,s,supabase_admin
+extensions,geography_spgist_choose_nd,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geography_spgist_compress_nd,FUNCTION,internal,internal,c,False,False,True,i,s,supabase_admin
+extensions,geography_spgist_config_nd,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geography_spgist_inner_consistent_nd,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geography_spgist_leaf_consistent_nd,FUNCTION,"internal, internal",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geography_spgist_picksplit_nd,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geography_typmod_in,FUNCTION,cstring[],integer,c,False,False,True,i,s,supabase_admin
+extensions,geography_typmod_out,FUNCTION,integer,cstring,c,False,False,True,i,s,supabase_admin
+extensions,geom2d_brin_inclusion_add_value,FUNCTION,"internal, internal, internal, internal",boolean,c,False,False,False,v,s,supabase_admin
+extensions,geom3d_brin_inclusion_add_value,FUNCTION,"internal, internal, internal, internal",boolean,c,False,False,False,v,s,supabase_admin
+extensions,geom4d_brin_inclusion_add_value,FUNCTION,"internal, internal, internal, internal",boolean,c,False,False,False,v,s,supabase_admin
+extensions,geometry,FUNCTION,"geometry, integer, boolean",geometry,c,False,False,True,i,s,supabase_admin
+extensions,geometry,FUNCTION,point,geometry,c,False,False,True,i,s,supabase_admin
+extensions,geometry,FUNCTION,path,geometry,c,False,False,True,i,s,supabase_admin
+extensions,geometry,FUNCTION,polygon,geometry,c,False,False,True,i,s,supabase_admin
+extensions,geometry,FUNCTION,box2d,geometry,c,False,False,True,i,s,supabase_admin
+extensions,geometry,FUNCTION,box3d,geometry,c,False,False,True,i,s,supabase_admin
+extensions,geometry,FUNCTION,text,geometry,c,False,False,True,i,s,supabase_admin
+extensions,geometry,FUNCTION,bytea,geometry,c,False,False,True,i,s,supabase_admin
+extensions,geometry,FUNCTION,geography,geometry,c,False,False,True,i,s,supabase_admin
+extensions,geometry_above,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_analyze,FUNCTION,internal,boolean,c,False,False,True,v,u,supabase_admin
+extensions,geometry_below,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_cmp,FUNCTION,"geom1 geometry, geom2 geometry",integer,c,False,False,True,i,s,supabase_admin
+extensions,geometry_contained_3d,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_contains,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_contains_3d,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_contains_nd,FUNCTION,"geometry, geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_distance_box,FUNCTION,"geom1 geometry, geom2 geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,geometry_distance_centroid,FUNCTION,"geom1 geometry, geom2 geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,geometry_distance_centroid_nd,FUNCTION,"geometry, geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,geometry_distance_cpa,FUNCTION,"geometry, geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,geometry_eq,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_ge,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_gist_compress_2d,FUNCTION,internal,internal,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_compress_nd,FUNCTION,internal,internal,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_consistent_2d,FUNCTION,"internal, geometry, integer",boolean,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_consistent_nd,FUNCTION,"internal, geometry, integer",boolean,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_decompress_2d,FUNCTION,internal,internal,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_decompress_nd,FUNCTION,internal,internal,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_distance_2d,FUNCTION,"internal, geometry, integer",double precision,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_distance_nd,FUNCTION,"internal, geometry, integer",double precision,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_penalty_2d,FUNCTION,"internal, internal, internal",internal,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_penalty_nd,FUNCTION,"internal, internal, internal",internal,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_picksplit_2d,FUNCTION,"internal, internal",internal,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_picksplit_nd,FUNCTION,"internal, internal",internal,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_same_2d,FUNCTION,"geom1 geometry, geom2 geometry, internal",internal,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_same_nd,FUNCTION,"geometry, geometry, internal",internal,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_sortsupport_2d,FUNCTION,internal,void,c,False,False,True,v,u,supabase_admin
+extensions,geometry_gist_union_2d,FUNCTION,"bytea, internal",internal,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gist_union_nd,FUNCTION,"bytea, internal",internal,c,False,False,False,v,s,supabase_admin
+extensions,geometry_gt,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_hash,FUNCTION,geometry,integer,c,False,False,True,i,s,supabase_admin
+extensions,geometry_in,FUNCTION,cstring,geometry,c,False,False,True,i,s,supabase_admin
+extensions,geometry_le,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_left,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_lt,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_out,FUNCTION,geometry,cstring,c,False,False,True,i,s,supabase_admin
+extensions,geometry_overabove,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_overbelow,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_overlaps,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_overlaps_3d,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_overlaps_nd,FUNCTION,"geometry, geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_overleft,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_overright,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_recv,FUNCTION,internal,geometry,c,False,False,True,i,s,supabase_admin
+extensions,geometry_right,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_same,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_same_3d,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_same_nd,FUNCTION,"geometry, geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_send,FUNCTION,geometry,bytea,c,False,False,True,i,s,supabase_admin
+extensions,geometry_sortsupport,FUNCTION,internal,void,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_choose_2d,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_choose_3d,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_choose_nd,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_compress_2d,FUNCTION,internal,internal,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_compress_3d,FUNCTION,internal,internal,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_compress_nd,FUNCTION,internal,internal,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_config_2d,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_config_3d,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_config_nd,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_inner_consistent_2d,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_inner_consistent_3d,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_inner_consistent_nd,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_leaf_consistent_2d,FUNCTION,"internal, internal",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_leaf_consistent_3d,FUNCTION,"internal, internal",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_leaf_consistent_nd,FUNCTION,"internal, internal",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_picksplit_2d,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_picksplit_3d,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geometry_spgist_picksplit_nd,FUNCTION,"internal, internal",void,c,False,False,True,i,s,supabase_admin
+extensions,geometry_typmod_in,FUNCTION,cstring[],integer,c,False,False,True,i,s,supabase_admin
+extensions,geometry_typmod_out,FUNCTION,integer,cstring,c,False,False,True,i,s,supabase_admin
+extensions,geometry_within,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometry_within_nd,FUNCTION,"geometry, geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,geometrytype,FUNCTION,geometry,text,c,False,False,True,i,s,supabase_admin
+extensions,geometrytype,FUNCTION,geography,text,c,False,False,True,i,s,supabase_admin
+extensions,geomfromewkb,FUNCTION,bytea,geometry,c,False,False,True,i,s,supabase_admin
+extensions,geomfromewkt,FUNCTION,text,geometry,c,False,False,True,i,s,supabase_admin
+extensions,get_proj4_from_srid,FUNCTION,integer,text,plpgsql,False,False,True,i,s,supabase_admin
+extensions,gettransactionid,FUNCTION,,xid,c,False,False,False,v,u,supabase_admin
+extensions,gidx_in,FUNCTION,cstring,gidx,c,False,False,True,i,s,supabase_admin
+extensions,gidx_out,FUNCTION,gidx,cstring,c,False,False,True,i,s,supabase_admin
+extensions,gin_extract_query_trgm,FUNCTION,"text, internal, smallint, internal, internal, internal, internal",internal,c,False,False,True,i,s,supabase_admin
+extensions,gin_extract_value_trgm,FUNCTION,"text, internal",internal,c,False,False,True,i,s,supabase_admin
+extensions,gin_trgm_consistent,FUNCTION,"internal, smallint, text, integer, internal, internal, internal, internal",boolean,c,False,False,True,i,s,supabase_admin
+extensions,gin_trgm_triconsistent,FUNCTION,"internal, smallint, text, integer, internal, internal, internal","""char""",c,False,False,True,i,s,supabase_admin
+extensions,grant_pg_cron_access,FUNCTION,,event_trigger,plpgsql,False,False,False,v,u,supabase_admin
+extensions,grant_pg_graphql_access,FUNCTION,,event_trigger,plpgsql,False,False,False,v,u,supabase_admin
+extensions,grant_pg_net_access,FUNCTION,,event_trigger,plpgsql,False,False,False,v,u,supabase_admin
+extensions,gserialized_gist_joinsel_2d,FUNCTION,"internal, oid, internal, smallint",double precision,c,False,False,False,v,s,supabase_admin
+extensions,gserialized_gist_joinsel_nd,FUNCTION,"internal, oid, internal, smallint",double precision,c,False,False,False,v,s,supabase_admin
+extensions,gserialized_gist_sel_2d,FUNCTION,"internal, oid, internal, integer",double precision,c,False,False,False,v,s,supabase_admin
+extensions,gserialized_gist_sel_nd,FUNCTION,"internal, oid, internal, integer",double precision,c,False,False,False,v,s,supabase_admin
+extensions,gtrgm_compress,FUNCTION,internal,internal,c,False,False,True,i,s,supabase_admin
+extensions,gtrgm_consistent,FUNCTION,"internal, text, smallint, oid, internal",boolean,c,False,False,True,i,s,supabase_admin
+extensions,gtrgm_decompress,FUNCTION,internal,internal,c,False,False,True,i,s,supabase_admin
+extensions,gtrgm_distance,FUNCTION,"internal, text, smallint, oid, internal",double precision,c,False,False,True,i,s,supabase_admin
+extensions,gtrgm_in,FUNCTION,cstring,gtrgm,c,False,False,True,i,s,supabase_admin
+extensions,gtrgm_options,FUNCTION,internal,void,c,False,False,False,i,s,supabase_admin
+extensions,gtrgm_out,FUNCTION,gtrgm,cstring,c,False,False,True,i,s,supabase_admin
+extensions,gtrgm_penalty,FUNCTION,"internal, internal, internal",internal,c,False,False,True,i,s,supabase_admin
+extensions,gtrgm_picksplit,FUNCTION,"internal, internal",internal,c,False,False,True,i,s,supabase_admin
+extensions,gtrgm_same,FUNCTION,"gtrgm, gtrgm, internal",internal,c,False,False,True,i,s,supabase_admin
+extensions,gtrgm_union,FUNCTION,"internal, internal",gtrgm,c,False,False,True,i,s,supabase_admin
+extensions,hmac,FUNCTION,"text, text, text",bytea,c,False,False,True,i,s,postgres
+extensions,hmac,FUNCTION,"bytea, bytea, text",bytea,c,False,False,True,i,s,postgres
+extensions,is_contained_2d,FUNCTION,"box2df, geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,is_contained_2d,FUNCTION,"box2df, box2df",boolean,c,False,False,True,i,s,supabase_admin
+extensions,is_contained_2d,FUNCTION,"geometry, box2df",boolean,sql,False,False,True,i,s,supabase_admin
+extensions,json,FUNCTION,geometry,json,c,False,False,True,i,s,supabase_admin
+extensions,jsonb,FUNCTION,geometry,jsonb,c,False,False,True,i,s,supabase_admin
+extensions,lockrow,FUNCTION,"text, text, text, text, timestamp without time zone",integer,plpgsql,False,False,True,v,u,supabase_admin
+extensions,lockrow,FUNCTION,"text, text, text, text",integer,sql,False,False,True,v,u,supabase_admin
+extensions,lockrow,FUNCTION,"text, text, text",integer,sql,False,False,True,v,u,supabase_admin
+extensions,lockrow,FUNCTION,"text, text, text, timestamp without time zone",integer,sql,False,False,True,v,u,supabase_admin
+extensions,longtransactionsenabled,FUNCTION,,boolean,plpgsql,False,False,False,v,u,supabase_admin
+extensions,overlaps_2d,FUNCTION,"box2df, geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,overlaps_2d,FUNCTION,"box2df, box2df",boolean,c,False,False,True,i,s,supabase_admin
+extensions,overlaps_2d,FUNCTION,"geometry, box2df",boolean,sql,False,False,True,i,s,supabase_admin
+extensions,overlaps_geog,FUNCTION,"gidx, geography",boolean,c,False,False,True,i,u,supabase_admin
+extensions,overlaps_geog,FUNCTION,"gidx, gidx",boolean,c,False,False,True,i,u,supabase_admin
+extensions,overlaps_geog,FUNCTION,"geography, gidx",boolean,sql,False,False,True,i,u,supabase_admin
+extensions,overlaps_nd,FUNCTION,"gidx, geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,overlaps_nd,FUNCTION,"gidx, gidx",boolean,c,False,False,True,i,s,supabase_admin
+extensions,overlaps_nd,FUNCTION,"geometry, gidx",boolean,sql,False,False,True,i,s,supabase_admin
+extensions,path,FUNCTION,geometry,path,c,False,False,True,i,s,supabase_admin
+extensions,pg_stat_statements,FUNCTION,"showtext boolean, OUT userid oid, OUT dbid oid, OUT toplevel boolean, OUT queryid bigint, OUT query text, OUT plans bigint, OUT total_plan_time double precision, OUT min_plan_time double precision, OUT max_plan_time double precision, OUT mean_plan_time double precision, OUT stddev_plan_time double precision, OUT calls bigint, OUT total_exec_time double precision, OUT min_exec_time double precision, OUT max_exec_time double precision, OUT mean_exec_time double precision, OUT stddev_exec_time double precision, OUT rows bigint, OUT shared_blks_hit bigint, OUT shared_blks_read bigint, OUT shared_blks_dirtied bigint, OUT shared_blks_written bigint, OUT local_blks_hit bigint, OUT local_blks_read bigint, OUT local_blks_dirtied bigint, OUT local_blks_written bigint, OUT temp_blks_read bigint, OUT temp_blks_written bigint, OUT shared_blk_read_time double precision, OUT shared_blk_write_time double precision, OUT local_blk_read_time double precision, OUT local_blk_write_time double precision, OUT temp_blk_read_time double precision, OUT temp_blk_write_time double precision, OUT wal_records bigint, OUT wal_fpi bigint, OUT wal_bytes numeric, OUT jit_functions bigint, OUT jit_generation_time double precision, OUT jit_inlining_count bigint, OUT jit_inlining_time double precision, OUT jit_optimization_count bigint, OUT jit_optimization_time double precision, OUT jit_emission_count bigint, OUT jit_emission_time double precision, OUT jit_deform_count bigint, OUT jit_deform_time double precision, OUT stats_since timestamp with time zone, OUT minmax_stats_since timestamp with time zone",SETOF record,c,False,False,True,v,s,postgres
+extensions,pg_stat_statements_info,FUNCTION,"OUT dealloc bigint, OUT stats_reset timestamp with time zone",record,c,False,False,True,v,s,postgres
+extensions,pg_stat_statements_reset,FUNCTION,"userid oid, dbid oid, queryid bigint, minmax_only boolean",timestamp with time zone,c,False,False,True,v,s,postgres
+extensions,pgis_asflatgeobuf_finalfn,FUNCTION,internal,bytea,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asflatgeobuf_transfn,FUNCTION,"internal, anyelement",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asflatgeobuf_transfn,FUNCTION,"internal, anyelement, boolean",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asflatgeobuf_transfn,FUNCTION,"internal, anyelement, boolean, text",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asgeobuf_finalfn,FUNCTION,internal,bytea,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asgeobuf_transfn,FUNCTION,"internal, anyelement",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asgeobuf_transfn,FUNCTION,"internal, anyelement, text",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asmvt_combinefn,FUNCTION,"internal, internal",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asmvt_deserialfn,FUNCTION,"bytea, internal",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asmvt_finalfn,FUNCTION,internal,bytea,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asmvt_serialfn,FUNCTION,internal,bytea,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asmvt_transfn,FUNCTION,"internal, anyelement",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asmvt_transfn,FUNCTION,"internal, anyelement, text",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asmvt_transfn,FUNCTION,"internal, anyelement, text, integer",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asmvt_transfn,FUNCTION,"internal, anyelement, text, integer, text",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgis_asmvt_transfn,FUNCTION,"internal, anyelement, text, integer, text, text",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgis_geometry_accum_transfn,FUNCTION,"internal, geometry",internal,c,False,False,False,v,s,supabase_admin
+extensions,pgis_geometry_accum_transfn,FUNCTION,"internal, geometry, double precision",internal,c,False,False,False,v,s,supabase_admin
+extensions,pgis_geometry_accum_transfn,FUNCTION,"internal, geometry, double precision, integer",internal,c,False,False,False,v,s,supabase_admin
+extensions,pgis_geometry_clusterintersecting_finalfn,FUNCTION,internal,geometry[],c,False,False,False,v,s,supabase_admin
+extensions,pgis_geometry_clusterwithin_finalfn,FUNCTION,internal,geometry[],c,False,False,False,v,s,supabase_admin
+extensions,pgis_geometry_collect_finalfn,FUNCTION,internal,geometry,c,False,False,False,v,s,supabase_admin
+extensions,pgis_geometry_makeline_finalfn,FUNCTION,internal,geometry,c,False,False,False,v,s,supabase_admin
+extensions,pgis_geometry_polygonize_finalfn,FUNCTION,internal,geometry,c,False,False,False,v,s,supabase_admin
+extensions,pgis_geometry_union_parallel_combinefn,FUNCTION,"internal, internal",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgis_geometry_union_parallel_deserialfn,FUNCTION,"bytea, internal",internal,c,False,False,True,i,s,supabase_admin
+extensions,pgis_geometry_union_parallel_finalfn,FUNCTION,internal,geometry,c,False,False,True,i,s,supabase_admin
+extensions,pgis_geometry_union_parallel_serialfn,FUNCTION,internal,bytea,c,False,False,True,i,s,supabase_admin
+extensions,pgis_geometry_union_parallel_transfn,FUNCTION,"internal, geometry",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgis_geometry_union_parallel_transfn,FUNCTION,"internal, geometry, double precision",internal,c,False,False,False,i,s,supabase_admin
+extensions,pgp_armor_headers,FUNCTION,"text, OUT key text, OUT value text",SETOF record,c,False,False,True,i,s,postgres
+extensions,pgp_key_id,FUNCTION,bytea,text,c,False,False,True,i,s,postgres
+extensions,pgp_pub_decrypt,FUNCTION,"bytea, bytea",text,c,False,False,True,i,s,postgres
+extensions,pgp_pub_decrypt,FUNCTION,"bytea, bytea, text",text,c,False,False,True,i,s,postgres
+extensions,pgp_pub_decrypt,FUNCTION,"bytea, bytea, text, text",text,c,False,False,True,i,s,postgres
+extensions,pgp_pub_decrypt_bytea,FUNCTION,"bytea, bytea",bytea,c,False,False,True,i,s,postgres
+extensions,pgp_pub_decrypt_bytea,FUNCTION,"bytea, bytea, text",bytea,c,False,False,True,i,s,postgres
+extensions,pgp_pub_decrypt_bytea,FUNCTION,"bytea, bytea, text, text",bytea,c,False,False,True,i,s,postgres
+extensions,pgp_pub_encrypt,FUNCTION,"text, bytea",bytea,c,False,False,True,v,s,postgres
+extensions,pgp_pub_encrypt,FUNCTION,"text, bytea, text",bytea,c,False,False,True,v,s,postgres
+extensions,pgp_pub_encrypt_bytea,FUNCTION,"bytea, bytea",bytea,c,False,False,True,v,s,postgres
+extensions,pgp_pub_encrypt_bytea,FUNCTION,"bytea, bytea, text",bytea,c,False,False,True,v,s,postgres
+extensions,pgp_sym_decrypt,FUNCTION,"bytea, text",text,c,False,False,True,i,s,postgres
+extensions,pgp_sym_decrypt,FUNCTION,"bytea, text, text",text,c,False,False,True,i,s,postgres
+extensions,pgp_sym_decrypt_bytea,FUNCTION,"bytea, text",bytea,c,False,False,True,i,s,postgres
+extensions,pgp_sym_decrypt_bytea,FUNCTION,"bytea, text, text",bytea,c,False,False,True,i,s,postgres
+extensions,pgp_sym_encrypt,FUNCTION,"text, text",bytea,c,False,False,True,v,s,postgres
+extensions,pgp_sym_encrypt,FUNCTION,"text, text, text",bytea,c,False,False,True,v,s,postgres
+extensions,pgp_sym_encrypt_bytea,FUNCTION,"bytea, text",bytea,c,False,False,True,v,s,postgres
+extensions,pgp_sym_encrypt_bytea,FUNCTION,"bytea, text, text",bytea,c,False,False,True,v,s,postgres
+extensions,pgrst_ddl_watch,FUNCTION,,event_trigger,plpgsql,False,False,False,v,u,supabase_admin
+extensions,pgrst_drop_watch,FUNCTION,,event_trigger,plpgsql,False,False,False,v,u,supabase_admin
+extensions,point,FUNCTION,geometry,point,c,False,False,True,i,s,supabase_admin
+extensions,polygon,FUNCTION,geometry,polygon,c,False,False,True,i,s,supabase_admin
+extensions,populate_geometry_columns,FUNCTION,use_typmod boolean,text,plpgsql,False,False,False,v,u,supabase_admin
+extensions,populate_geometry_columns,FUNCTION,"tbl_oid oid, use_typmod boolean",integer,plpgsql,False,False,False,v,u,supabase_admin
+extensions,postgis_addbbox,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,postgis_cache_bbox,FUNCTION,,trigger,c,False,False,False,v,u,supabase_admin
+extensions,postgis_constraint_dims,FUNCTION,"geomschema text, geomtable text, geomcolumn text",integer,sql,False,False,True,s,s,supabase_admin
+extensions,postgis_constraint_srid,FUNCTION,"geomschema text, geomtable text, geomcolumn text",integer,sql,False,False,True,s,s,supabase_admin
+extensions,postgis_constraint_type,FUNCTION,"geomschema text, geomtable text, geomcolumn text",character varying,sql,False,False,True,s,s,supabase_admin
+extensions,postgis_dropbbox,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,postgis_extensions_upgrade,FUNCTION,,text,plpgsql,False,False,False,v,u,supabase_admin
+extensions,postgis_full_version,FUNCTION,,text,plpgsql,False,False,False,i,u,supabase_admin
+extensions,postgis_geos_noop,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,postgis_geos_version,FUNCTION,,text,c,False,False,False,i,u,supabase_admin
+extensions,postgis_getbbox,FUNCTION,geometry,box2d,c,False,False,True,i,s,supabase_admin
+extensions,postgis_hasbbox,FUNCTION,geometry,boolean,c,False,False,True,i,s,supabase_admin
+extensions,postgis_index_supportfn,FUNCTION,internal,internal,c,False,False,False,v,u,supabase_admin
+extensions,postgis_lib_build_date,FUNCTION,,text,c,False,False,False,i,u,supabase_admin
+extensions,postgis_lib_revision,FUNCTION,,text,c,False,False,False,i,u,supabase_admin
+extensions,postgis_lib_version,FUNCTION,,text,c,False,False,False,i,u,supabase_admin
+extensions,postgis_libjson_version,FUNCTION,,text,c,False,False,True,i,s,supabase_admin
+extensions,postgis_liblwgeom_version,FUNCTION,,text,c,False,False,False,i,u,supabase_admin
+extensions,postgis_libprotobuf_version,FUNCTION,,text,c,False,False,True,i,u,supabase_admin
+extensions,postgis_libxml_version,FUNCTION,,text,c,False,False,False,i,u,supabase_admin
+extensions,postgis_noop,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,postgis_proj_version,FUNCTION,,text,c,False,False,False,i,u,supabase_admin
+extensions,postgis_scripts_build_date,FUNCTION,,text,sql,False,False,False,i,u,supabase_admin
+extensions,postgis_scripts_installed,FUNCTION,,text,sql,False,False,False,i,u,supabase_admin
+extensions,postgis_scripts_released,FUNCTION,,text,c,False,False,False,i,u,supabase_admin
+extensions,postgis_svn_version,FUNCTION,,text,sql,False,False,False,i,u,supabase_admin
+extensions,postgis_transform_geometry,FUNCTION,"geom geometry, text, text, integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,postgis_type_name,FUNCTION,"geomname character varying, coord_dimension integer, use_new_name boolean",character varying,sql,False,False,True,i,s,supabase_admin
+extensions,postgis_typmod_dims,FUNCTION,integer,integer,c,False,False,True,i,s,supabase_admin
+extensions,postgis_typmod_srid,FUNCTION,integer,integer,c,False,False,True,i,s,supabase_admin
+extensions,postgis_typmod_type,FUNCTION,integer,text,c,False,False,True,i,s,supabase_admin
+extensions,postgis_version,FUNCTION,,text,c,False,False,False,i,u,supabase_admin
+extensions,postgis_wagyu_version,FUNCTION,,text,c,False,False,False,i,u,supabase_admin
+extensions,set_graphql_placeholder,FUNCTION,,event_trigger,plpgsql,False,False,False,v,u,supabase_admin
+extensions,set_limit,FUNCTION,real,real,c,False,False,True,v,u,supabase_admin
+extensions,show_limit,FUNCTION,,real,c,False,False,True,s,s,supabase_admin
+extensions,show_trgm,FUNCTION,text,text[],c,False,False,True,i,s,supabase_admin
+extensions,similarity,FUNCTION,"text, text",real,c,False,False,True,i,s,supabase_admin
+extensions,similarity_dist,FUNCTION,"text, text",real,c,False,False,True,i,s,supabase_admin
+extensions,similarity_op,FUNCTION,"text, text",boolean,c,False,False,True,s,s,supabase_admin
+extensions,spheroid_in,FUNCTION,cstring,spheroid,c,False,False,True,i,s,supabase_admin
+extensions,spheroid_out,FUNCTION,spheroid,cstring,c,False,False,True,i,s,supabase_admin
+extensions,st_3dclosestpoint,FUNCTION,"geom1 geometry, geom2 geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_3ddfullywithin,FUNCTION,"geom1 geometry, geom2 geometry, double precision",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_3ddistance,FUNCTION,"geom1 geometry, geom2 geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_3ddwithin,FUNCTION,"geom1 geometry, geom2 geometry, double precision",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_3dextent,AGGREGATE,geometry,box3d,internal,False,False,False,i,s,supabase_admin
+extensions,st_3dintersects,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_3dlength,FUNCTION,geometry,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_3dlineinterpolatepoint,FUNCTION,"geometry, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_3dlongestline,FUNCTION,"geom1 geometry, geom2 geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_3dmakebox,FUNCTION,"geom1 geometry, geom2 geometry",box3d,c,False,False,True,i,s,supabase_admin
+extensions,st_3dmaxdistance,FUNCTION,"geom1 geometry, geom2 geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_3dperimeter,FUNCTION,geometry,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_3dshortestline,FUNCTION,"geom1 geometry, geom2 geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_addmeasure,FUNCTION,"geometry, double precision, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_addpoint,FUNCTION,"geom1 geometry, geom2 geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_addpoint,FUNCTION,"geom1 geometry, geom2 geometry, integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_affine,FUNCTION,"geometry, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_affine,FUNCTION,"geometry, double precision, double precision, double precision, double precision, double precision, double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_angle,FUNCTION,"pt1 geometry, pt2 geometry, pt3 geometry, pt4 geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_angle,FUNCTION,"line1 geometry, line2 geometry",double precision,sql,False,False,True,i,s,supabase_admin
+extensions,st_area,FUNCTION,geometry,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_area,FUNCTION,"geog geography, use_spheroid boolean",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_area,FUNCTION,text,double precision,sql,False,False,True,i,s,supabase_admin
+extensions,st_area2d,FUNCTION,geometry,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_asbinary,FUNCTION,"geometry, text",bytea,c,False,False,True,i,s,supabase_admin
+extensions,st_asbinary,FUNCTION,geometry,bytea,c,False,False,True,i,s,supabase_admin
+extensions,st_asbinary,FUNCTION,geography,bytea,c,False,False,True,i,s,supabase_admin
+extensions,st_asbinary,FUNCTION,"geography, text",bytea,c,False,False,False,i,s,supabase_admin
+extensions,st_asencodedpolyline,FUNCTION,"geom geometry, nprecision integer",text,c,False,False,True,i,s,supabase_admin
+extensions,st_asewkb,FUNCTION,geometry,bytea,c,False,False,True,i,s,supabase_admin
+extensions,st_asewkb,FUNCTION,"geometry, text",bytea,c,False,False,True,i,s,supabase_admin
+extensions,st_asewkt,FUNCTION,geometry,text,c,False,False,True,i,s,supabase_admin
+extensions,st_asewkt,FUNCTION,"geometry, integer",text,c,False,False,True,i,s,supabase_admin
+extensions,st_asewkt,FUNCTION,geography,text,c,False,False,True,i,s,supabase_admin
+extensions,st_asewkt,FUNCTION,"geography, integer",text,c,False,False,True,i,s,supabase_admin
+extensions,st_asewkt,FUNCTION,text,text,sql,False,False,True,i,s,supabase_admin
+extensions,st_asflatgeobuf,AGGREGATE,anyelement,bytea,internal,False,False,False,i,s,supabase_admin
+extensions,st_asflatgeobuf,AGGREGATE,"anyelement, boolean",bytea,internal,False,False,False,i,s,supabase_admin
+extensions,st_asflatgeobuf,AGGREGATE,"anyelement, boolean, text",bytea,internal,False,False,False,i,s,supabase_admin
+extensions,st_asgeobuf,AGGREGATE,anyelement,bytea,internal,False,False,False,i,s,supabase_admin
+extensions,st_asgeobuf,AGGREGATE,"anyelement, text",bytea,internal,False,False,False,i,s,supabase_admin
+extensions,st_asgeojson,FUNCTION,"geom geometry, maxdecimaldigits integer, options integer",text,c,False,False,True,i,s,supabase_admin
+extensions,st_asgeojson,FUNCTION,"r record, geom_column text, maxdecimaldigits integer, pretty_bool boolean",text,c,False,False,True,s,s,supabase_admin
+extensions,st_asgeojson,FUNCTION,"geog geography, maxdecimaldigits integer, options integer",text,c,False,False,True,i,s,supabase_admin
+extensions,st_asgeojson,FUNCTION,text,text,sql,False,False,True,i,s,supabase_admin
+extensions,st_asgml,FUNCTION,"geom geometry, maxdecimaldigits integer, options integer",text,c,False,False,False,i,s,supabase_admin
+extensions,st_asgml,FUNCTION,"version integer, geom geometry, maxdecimaldigits integer, options integer, nprefix text, id text",text,c,False,False,False,i,s,supabase_admin
+extensions,st_asgml,FUNCTION,"version integer, geog geography, maxdecimaldigits integer, options integer, nprefix text, id text",text,c,False,False,True,i,s,supabase_admin
+extensions,st_asgml,FUNCTION,"geog geography, maxdecimaldigits integer, options integer, nprefix text, id text",text,c,False,False,True,i,s,supabase_admin
+extensions,st_asgml,FUNCTION,text,text,sql,False,False,True,i,s,supabase_admin
+extensions,st_ashexewkb,FUNCTION,geometry,text,c,False,False,True,i,s,supabase_admin
+extensions,st_ashexewkb,FUNCTION,"geometry, text",text,c,False,False,True,i,s,supabase_admin
+extensions,st_askml,FUNCTION,"geom geometry, maxdecimaldigits integer, nprefix text",text,c,False,False,True,i,s,supabase_admin
+extensions,st_askml,FUNCTION,"geog geography, maxdecimaldigits integer, nprefix text",text,c,False,False,True,i,s,supabase_admin
+extensions,st_askml,FUNCTION,text,text,sql,False,False,True,i,s,supabase_admin
+extensions,st_aslatlontext,FUNCTION,"geom geometry, tmpl text",text,c,False,False,True,i,s,supabase_admin
+extensions,st_asmarc21,FUNCTION,"geom geometry, format text",text,c,False,False,True,i,s,supabase_admin
+extensions,st_asmvt,AGGREGATE,anyelement,bytea,internal,False,False,False,i,s,supabase_admin
+extensions,st_asmvt,AGGREGATE,"anyelement, text",bytea,internal,False,False,False,i,s,supabase_admin
+extensions,st_asmvt,AGGREGATE,"anyelement, text, integer",bytea,internal,False,False,False,i,s,supabase_admin
+extensions,st_asmvt,AGGREGATE,"anyelement, text, integer, text",bytea,internal,False,False,False,i,s,supabase_admin
+extensions,st_asmvt,AGGREGATE,"anyelement, text, integer, text, text",bytea,internal,False,False,False,i,s,supabase_admin
+extensions,st_asmvtgeom,FUNCTION,"geom geometry, bounds box2d, extent integer, buffer integer, clip_geom boolean",geometry,c,False,False,False,i,s,supabase_admin
+extensions,st_assvg,FUNCTION,"geom geometry, rel integer, maxdecimaldigits integer",text,c,False,False,True,i,s,supabase_admin
+extensions,st_assvg,FUNCTION,"geog geography, rel integer, maxdecimaldigits integer",text,c,False,False,True,i,s,supabase_admin
+extensions,st_assvg,FUNCTION,text,text,sql,False,False,True,i,s,supabase_admin
+extensions,st_astext,FUNCTION,geometry,text,c,False,False,True,i,s,supabase_admin
+extensions,st_astext,FUNCTION,"geometry, integer",text,c,False,False,True,i,s,supabase_admin
+extensions,st_astext,FUNCTION,geography,text,c,False,False,True,i,s,supabase_admin
+extensions,st_astext,FUNCTION,"geography, integer",text,c,False,False,True,i,s,supabase_admin
+extensions,st_astext,FUNCTION,text,text,sql,False,False,True,i,s,supabase_admin
+extensions,st_astwkb,FUNCTION,"geom geometry, prec integer, prec_z integer, prec_m integer, with_sizes boolean, with_boxes boolean",bytea,c,False,False,False,i,s,supabase_admin
+extensions,st_astwkb,FUNCTION,"geom geometry[], ids bigint[], prec integer, prec_z integer, prec_m integer, with_sizes boolean, with_boxes boolean",bytea,c,False,False,False,i,s,supabase_admin
+extensions,st_asx3d,FUNCTION,"geom geometry, maxdecimaldigits integer, options integer",text,sql,False,False,False,i,s,supabase_admin
+extensions,st_azimuth,FUNCTION,"geom1 geometry, geom2 geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_azimuth,FUNCTION,"geog1 geography, geog2 geography",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_bdmpolyfromtext,FUNCTION,"text, integer",geometry,plpgsql,False,False,True,i,s,supabase_admin
+extensions,st_bdpolyfromtext,FUNCTION,"text, integer",geometry,plpgsql,False,False,True,i,s,supabase_admin
+extensions,st_boundary,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_boundingdiagonal,FUNCTION,"geom geometry, fits boolean",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_box2dfromgeohash,FUNCTION,"text, integer",box2d,c,False,False,False,i,s,supabase_admin
+extensions,st_buffer,FUNCTION,"geom geometry, radius double precision, options text",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_buffer,FUNCTION,"geom geometry, radius double precision, quadsegs integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_buffer,FUNCTION,"geography, double precision",geography,sql,False,False,True,i,s,supabase_admin
+extensions,st_buffer,FUNCTION,"geography, double precision, integer",geography,sql,False,False,True,i,s,supabase_admin
+extensions,st_buffer,FUNCTION,"geography, double precision, text",geography,sql,False,False,True,i,s,supabase_admin
+extensions,st_buffer,FUNCTION,"text, double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_buffer,FUNCTION,"text, double precision, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_buffer,FUNCTION,"text, double precision, text",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_buildarea,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_centroid,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_centroid,FUNCTION,"geography, use_spheroid boolean",geography,c,False,False,True,i,s,supabase_admin
+extensions,st_centroid,FUNCTION,text,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_chaikinsmoothing,FUNCTION,"geometry, integer, boolean",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_cleangeometry,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_clipbybox2d,FUNCTION,"geom geometry, box box2d",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_closestpoint,FUNCTION,"geom1 geometry, geom2 geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_closestpointofapproach,FUNCTION,"geometry, geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_clusterdbscan,FUNCTION,"geometry, eps double precision, minpoints integer",integer,c,False,False,True,i,s,supabase_admin
+extensions,st_clusterintersecting,FUNCTION,geometry[],geometry[],c,False,False,True,i,s,supabase_admin
+extensions,st_clusterintersecting,AGGREGATE,geometry,geometry[],internal,False,False,False,i,s,supabase_admin
+extensions,st_clusterkmeans,FUNCTION,"geom geometry, k integer, max_radius double precision",integer,c,False,False,True,v,u,supabase_admin
+extensions,st_clusterwithin,FUNCTION,"geometry[], double precision",geometry[],c,False,False,True,i,s,supabase_admin
+extensions,st_clusterwithin,AGGREGATE,"geometry, double precision",geometry[],internal,False,False,False,i,s,supabase_admin
+extensions,st_collect,FUNCTION,"geom1 geometry, geom2 geometry",geometry,c,False,False,False,i,s,supabase_admin
+extensions,st_collect,FUNCTION,geometry[],geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_collect,AGGREGATE,geometry,geometry,internal,False,False,False,i,s,supabase_admin
+extensions,st_collectionextract,FUNCTION,"geometry, integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_collectionextract,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_collectionhomogenize,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_combinebbox,FUNCTION,"box3d, geometry",box3d,c,False,False,False,i,s,supabase_admin
+extensions,st_combinebbox,FUNCTION,"box3d, box3d",box3d,c,False,False,False,i,s,supabase_admin
+extensions,st_combinebbox,FUNCTION,"box2d, geometry",box2d,c,False,False,False,i,s,supabase_admin
+extensions,st_concavehull,FUNCTION,"param_geom geometry, param_pctconvex double precision, param_allow_holes boolean",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_contains,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_containsproperly,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_convexhull,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_coorddim,FUNCTION,geometry geometry,smallint,c,False,False,True,i,s,supabase_admin
+extensions,st_coveredby,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_coveredby,FUNCTION,"geog1 geography, geog2 geography",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_coveredby,FUNCTION,"text, text",boolean,sql,False,False,False,i,s,supabase_admin
+extensions,st_covers,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_covers,FUNCTION,"geog1 geography, geog2 geography",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_covers,FUNCTION,"text, text",boolean,sql,False,False,False,i,s,supabase_admin
+extensions,st_cpawithin,FUNCTION,"geometry, geometry, double precision",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_crosses,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_curvetoline,FUNCTION,"geom geometry, tol double precision, toltype integer, flags integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_delaunaytriangles,FUNCTION,"g1 geometry, tolerance double precision, flags integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_dfullywithin,FUNCTION,"geom1 geometry, geom2 geometry, double precision",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_difference,FUNCTION,"geom1 geometry, geom2 geometry, gridsize double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_dimension,FUNCTION,geometry,integer,c,False,False,True,i,s,supabase_admin
+extensions,st_disjoint,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_distance,FUNCTION,"geom1 geometry, geom2 geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_distance,FUNCTION,"geog1 geography, geog2 geography, use_spheroid boolean",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_distance,FUNCTION,"text, text",double precision,sql,False,False,True,i,s,supabase_admin
+extensions,st_distancecpa,FUNCTION,"geometry, geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_distancesphere,FUNCTION,"geom1 geometry, geom2 geometry",double precision,sql,False,False,True,i,s,supabase_admin
+extensions,st_distancesphere,FUNCTION,"geom1 geometry, geom2 geometry, radius double precision",double precision,c,False,False,True,i,u,supabase_admin
+extensions,st_distancespheroid,FUNCTION,"geom1 geometry, geom2 geometry, spheroid",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_distancespheroid,FUNCTION,"geom1 geometry, geom2 geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_dump,FUNCTION,geometry,SETOF geometry_dump,c,False,False,True,i,s,supabase_admin
+extensions,st_dumppoints,FUNCTION,geometry,SETOF geometry_dump,c,False,False,True,i,s,supabase_admin
+extensions,st_dumprings,FUNCTION,geometry,SETOF geometry_dump,c,False,False,True,i,s,supabase_admin
+extensions,st_dumpsegments,FUNCTION,geometry,SETOF geometry_dump,c,False,False,True,i,s,supabase_admin
+extensions,st_dwithin,FUNCTION,"geom1 geometry, geom2 geometry, double precision",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_dwithin,FUNCTION,"geog1 geography, geog2 geography, tolerance double precision, use_spheroid boolean",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_dwithin,FUNCTION,"text, text, double precision",boolean,sql,False,False,False,i,s,supabase_admin
+extensions,st_endpoint,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_envelope,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_equals,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_estimatedextent,FUNCTION,"text, text, text, boolean",box2d,c,True,False,True,s,u,supabase_admin
+extensions,st_estimatedextent,FUNCTION,"text, text, text",box2d,c,True,False,True,s,u,supabase_admin
+extensions,st_estimatedextent,FUNCTION,"text, text",box2d,c,True,False,True,s,u,supabase_admin
+extensions,st_expand,FUNCTION,"box2d, double precision",box2d,c,False,False,True,i,s,supabase_admin
+extensions,st_expand,FUNCTION,"box box2d, dx double precision, dy double precision",box2d,c,False,False,True,i,s,supabase_admin
+extensions,st_expand,FUNCTION,"box3d, double precision",box3d,c,False,False,True,i,s,supabase_admin
+extensions,st_expand,FUNCTION,"box box3d, dx double precision, dy double precision, dz double precision",box3d,c,False,False,True,i,s,supabase_admin
+extensions,st_expand,FUNCTION,"geometry, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_expand,FUNCTION,"geom geometry, dx double precision, dy double precision, dz double precision, dm double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_extent,AGGREGATE,geometry,box2d,internal,False,False,False,i,s,supabase_admin
+extensions,st_exteriorring,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_filterbym,FUNCTION,"geometry, double precision, double precision, boolean",geometry,c,False,False,False,i,s,supabase_admin
+extensions,st_findextent,FUNCTION,"text, text, text",box2d,plpgsql,False,False,True,s,s,supabase_admin
+extensions,st_findextent,FUNCTION,"text, text",box2d,plpgsql,False,False,True,s,s,supabase_admin
+extensions,st_flipcoordinates,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_force2d,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_force3d,FUNCTION,"geom geometry, zvalue double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_force3dm,FUNCTION,"geom geometry, mvalue double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_force3dz,FUNCTION,"geom geometry, zvalue double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_force4d,FUNCTION,"geom geometry, zvalue double precision, mvalue double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_forcecollection,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_forcecurve,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_forcepolygonccw,FUNCTION,geometry,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_forcepolygoncw,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_forcerhr,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_forcesfs,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_forcesfs,FUNCTION,"geometry, version text",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_frechetdistance,FUNCTION,"geom1 geometry, geom2 geometry, double precision",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_fromflatgeobuf,FUNCTION,"anyelement, bytea",SETOF anyelement,c,False,False,False,i,s,supabase_admin
+extensions,st_fromflatgeobuftotable,FUNCTION,"text, text, bytea",void,c,False,False,True,i,s,supabase_admin
+extensions,st_generatepoints,FUNCTION,"area geometry, npoints integer",geometry,c,False,False,True,v,s,supabase_admin
+extensions,st_generatepoints,FUNCTION,"area geometry, npoints integer, seed integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_geogfromtext,FUNCTION,text,geography,c,False,False,True,i,s,supabase_admin
+extensions,st_geogfromwkb,FUNCTION,bytea,geography,c,False,False,True,i,s,supabase_admin
+extensions,st_geographyfromtext,FUNCTION,text,geography,c,False,False,True,i,s,supabase_admin
+extensions,st_geohash,FUNCTION,"geom geometry, maxchars integer",text,c,False,False,True,i,s,supabase_admin
+extensions,st_geohash,FUNCTION,"geog geography, maxchars integer",text,c,False,False,True,i,s,supabase_admin
+extensions,st_geomcollfromtext,FUNCTION,"text, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_geomcollfromtext,FUNCTION,text,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_geomcollfromwkb,FUNCTION,"bytea, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_geomcollfromwkb,FUNCTION,bytea,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_geometricmedian,FUNCTION,"g geometry, tolerance double precision, max_iter integer, fail_if_not_converged boolean",geometry,c,False,False,False,i,s,supabase_admin
+extensions,st_geometryfromtext,FUNCTION,text,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_geometryfromtext,FUNCTION,"text, integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_geometryn,FUNCTION,"geometry, integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_geometrytype,FUNCTION,geometry,text,c,False,False,True,i,s,supabase_admin
+extensions,st_geomfromewkb,FUNCTION,bytea,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_geomfromewkt,FUNCTION,text,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_geomfromgeohash,FUNCTION,"text, integer",geometry,sql,False,False,False,i,s,supabase_admin
+extensions,st_geomfromgeojson,FUNCTION,text,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_geomfromgeojson,FUNCTION,json,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_geomfromgeojson,FUNCTION,jsonb,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_geomfromgml,FUNCTION,"text, integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_geomfromgml,FUNCTION,text,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_geomfromkml,FUNCTION,text,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_geomfrommarc21,FUNCTION,marc21xml text,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_geomfromtext,FUNCTION,text,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_geomfromtext,FUNCTION,"text, integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_geomfromtwkb,FUNCTION,bytea,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_geomfromwkb,FUNCTION,bytea,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_geomfromwkb,FUNCTION,"bytea, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_gmltosql,FUNCTION,text,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_gmltosql,FUNCTION,"text, integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_hasarc,FUNCTION,geometry geometry,boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_hausdorffdistance,FUNCTION,"geom1 geometry, geom2 geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_hausdorffdistance,FUNCTION,"geom1 geometry, geom2 geometry, double precision",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_hexagon,FUNCTION,"size double precision, cell_i integer, cell_j integer, origin geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_hexagongrid,FUNCTION,"size double precision, bounds geometry, OUT geom geometry, OUT i integer, OUT j integer",SETOF record,c,False,False,True,i,s,supabase_admin
+extensions,st_interiorringn,FUNCTION,"geometry, integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_interpolatepoint,FUNCTION,"line geometry, point geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_intersection,FUNCTION,"geom1 geometry, geom2 geometry, gridsize double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_intersection,FUNCTION,"geography, geography",geography,sql,False,False,True,i,s,supabase_admin
+extensions,st_intersection,FUNCTION,"text, text",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_intersects,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_intersects,FUNCTION,"geog1 geography, geog2 geography",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_intersects,FUNCTION,"text, text",boolean,sql,False,False,False,i,s,supabase_admin
+extensions,st_isclosed,FUNCTION,geometry,boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_iscollection,FUNCTION,geometry,boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_isempty,FUNCTION,geometry,boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_ispolygonccw,FUNCTION,geometry,boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_ispolygoncw,FUNCTION,geometry,boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_isring,FUNCTION,geometry,boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_issimple,FUNCTION,geometry,boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_isvalid,FUNCTION,"geometry, integer",boolean,sql,False,False,True,i,s,supabase_admin
+extensions,st_isvalid,FUNCTION,geometry,boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_isvaliddetail,FUNCTION,"geom geometry, flags integer",valid_detail,c,False,False,True,i,s,supabase_admin
+extensions,st_isvalidreason,FUNCTION,geometry,text,c,False,False,True,i,s,supabase_admin
+extensions,st_isvalidreason,FUNCTION,"geometry, integer",text,sql,False,False,True,i,s,supabase_admin
+extensions,st_isvalidtrajectory,FUNCTION,geometry,boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_length,FUNCTION,geometry,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_length,FUNCTION,"geog geography, use_spheroid boolean",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_length,FUNCTION,text,double precision,sql,False,False,True,i,s,supabase_admin
+extensions,st_length2d,FUNCTION,geometry,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_length2dspheroid,FUNCTION,"geometry, spheroid",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_lengthspheroid,FUNCTION,"geometry, spheroid",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_letters,FUNCTION,"letters text, font json",geometry,plpgsql,False,False,False,i,s,supabase_admin
+extensions,st_linecrossingdirection,FUNCTION,"line1 geometry, line2 geometry",integer,c,False,False,True,i,s,supabase_admin
+extensions,st_linefromencodedpolyline,FUNCTION,"txtin text, nprecision integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_linefrommultipoint,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_linefromtext,FUNCTION,text,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_linefromtext,FUNCTION,"text, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_linefromwkb,FUNCTION,"bytea, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_linefromwkb,FUNCTION,bytea,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_lineinterpolatepoint,FUNCTION,"geometry, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_lineinterpolatepoints,FUNCTION,"geometry, double precision, repeat boolean",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_linelocatepoint,FUNCTION,"geom1 geometry, geom2 geometry",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_linemerge,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_linemerge,FUNCTION,"geometry, boolean",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_linestringfromwkb,FUNCTION,"bytea, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_linestringfromwkb,FUNCTION,bytea,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_linesubstring,FUNCTION,"geometry, double precision, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_linetocurve,FUNCTION,geometry geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_locatealong,FUNCTION,"geometry geometry, measure double precision, leftrightoffset double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_locatebetween,FUNCTION,"geometry geometry, frommeasure double precision, tomeasure double precision, leftrightoffset double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_locatebetweenelevations,FUNCTION,"geometry geometry, fromelevation double precision, toelevation double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_longestline,FUNCTION,"geom1 geometry, geom2 geometry",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_m,FUNCTION,geometry,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_makebox2d,FUNCTION,"geom1 geometry, geom2 geometry",box2d,c,False,False,True,i,s,supabase_admin
+extensions,st_makeenvelope,FUNCTION,"double precision, double precision, double precision, double precision, integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_makeline,FUNCTION,geometry[],geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_makeline,FUNCTION,"geom1 geometry, geom2 geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_makeline,AGGREGATE,geometry,geometry,internal,False,False,False,i,s,supabase_admin
+extensions,st_makepoint,FUNCTION,"double precision, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_makepoint,FUNCTION,"double precision, double precision, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_makepoint,FUNCTION,"double precision, double precision, double precision, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_makepointm,FUNCTION,"double precision, double precision, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_makepolygon,FUNCTION,"geometry, geometry[]",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_makepolygon,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_makevalid,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_makevalid,FUNCTION,"geom geometry, params text",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_maxdistance,FUNCTION,"geom1 geometry, geom2 geometry",double precision,sql,False,False,True,i,s,supabase_admin
+extensions,st_maximuminscribedcircle,FUNCTION,"geometry, OUT center geometry, OUT nearest geometry, OUT radius double precision",record,c,False,False,True,i,s,supabase_admin
+extensions,st_memcollect,AGGREGATE,geometry,geometry,internal,False,False,False,i,s,supabase_admin
+extensions,st_memsize,FUNCTION,geometry,integer,c,False,False,True,i,s,supabase_admin
+extensions,st_memunion,AGGREGATE,geometry,geometry,internal,False,False,False,i,s,supabase_admin
+extensions,st_minimumboundingcircle,FUNCTION,"inputgeom geometry, segs_per_quarter integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_minimumboundingradius,FUNCTION,"geometry, OUT center geometry, OUT radius double precision",record,c,False,False,True,i,s,supabase_admin
+extensions,st_minimumclearance,FUNCTION,geometry,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_minimumclearanceline,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_mlinefromtext,FUNCTION,"text, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_mlinefromtext,FUNCTION,text,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_mlinefromwkb,FUNCTION,"bytea, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_mlinefromwkb,FUNCTION,bytea,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_mpointfromtext,FUNCTION,"text, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_mpointfromtext,FUNCTION,text,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_mpointfromwkb,FUNCTION,"bytea, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_mpointfromwkb,FUNCTION,bytea,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_mpolyfromtext,FUNCTION,"text, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_mpolyfromtext,FUNCTION,text,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_mpolyfromwkb,FUNCTION,"bytea, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_mpolyfromwkb,FUNCTION,bytea,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_multi,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_multilinefromwkb,FUNCTION,bytea,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_multilinestringfromtext,FUNCTION,text,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_multilinestringfromtext,FUNCTION,"text, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_multipointfromtext,FUNCTION,text,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_multipointfromwkb,FUNCTION,"bytea, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_multipointfromwkb,FUNCTION,bytea,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_multipolyfromwkb,FUNCTION,"bytea, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_multipolyfromwkb,FUNCTION,bytea,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_multipolygonfromtext,FUNCTION,"text, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_multipolygonfromtext,FUNCTION,text,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_ndims,FUNCTION,geometry,smallint,c,False,False,True,i,s,supabase_admin
+extensions,st_node,FUNCTION,g geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_normalize,FUNCTION,geom geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_npoints,FUNCTION,geometry,integer,c,False,False,True,i,s,supabase_admin
+extensions,st_nrings,FUNCTION,geometry,integer,c,False,False,True,i,s,supabase_admin
+extensions,st_numgeometries,FUNCTION,geometry,integer,c,False,False,True,i,s,supabase_admin
+extensions,st_numinteriorring,FUNCTION,geometry,integer,c,False,False,True,i,s,supabase_admin
+extensions,st_numinteriorrings,FUNCTION,geometry,integer,c,False,False,True,i,s,supabase_admin
+extensions,st_numpatches,FUNCTION,geometry,integer,sql,False,False,True,i,s,supabase_admin
+extensions,st_numpoints,FUNCTION,geometry,integer,c,False,False,True,i,s,supabase_admin
+extensions,st_offsetcurve,FUNCTION,"line geometry, distance double precision, params text",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_orderingequals,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_orientedenvelope,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_overlaps,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_patchn,FUNCTION,"geometry, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_perimeter,FUNCTION,geometry,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_perimeter,FUNCTION,"geog geography, use_spheroid boolean",double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_perimeter2d,FUNCTION,geometry,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_point,FUNCTION,"double precision, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_point,FUNCTION,"double precision, double precision, srid integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_pointfromgeohash,FUNCTION,"text, integer",geometry,c,False,False,False,i,s,supabase_admin
+extensions,st_pointfromtext,FUNCTION,text,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_pointfromtext,FUNCTION,"text, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_pointfromwkb,FUNCTION,"bytea, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_pointfromwkb,FUNCTION,bytea,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_pointinsidecircle,FUNCTION,"geometry, double precision, double precision, double precision",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_pointm,FUNCTION,"xcoordinate double precision, ycoordinate double precision, mcoordinate double precision, srid integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_pointn,FUNCTION,"geometry, integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_pointonsurface,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_points,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_pointz,FUNCTION,"xcoordinate double precision, ycoordinate double precision, zcoordinate double precision, srid integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_pointzm,FUNCTION,"xcoordinate double precision, ycoordinate double precision, zcoordinate double precision, mcoordinate double precision, srid integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_polyfromtext,FUNCTION,text,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_polyfromtext,FUNCTION,"text, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_polyfromwkb,FUNCTION,"bytea, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_polyfromwkb,FUNCTION,bytea,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_polygon,FUNCTION,"geometry, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_polygonfromtext,FUNCTION,"text, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_polygonfromtext,FUNCTION,text,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_polygonfromwkb,FUNCTION,"bytea, integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_polygonfromwkb,FUNCTION,bytea,geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_polygonize,FUNCTION,geometry[],geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_polygonize,AGGREGATE,geometry,geometry,internal,False,False,False,i,s,supabase_admin
+extensions,st_project,FUNCTION,"geog geography, distance double precision, azimuth double precision",geography,c,False,False,False,i,s,supabase_admin
+extensions,st_quantizecoordinates,FUNCTION,"g geometry, prec_x integer, prec_y integer, prec_z integer, prec_m integer",geometry,c,False,False,False,i,s,supabase_admin
+extensions,st_reduceprecision,FUNCTION,"geom geometry, gridsize double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_relate,FUNCTION,"geom1 geometry, geom2 geometry",text,c,False,False,True,i,s,supabase_admin
+extensions,st_relate,FUNCTION,"geom1 geometry, geom2 geometry, integer",text,c,False,False,True,i,s,supabase_admin
+extensions,st_relate,FUNCTION,"geom1 geometry, geom2 geometry, text",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_relatematch,FUNCTION,"text, text",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_removepoint,FUNCTION,"geometry, integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_removerepeatedpoints,FUNCTION,"geom geometry, tolerance double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_reverse,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_rotate,FUNCTION,"geometry, double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_rotate,FUNCTION,"geometry, double precision, double precision, double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_rotate,FUNCTION,"geometry, double precision, geometry",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_rotatex,FUNCTION,"geometry, double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_rotatey,FUNCTION,"geometry, double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_rotatez,FUNCTION,"geometry, double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_scale,FUNCTION,"geometry, geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_scale,FUNCTION,"geometry, geometry, origin geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_scale,FUNCTION,"geometry, double precision, double precision, double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_scale,FUNCTION,"geometry, double precision, double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_scroll,FUNCTION,"geometry, geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_segmentize,FUNCTION,"geometry, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_segmentize,FUNCTION,"geog geography, max_segment_length double precision",geography,c,False,False,True,i,s,supabase_admin
+extensions,st_seteffectivearea,FUNCTION,"geometry, double precision, integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_setpoint,FUNCTION,"geometry, integer, geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_setsrid,FUNCTION,"geom geometry, srid integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_setsrid,FUNCTION,"geog geography, srid integer",geography,c,False,False,True,i,s,supabase_admin
+extensions,st_sharedpaths,FUNCTION,"geom1 geometry, geom2 geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_shiftlongitude,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_shortestline,FUNCTION,"geom1 geometry, geom2 geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_simplify,FUNCTION,"geometry, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_simplify,FUNCTION,"geometry, double precision, boolean",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_simplifypolygonhull,FUNCTION,"geom geometry, vertex_fraction double precision, is_outer boolean",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_simplifypreservetopology,FUNCTION,"geometry, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_simplifyvw,FUNCTION,"geometry, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_snap,FUNCTION,"geom1 geometry, geom2 geometry, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_snaptogrid,FUNCTION,"geometry, double precision, double precision, double precision, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_snaptogrid,FUNCTION,"geometry, double precision, double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_snaptogrid,FUNCTION,"geometry, double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_snaptogrid,FUNCTION,"geom1 geometry, geom2 geometry, double precision, double precision, double precision, double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_split,FUNCTION,"geom1 geometry, geom2 geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_square,FUNCTION,"size double precision, cell_i integer, cell_j integer, origin geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_squaregrid,FUNCTION,"size double precision, bounds geometry, OUT geom geometry, OUT i integer, OUT j integer",SETOF record,c,False,False,True,i,s,supabase_admin
+extensions,st_srid,FUNCTION,geom geometry,integer,c,False,False,True,i,s,supabase_admin
+extensions,st_srid,FUNCTION,geog geography,integer,c,False,False,True,i,s,supabase_admin
+extensions,st_startpoint,FUNCTION,geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_subdivide,FUNCTION,"geom geometry, maxvertices integer, gridsize double precision",SETOF geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_summary,FUNCTION,geometry,text,c,False,False,True,i,s,supabase_admin
+extensions,st_summary,FUNCTION,geography,text,c,False,False,True,i,s,supabase_admin
+extensions,st_swapordinates,FUNCTION,"geom geometry, ords cstring",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_symdifference,FUNCTION,"geom1 geometry, geom2 geometry, gridsize double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_symmetricdifference,FUNCTION,"geom1 geometry, geom2 geometry",geometry,sql,False,False,False,v,u,supabase_admin
+extensions,st_tileenvelope,FUNCTION,"zoom integer, x integer, y integer, bounds geometry, margin double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_touches,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_transform,FUNCTION,"geometry, integer",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_transform,FUNCTION,"geom geometry, to_proj text",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_transform,FUNCTION,"geom geometry, from_proj text, to_proj text",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_transform,FUNCTION,"geom geometry, from_proj text, to_srid integer",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_translate,FUNCTION,"geometry, double precision, double precision, double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_translate,FUNCTION,"geometry, double precision, double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_transscale,FUNCTION,"geometry, double precision, double precision, double precision, double precision",geometry,sql,False,False,True,i,s,supabase_admin
+extensions,st_triangulatepolygon,FUNCTION,g1 geometry,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_unaryunion,FUNCTION,"geometry, gridsize double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_union,FUNCTION,"geom1 geometry, geom2 geometry",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_union,FUNCTION,"geom1 geometry, geom2 geometry, gridsize double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_union,FUNCTION,geometry[],geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_union,AGGREGATE,geometry,geometry,internal,False,False,False,i,s,supabase_admin
+extensions,st_union,AGGREGATE,"geometry, gridsize double precision",geometry,internal,False,False,False,i,s,supabase_admin
+extensions,st_voronoilines,FUNCTION,"g1 geometry, tolerance double precision, extend_to geometry",geometry,sql,False,False,False,i,s,supabase_admin
+extensions,st_voronoipolygons,FUNCTION,"g1 geometry, tolerance double precision, extend_to geometry",geometry,sql,False,False,False,i,s,supabase_admin
+extensions,st_within,FUNCTION,"geom1 geometry, geom2 geometry",boolean,c,False,False,True,i,s,supabase_admin
+extensions,st_wkbtosql,FUNCTION,wkb bytea,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_wkttosql,FUNCTION,text,geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_wrapx,FUNCTION,"geom geometry, wrap double precision, move double precision",geometry,c,False,False,True,i,s,supabase_admin
+extensions,st_x,FUNCTION,geometry,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_xmax,FUNCTION,box3d,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_xmin,FUNCTION,box3d,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_y,FUNCTION,geometry,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_ymax,FUNCTION,box3d,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_ymin,FUNCTION,box3d,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_z,FUNCTION,geometry,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_zmax,FUNCTION,box3d,double precision,c,False,False,True,i,s,supabase_admin
+extensions,st_zmflag,FUNCTION,geometry,smallint,c,False,False,True,i,s,supabase_admin
+extensions,st_zmin,FUNCTION,box3d,double precision,c,False,False,True,i,s,supabase_admin
+extensions,strict_word_similarity,FUNCTION,"text, text",real,c,False,False,True,i,s,supabase_admin
+extensions,strict_word_similarity_commutator_op,FUNCTION,"text, text",boolean,c,False,False,True,s,s,supabase_admin
+extensions,strict_word_similarity_dist_commutator_op,FUNCTION,"text, text",real,c,False,False,True,i,s,supabase_admin
+extensions,strict_word_similarity_dist_op,FUNCTION,"text, text",real,c,False,False,True,i,s,supabase_admin
+extensions,strict_word_similarity_op,FUNCTION,"text, text",boolean,c,False,False,True,s,s,supabase_admin
+extensions,text,FUNCTION,geometry,text,c,False,False,True,i,s,supabase_admin
+extensions,unlockrows,FUNCTION,text,integer,plpgsql,False,False,True,v,u,supabase_admin
+extensions,updategeometrysrid,FUNCTION,"catalogn_name character varying, schema_name character varying, table_name character varying, column_name character varying, new_srid_in integer",text,plpgsql,False,False,True,v,u,supabase_admin
+extensions,updategeometrysrid,FUNCTION,"character varying, character varying, character varying, integer",text,plpgsql,False,False,True,v,u,supabase_admin
+extensions,updategeometrysrid,FUNCTION,"character varying, character varying, integer",text,plpgsql,False,False,True,v,u,supabase_admin
+extensions,uuid_generate_v1,FUNCTION,,uuid,c,False,False,True,v,s,postgres
+extensions,uuid_generate_v1mc,FUNCTION,,uuid,c,False,False,True,v,s,postgres
+extensions,uuid_generate_v3,FUNCTION,"namespace uuid, name text",uuid,c,False,False,True,i,s,postgres
+extensions,uuid_generate_v4,FUNCTION,,uuid,c,False,False,True,v,s,postgres
+extensions,uuid_generate_v5,FUNCTION,"namespace uuid, name text",uuid,c,False,False,True,i,s,postgres
+extensions,uuid_nil,FUNCTION,,uuid,c,False,False,True,i,s,postgres
+extensions,uuid_ns_dns,FUNCTION,,uuid,c,False,False,True,i,s,postgres
+extensions,uuid_ns_oid,FUNCTION,,uuid,c,False,False,True,i,s,postgres
+extensions,uuid_ns_url,FUNCTION,,uuid,c,False,False,True,i,s,postgres
+extensions,uuid_ns_x500,FUNCTION,,uuid,c,False,False,True,i,s,postgres
+extensions,word_similarity,FUNCTION,"text, text",real,c,False,False,True,i,s,supabase_admin
+extensions,word_similarity_commutator_op,FUNCTION,"text, text",boolean,c,False,False,True,s,s,supabase_admin
+extensions,word_similarity_dist_commutator_op,FUNCTION,"text, text",real,c,False,False,True,i,s,supabase_admin
+extensions,word_similarity_dist_op,FUNCTION,"text, text",real,c,False,False,True,i,s,supabase_admin
+extensions,word_similarity_op,FUNCTION,"text, text",boolean,c,False,False,True,s,s,supabase_admin
+graphql_public,graphql,FUNCTION,"""operationName"" text, query text, variables jsonb, extensions jsonb",jsonb,plpgsql,False,False,False,v,u,supabase_admin
+net,_await_response,FUNCTION,request_id bigint,boolean,plpgsql,False,False,False,v,u,supabase_admin
+net,_encode_url_with_params_array,FUNCTION,"url text, params_array text[]",text,c,False,False,False,i,u,supabase_admin
+net,_http_collect_response,FUNCTION,"request_id bigint, async boolean",net.http_response_result,plpgsql,False,False,False,v,u,supabase_admin
+net,_urlencode_string,FUNCTION,string character varying,text,c,False,False,False,i,u,supabase_admin
+net,check_worker_is_up,FUNCTION,,void,plpgsql,False,False,False,v,u,supabase_admin
+net,http_collect_response,FUNCTION,"request_id bigint, async boolean",net.http_response_result,plpgsql,False,False,False,v,u,supabase_admin
+net,http_delete,FUNCTION,"url text, params jsonb, headers jsonb, timeout_milliseconds integer, body jsonb",bigint,plpgsql,False,False,False,v,u,supabase_admin
+net,http_get,FUNCTION,"url text, params jsonb, headers jsonb, timeout_milliseconds integer",bigint,plpgsql,False,False,False,v,u,supabase_admin
+net,http_post,FUNCTION,"url text, body jsonb, params jsonb, headers jsonb, timeout_milliseconds integer",bigint,plpgsql,False,False,False,v,u,supabase_admin
+net,wait_until_running,FUNCTION,,void,c,False,False,False,v,u,supabase_admin
+net,wake,FUNCTION,,void,c,False,False,False,v,u,supabase_admin
+net,worker_restart,FUNCTION,,boolean,c,False,False,False,v,u,supabase_admin
+pgbouncer,get_auth,FUNCTION,p_usename text,"TABLE(username text, password text)",plpgsql,True,False,False,v,u,supabase_admin
+public,absensi_to_json,FUNCTION,a absensi,json,sql,True,False,False,s,u,postgres
+public,admin_delete_attendance,FUNCTION,"p_token text, p_attendance_id text",json,plpgsql,True,False,False,v,u,postgres
+public,admin_delete_attendance_range,FUNCTION,"p_token text, p_employee_id text, p_start_date date, p_end_date date",json,plpgsql,True,False,False,v,u,postgres
+public,admin_delete_attendance_today,FUNCTION,"p_token text, p_employee_id text",json,plpgsql,True,False,False,v,u,postgres
+public,admin_delete_reimbursement,FUNCTION,"p_token text, p_request_id text",json,plpgsql,True,False,False,v,u,postgres
+public,admin_delete_timeoff,FUNCTION,"p_token text, p_request_id text",json,plpgsql,True,False,False,v,u,postgres
+public,admin_get_attendance_history,FUNCTION,"p_token text, p_employee_id text, p_year integer, p_month integer",jsonb,plpgsql,True,False,False,s,u,postgres
+public,admin_get_reimbursement_records,FUNCTION,"p_token text, p_employee_id text",json,plpgsql,True,False,False,v,u,postgres
+public,admin_get_timeoff_records,FUNCTION,"p_token text, p_employee_id text",json,plpgsql,True,False,False,v,u,postgres
+public,app_version,FUNCTION,,text,sql,False,False,False,i,u,postgres
+public,array_to_halfvec,FUNCTION,"integer[], integer, boolean",halfvec,c,False,False,True,i,s,supabase_admin
+public,array_to_halfvec,FUNCTION,"real[], integer, boolean",halfvec,c,False,False,True,i,s,supabase_admin
+public,array_to_halfvec,FUNCTION,"double precision[], integer, boolean",halfvec,c,False,False,True,i,s,supabase_admin
+public,array_to_halfvec,FUNCTION,"numeric[], integer, boolean",halfvec,c,False,False,True,i,s,supabase_admin
+public,array_to_sparsevec,FUNCTION,"integer[], integer, boolean",sparsevec,c,False,False,True,i,s,supabase_admin
+public,array_to_sparsevec,FUNCTION,"real[], integer, boolean",sparsevec,c,False,False,True,i,s,supabase_admin
+public,array_to_sparsevec,FUNCTION,"double precision[], integer, boolean",sparsevec,c,False,False,True,i,s,supabase_admin
+public,array_to_sparsevec,FUNCTION,"numeric[], integer, boolean",sparsevec,c,False,False,True,i,s,supabase_admin
+public,array_to_vector,FUNCTION,"integer[], integer, boolean",vector,c,False,False,True,i,s,supabase_admin
+public,array_to_vector,FUNCTION,"real[], integer, boolean",vector,c,False,False,True,i,s,supabase_admin
+public,array_to_vector,FUNCTION,"double precision[], integer, boolean",vector,c,False,False,True,i,s,supabase_admin
+public,array_to_vector,FUNCTION,"numeric[], integer, boolean",vector,c,False,False,True,i,s,supabase_admin
+public,attendance_capture_schedule_snapshot,FUNCTION,,trigger,plpgsql,True,False,False,v,u,postgres
+public,attendance_resolved_day_type,FUNCTION,"p_date date, p_branch text",text,sql,True,False,False,s,u,postgres
+public,attendance_track_employee_branch_change,FUNCTION,,trigger,plpgsql,True,False,False,v,u,postgres
+public,authorize_evidence_access,FUNCTION,"p_token text, p_storage_path text",json,plpgsql,True,False,False,v,u,postgres
+public,authorize_evidence_upload,FUNCTION,"p_token text, p_absensi_id text",json,plpgsql,True,False,False,v,u,postgres
+public,authorize_reimbursement_attachment_access,FUNCTION,"p_token text, p_storage_path text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,authorize_reimbursement_attachment_access_batch,FUNCTION,"p_token text, p_storage_paths text[]",jsonb,plpgsql,True,False,False,v,u,postgres
+public,authorize_reimbursement_attachment_upload,FUNCTION,"p_token text, p_category text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,avg,AGGREGATE,vector,vector,internal,False,False,False,i,s,supabase_admin
+public,avg,AGGREGATE,halfvec,halfvec,internal,False,False,False,i,s,supabase_admin
+public,binary_quantize,FUNCTION,vector,bit,c,False,False,True,i,s,supabase_admin
+public,binary_quantize,FUNCTION,halfvec,bit,c,False,False,True,i,s,supabase_admin
+public,bootstrap,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,change_my_password,FUNCTION,"p_token text, p_old_pin text, p_new_pin text",json,plpgsql,True,False,False,v,u,postgres
+public,confirm_reimbursement_attachment_upload,FUNCTION,"p_token text, p_storage_path text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,cosine_distance,FUNCTION,"vector, vector",double precision,c,False,False,True,i,s,supabase_admin
+public,cosine_distance,FUNCTION,"halfvec, halfvec",double precision,c,False,False,True,i,s,supabase_admin
+public,cosine_distance,FUNCTION,"sparsevec, sparsevec",double precision,c,False,False,True,i,s,supabase_admin
+public,cuti_to_json,FUNCTION,c pengajuan_cuti,json,sql,True,False,False,s,u,postgres
+public,delete_evidence,FUNCTION,p_absensi_id text,text,plpgsql,True,False,False,v,u,postgres
+public,delete_lokasi_kantor,FUNCTION,"p_token text, p_branch text",json,plpgsql,True,False,False,v,u,postgres
+public,get_delegate_options,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,get_face_photos,FUNCTION,"p_token text, p_niks text[]",json,plpgsql,True,False,False,v,u,postgres
+public,get_face_registration_progress,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,get_karyawan_options,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,get_karyawan_summary,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,get_lokasi_kantor,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,get_master_cuti,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,get_my_attendance_approval_detail,FUNCTION,"p_token text, p_id text",json,plpgsql,True,False,False,v,u,postgres
+public,get_my_face_data,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,get_my_notifications,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,get_my_pending_requests,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,get_my_profile,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,get_my_timeoff_request_detail,FUNCTION,"p_token text, p_id text",json,plpgsql,True,False,False,v,u,postgres
+public,get_org_chart,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,get_pending_approvals,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,get_riwayat_cuti,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,get_riwayat_kehadiran,FUNCTION,"p_token text, p_year integer, p_month integer",json,plpgsql,True,False,False,v,u,postgres
+public,get_sisa_cuti,FUNCTION,"p_token text, p_kode text",integer,plpgsql,True,False,False,v,u,postgres
+public,get_status_hari_ini,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,get_team_activity,FUNCTION,"p_token text, p_date date",json,plpgsql,True,False,False,v,u,postgres
+public,grant_face_registration,FUNCTION,"p_token text, p_employee_id text, p_duration_minutes integer",json,plpgsql,True,False,False,v,u,postgres
+public,grant_mass_face_registration,FUNCTION,"p_token text, p_duration_minutes integer",json,plpgsql,True,False,False,v,u,postgres
+public,halfvec,FUNCTION,"halfvec, integer, boolean",halfvec,c,False,False,True,i,s,supabase_admin
+public,halfvec_accum,FUNCTION,"double precision[], halfvec",double precision[],c,False,False,True,i,s,supabase_admin
+public,halfvec_add,FUNCTION,"halfvec, halfvec",halfvec,c,False,False,True,i,s,supabase_admin
+public,halfvec_avg,FUNCTION,double precision[],halfvec,c,False,False,True,i,s,supabase_admin
+public,halfvec_cmp,FUNCTION,"halfvec, halfvec",integer,c,False,False,True,i,s,supabase_admin
+public,halfvec_combine,FUNCTION,"double precision[], double precision[]",double precision[],c,False,False,True,i,s,supabase_admin
+public,halfvec_concat,FUNCTION,"halfvec, halfvec",halfvec,c,False,False,True,i,s,supabase_admin
+public,halfvec_eq,FUNCTION,"halfvec, halfvec",boolean,c,False,False,True,i,s,supabase_admin
+public,halfvec_ge,FUNCTION,"halfvec, halfvec",boolean,c,False,False,True,i,s,supabase_admin
+public,halfvec_gt,FUNCTION,"halfvec, halfvec",boolean,c,False,False,True,i,s,supabase_admin
+public,halfvec_in,FUNCTION,"cstring, oid, integer",halfvec,c,False,False,True,i,s,supabase_admin
+public,halfvec_l2_squared_distance,FUNCTION,"halfvec, halfvec",double precision,c,False,False,True,i,s,supabase_admin
+public,halfvec_le,FUNCTION,"halfvec, halfvec",boolean,c,False,False,True,i,s,supabase_admin
+public,halfvec_lt,FUNCTION,"halfvec, halfvec",boolean,c,False,False,True,i,s,supabase_admin
+public,halfvec_mul,FUNCTION,"halfvec, halfvec",halfvec,c,False,False,True,i,s,supabase_admin
+public,halfvec_ne,FUNCTION,"halfvec, halfvec",boolean,c,False,False,True,i,s,supabase_admin
+public,halfvec_negative_inner_product,FUNCTION,"halfvec, halfvec",double precision,c,False,False,True,i,s,supabase_admin
+public,halfvec_out,FUNCTION,halfvec,cstring,c,False,False,True,i,s,supabase_admin
+public,halfvec_recv,FUNCTION,"internal, oid, integer",halfvec,c,False,False,True,i,s,supabase_admin
+public,halfvec_send,FUNCTION,halfvec,bytea,c,False,False,True,i,s,supabase_admin
+public,halfvec_spherical_distance,FUNCTION,"halfvec, halfvec",double precision,c,False,False,True,i,s,supabase_admin
+public,halfvec_sub,FUNCTION,"halfvec, halfvec",halfvec,c,False,False,True,i,s,supabase_admin
+public,halfvec_to_float4,FUNCTION,"halfvec, integer, boolean",real[],c,False,False,True,i,s,supabase_admin
+public,halfvec_to_sparsevec,FUNCTION,"halfvec, integer, boolean",sparsevec,c,False,False,True,i,s,supabase_admin
+public,halfvec_to_vector,FUNCTION,"halfvec, integer, boolean",vector,c,False,False,True,i,s,supabase_admin
+public,halfvec_typmod_in,FUNCTION,cstring[],integer,c,False,False,True,i,s,supabase_admin
+public,hamming_distance,FUNCTION,"bit, bit",double precision,c,False,False,True,i,s,supabase_admin
+public,haversine_m,FUNCTION,"lat1 double precision, lon1 double precision, lat2 double precision, lon2 double precision",double precision,sql,False,False,False,i,u,postgres
+public,hnsw_bit_support,FUNCTION,internal,internal,c,False,False,False,v,u,supabase_admin
+public,hnsw_halfvec_support,FUNCTION,internal,internal,c,False,False,False,v,u,supabase_admin
+public,hnsw_sparsevec_support,FUNCTION,internal,internal,c,False,False,False,v,u,supabase_admin
+public,hnswhandler,FUNCTION,internal,index_am_handler,c,False,False,False,v,u,supabase_admin
+public,hr_add_karyawan,FUNCTION,"p_token text, p_nik text, p_nama text, p_branch text, p_org text, p_level text, p_pos text, p_grade text, p_class text, p_status_kerja text, p_atasan_id text, p_join_date date, p_role text, p_pin text",json,plpgsql,True,False,False,v,u,postgres
+public,hr_attendance_recap,FUNCTION,"p_token text, p_year integer, p_month integer",json,plpgsql,True,False,False,v,u,postgres
+public,hr_attendance_today,FUNCTION,"p_token text, p_date date",json,plpgsql,True,False,False,v,u,postgres
+public,hr_attendance_week,FUNCTION,"p_token text, p_end date",json,plpgsql,True,False,False,v,u,postgres
+public,hr_contract_expiring,FUNCTION,"p_token text, p_days integer",json,plpgsql,True,False,False,v,u,postgres
+public,hr_deactivate_karyawan,FUNCTION,"p_token text, p_nik text",json,plpgsql,True,False,False,v,u,postgres
+public,hr_delete_employee_doc,FUNCTION,"p_token text, p_id text",json,plpgsql,True,False,False,v,u,postgres
+public,hr_get_activity_log,FUNCTION,"p_token text, p_q text, p_module text, p_status text, p_from date, p_to date, p_limit integer",json,plpgsql,True,False,False,v,u,postgres
+public,hr_get_app_rules,FUNCTION,"p_token text, p_nik text",jsonb,plpgsql,True,False,False,s,u,postgres
+public,hr_get_attendance_approval_status,FUNCTION,"p_token text, p_id text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_attendance_monitoring,FUNCTION,"p_token text, p_start_date date, p_end_date date",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_attendance_schedule,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_attendance_summary,FUNCTION,"p_token text, p_start_date date, p_end_date date",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_dashboard_panels,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_employee_attendance_history,FUNCTION,"p_token text, p_employee_id text, p_year integer, p_month integer",json,plpgsql,True,False,False,v,u,postgres
+public,hr_get_employee_directory,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_employee_directory_summary,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_employee_doc,FUNCTION,"p_token text, p_id text",json,plpgsql,True,False,False,v,u,postgres
+public,hr_get_incentive_employee_recap,FUNCTION,"p_token text, p_start_date date, p_end_date date, p_employee_id text",jsonb,plpgsql,True,False,False,s,u,postgres
+public,hr_get_incentive_employee_recap__base,FUNCTION,"p_token text, p_start_date date, p_end_date date, p_employee_id text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_incentive_exclusions,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_incentive_formula,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_incentive_signatories,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_incentive_total_recap,FUNCTION,"p_token text, p_start_date date, p_end_date date",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_leave_list,FUNCTION,"p_token text, p_year integer",json,plpgsql,True,False,False,v,u,postgres
+public,hr_get_leave_list_v2,FUNCTION,"p_token text, p_year integer",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_my_attendance_dayoff_context,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_my_reimbursement_balance,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_my_reimbursement_requests,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_my_timeoff_clockin_guard,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_pending_approval_tracking,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_pending_reimbursement_approvals,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_pending_reimbursement_tracking,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_personal_file,FUNCTION,"p_token text, p_nik text",json,plpgsql,True,False,False,v,u,postgres
+public,hr_get_reimbursement_approval_status,FUNCTION,"p_token text, p_id text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_reimbursement_limits,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_reimbursement_recap,FUNCTION,"p_token text, p_start_date date, p_end_date date, p_employee_id text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_get_working_calendar,FUNCTION,"p_token text, p_start_date date, p_end_date date, p_branch text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_import_public_holidays,FUNCTION,"p_token text, p_year integer, p_rows jsonb",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_leave_yearly_stats,FUNCTION,"p_token text, p_year integer",json,plpgsql,True,False,False,v,u,postgres
+public,hr_list_attendance_adjustments,FUNCTION,"p_token text, p_employee_id text, p_start_date date, p_end_date date",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_list_employee_docs,FUNCTION,"p_token text, p_nik text",json,plpgsql,True,False,False,v,u,postgres
+public,hr_monthly_report,FUNCTION,"p_token text, p_year integer, p_month integer",json,plpgsql,True,False,False,v,u,postgres
+public,hr_reactivate_karyawan,FUNCTION,"p_token text, p_nik text",json,plpgsql,True,False,False,v,u,postgres
+public,hr_reimbursement_period_bounds,FUNCTION,p_date date,"TABLE(period_start date, period_end date)",sql,False,False,True,i,u,postgres
+public,hr_reset_pin,FUNCTION,"p_token text, p_nik text",json,plpgsql,True,False,False,v,u,postgres
+public,hr_save_app_rules,FUNCTION,"p_token text, p_rules jsonb",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_save_attendance_adjustment,FUNCTION,"p_token text, p_action text, p_attendance_id text, p_employee_id text, p_date date, p_type text, p_time text, p_reason text, p_area text, p_is_outside boolean, p_attendance_mode text, p_status_approval text, p_catatan text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_save_attendance_schedule,FUNCTION,"p_token text, p_branch text, p_day_of_week integer, p_is_workday boolean, p_shift_name text, p_shift_code text, p_shift_label text, p_scheduled_check_in time without time zone, p_scheduled_check_out time without time zone, p_early_window_minutes integer, p_late_tolerance_minutes integer, p_effective_from date",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_save_calendar_override,FUNCTION,"p_token text, p_calendar_date date, p_scope_branch text, p_day_type text, p_label text, p_reason text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_save_employee_doc,FUNCTION,"p_token text, p_nik text, p_jenis text, p_filename text, p_mime text, p_base64 text",json,plpgsql,True,False,False,v,u,postgres
+public,hr_save_face_reference,FUNCTION,"p_token text, p_employee_id text, p_descriptor double precision[], p_photo text",json,plpgsql,True,False,False,v,u,postgres
+public,hr_save_incentive_formula,FUNCTION,"p_token text, p_config jsonb",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_save_incentive_signatories,FUNCTION,"p_token text, p_signatories jsonb",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_save_incentive_underpayment,FUNCTION,"p_token text, p_employee_id text, p_period_start date, p_period_end date, p_amount numeric, p_note text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_save_reimbursement_limits,FUNCTION,"p_token text, p_entertain_limit numeric, p_transport_limit numeric",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_set_incentive_employee_exclusion,FUNCTION,"p_token text, p_employee_id text, p_is_excluded boolean, p_reason text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_set_role,FUNCTION,"p_token text, p_nik text, p_role text",json,plpgsql,True,False,False,v,u,postgres
+public,hr_submit_reimbursement_request,FUNCTION,"p_token text, p_category text, p_tanggal date, p_nominal numeric, p_catatan text, p_lampiran text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_update_employee_profile,FUNCTION,"p_token text, p_employee_id text, p_department text, p_branch text, p_job_level text, p_job_position text, p_job_code text, p_grade text, p_class text, p_employment_status text, p_approval_line_id text, p_join_date date, p_transfer_date date, p_contract_start_date date, p_contract_end_date date, p_address text, p_ktp_number text, p_place_of_birth text, p_birth_date date, p_phone text, p_email text, p_education text, p_gender text, p_religion text, p_marital_status text, p_npwp text, p_bpjs_kesehatan text, p_bpjs_ketenagakerjaan text, p_bank_name text, p_bank_account text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hr_update_karyawan,FUNCTION,"p_token text, p_nik text, p_nama text, p_branch text, p_org text, p_level text, p_pos text, p_grade text, p_class text, p_status_kerja text, p_atasan_id text, p_join_date date, p_role text",json,plpgsql,True,False,False,v,u,postgres
+public,hris_activity_row_audit,FUNCTION,,trigger,plpgsql,True,False,False,v,u,postgres
+public,hris_assert_incentive_reader,FUNCTION,p_token text,karyawan,plpgsql,True,False,False,v,u,postgres
+public,hris_calculate_remaining_leave,FUNCTION,"p_employee_id text, p_year integer, p_kode_cuti text",integer,sql,True,False,False,v,u,postgres
+public,hris_incentive_calculate,FUNCTION,"p_start_date date, p_end_date date, p_employee_id text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,hris_log_attendance_approval_change,FUNCTION,,trigger,plpgsql,True,False,False,v,u,postgres
+public,hris_log_timeoff_approval_change,FUNCTION,,trigger,plpgsql,True,False,False,v,u,postgres
+public,hris_reholz_attendance_incentive_guard,FUNCTION,,trigger,plpgsql,True,False,False,v,u,postgres
+public,hris_validate_outside_location_attendance,FUNCTION,,trigger,plpgsql,True,False,False,v,u,postgres
+public,hris_validate_timeoff_h7,FUNCTION,,trigger,plpgsql,True,False,False,v,u,postgres
+public,inner_product,FUNCTION,"vector, vector",double precision,c,False,False,True,i,s,supabase_admin
+public,inner_product,FUNCTION,"halfvec, halfvec",double precision,c,False,False,True,i,s,supabase_admin
+public,inner_product,FUNCTION,"sparsevec, sparsevec",double precision,c,False,False,True,i,s,supabase_admin
+public,ivfflat_bit_support,FUNCTION,internal,internal,c,False,False,False,v,u,supabase_admin
+public,ivfflat_halfvec_support,FUNCTION,internal,internal,c,False,False,False,v,u,supabase_admin
+public,ivfflathandler,FUNCTION,internal,index_am_handler,c,False,False,False,v,u,supabase_admin
+public,jaccard_distance,FUNCTION,"bit, bit",double precision,c,False,False,True,i,s,supabase_admin
+public,karyawan_normalize_profile_uppercase,FUNCTION,,trigger,plpgsql,False,False,False,v,u,postgres
+public,karyawan_to_profile,FUNCTION,k karyawan,json,sql,False,False,False,s,u,postgres
+public,karyawan_working_period,FUNCTION,"p_join_date date, p_as_of date",text,plpgsql,False,False,False,i,s,postgres
+public,l1_distance,FUNCTION,"vector, vector",double precision,c,False,False,True,i,s,supabase_admin
+public,l1_distance,FUNCTION,"halfvec, halfvec",double precision,c,False,False,True,i,s,supabase_admin
+public,l1_distance,FUNCTION,"sparsevec, sparsevec",double precision,c,False,False,True,i,s,supabase_admin
+public,l2_distance,FUNCTION,"vector, vector",double precision,c,False,False,True,i,s,supabase_admin
+public,l2_distance,FUNCTION,"halfvec, halfvec",double precision,c,False,False,True,i,s,supabase_admin
+public,l2_distance,FUNCTION,"sparsevec, sparsevec",double precision,c,False,False,True,i,s,supabase_admin
+public,l2_norm,FUNCTION,halfvec,double precision,c,False,False,True,i,s,supabase_admin
+public,l2_norm,FUNCTION,sparsevec,double precision,c,False,False,True,i,s,supabase_admin
+public,l2_normalize,FUNCTION,vector,vector,c,False,False,True,i,s,supabase_admin
+public,l2_normalize,FUNCTION,halfvec,halfvec,c,False,False,True,i,s,supabase_admin
+public,l2_normalize,FUNCTION,sparsevec,sparsevec,c,False,False,True,i,s,supabase_admin
+public,log_activity,FUNCTION,"p_token text, p_action text, p_module text, p_target text, p_detail text, p_status text",void,plpgsql,True,False,False,v,u,postgres
+public,login_pin,FUNCTION,"p_employee_id text, p_pin text, p_device_id text, p_user_agent text",json,plpgsql,True,False,False,v,u,postgres
+public,logout,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,mark_my_notification_read,FUNCTION,"p_token text, p_notification_id text",json,plpgsql,True,False,False,v,u,postgres
+public,mark_my_notifications_read,FUNCTION,p_token text,json,plpgsql,True,False,False,v,u,postgres
+public,pengajuan_cuti_normalize_employee_name,FUNCTION,,trigger,plpgsql,False,False,False,v,u,postgres
+public,ping_server,FUNCTION,,json,sql,False,False,False,s,u,postgres
+public,process_approval,FUNCTION,"p_token text, p_id text, p_action text, p_alasan text",json,plpgsql,True,False,False,v,u,postgres
+public,process_cuti_approval,FUNCTION,"p_token text, p_id text, p_action text, p_alasan text",json,plpgsql,True,False,False,v,u,postgres
+public,process_reimbursement_approval,FUNCTION,"p_token text, p_id text, p_action text, p_alasan text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,reset_face_registration,FUNCTION,"p_token text, p_employee_id text",json,plpgsql,True,False,False,v,u,postgres
+public,retention_list_candidates,FUNCTION,"p_mode text, p_limit integer","TABLE(attendance_id text, object_path text, object_created_at timestamp with time zone)",plpgsql,True,False,False,v,u,postgres
+public,retention_mark_deleted,FUNCTION,p_object_path text,integer,plpgsql,True,False,False,v,u,postgres
+public,revoke_face_session,FUNCTION,"p_token text, p_employee_id text",json,plpgsql,True,False,False,v,u,postgres
+public,rh_actor_has_superadmin_delegation,FUNCTION,"p_actor_nik text, p_today date",boolean,plpgsql,True,False,False,s,u,postgres
+public,rh_cancel_cuti_request,FUNCTION,"p_token text, p_id text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,rh_cancel_reimbursement_request,FUNCTION,"p_token text, p_id text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,rh_cuti_quota_table_name,FUNCTION,,text,plpgsql,True,False,False,s,u,postgres
+public,rh_cuti_schema_info,FUNCTION,,jsonb,plpgsql,True,False,False,s,u,postgres
+public,rh_cuti_table_name,FUNCTION,,text,plpgsql,True,False,False,s,u,postgres
+public,rh_delegators_for_actor,FUNCTION,"p_actor_nik text, p_today date",text[],plpgsql,True,False,False,s,u,postgres
+public,rh_employee_manager_id,FUNCTION,p_employee_id text,text,sql,True,False,False,s,u,postgres
+public,rh_get_pending_cancellation_approvals,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,s,u,postgres
+public,rh_get_secondary_branches,FUNCTION,"p_nik text, p_primary_branch text, p_job_code text",text[],plpgsql,True,False,False,s,u,postgres
+public,rh_is_active_approver,FUNCTION,p_employee_id text,boolean,sql,True,False,False,s,u,postgres
+public,rh_normalize_absensi_area,FUNCTION,"p_area text, p_catatan text, p_attendance_code text, p_outside_location boolean",text,plpgsql,False,False,False,i,u,postgres
+public,rh_prevent_cuti_overlap,FUNCTION,,trigger,plpgsql,True,False,False,v,u,postgres
+public,rh_process_cuti_cancellation,FUNCTION,"p_token text, p_id text, p_action text, p_alasan text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,rh_process_reimbursement_cancellation,FUNCTION,"p_token text, p_id text, p_action text, p_alasan text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,rh_reimbursement_table_name,FUNCTION,,text,plpgsql,True,False,False,s,u,postgres
+public,rh_request_cuti_cancellation,FUNCTION,"p_token text, p_id text, p_reason text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,rh_request_reimbursement_cancellation,FUNCTION,"p_token text, p_id text, p_reason text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,rh_trg_normalize_absensi_area,FUNCTION,,trigger,plpgsql,True,False,False,v,u,postgres
+public,rls_auto_enable,FUNCTION,,event_trigger,plpgsql,True,False,False,v,u,postgres
+public,save_evidence_path,FUNCTION,"p_token text, p_absensi_id text, p_storage_path text, p_public_url text",json,plpgsql,True,False,False,v,u,postgres
+public,save_lokasi_kantor,FUNCTION,"p_token text, p_branch text, p_alamat text, p_lat numeric, p_lon numeric, p_radius integer, p_max_accuracy integer, p_status text",json,plpgsql,True,False,False,v,u,postgres
+public,save_lokasi_kantor,FUNCTION,"p_token text, p_old_branch text, p_branch text, p_alamat text, p_lat numeric, p_lon numeric, p_radius integer, p_max_accuracy integer, p_status text",json,plpgsql,True,False,False,v,u,postgres
+public,save_my_face,FUNCTION,"p_token text, p_descriptor double precision[], p_photo text",json,plpgsql,True,False,False,v,u,postgres
+public,session_karyawan,FUNCTION,p_token text,karyawan,plpgsql,True,False,False,v,u,postgres
+public,sparsevec,FUNCTION,"sparsevec, integer, boolean",sparsevec,c,False,False,True,i,s,supabase_admin
+public,sparsevec_cmp,FUNCTION,"sparsevec, sparsevec",integer,c,False,False,True,i,s,supabase_admin
+public,sparsevec_eq,FUNCTION,"sparsevec, sparsevec",boolean,c,False,False,True,i,s,supabase_admin
+public,sparsevec_ge,FUNCTION,"sparsevec, sparsevec",boolean,c,False,False,True,i,s,supabase_admin
+public,sparsevec_gt,FUNCTION,"sparsevec, sparsevec",boolean,c,False,False,True,i,s,supabase_admin
+public,sparsevec_in,FUNCTION,"cstring, oid, integer",sparsevec,c,False,False,True,i,s,supabase_admin
+public,sparsevec_l2_squared_distance,FUNCTION,"sparsevec, sparsevec",double precision,c,False,False,True,i,s,supabase_admin
+public,sparsevec_le,FUNCTION,"sparsevec, sparsevec",boolean,c,False,False,True,i,s,supabase_admin
+public,sparsevec_lt,FUNCTION,"sparsevec, sparsevec",boolean,c,False,False,True,i,s,supabase_admin
+public,sparsevec_ne,FUNCTION,"sparsevec, sparsevec",boolean,c,False,False,True,i,s,supabase_admin
+public,sparsevec_negative_inner_product,FUNCTION,"sparsevec, sparsevec",double precision,c,False,False,True,i,s,supabase_admin
+public,sparsevec_out,FUNCTION,sparsevec,cstring,c,False,False,True,i,s,supabase_admin
+public,sparsevec_recv,FUNCTION,"internal, oid, integer",sparsevec,c,False,False,True,i,s,supabase_admin
+public,sparsevec_send,FUNCTION,sparsevec,bytea,c,False,False,True,i,s,supabase_admin
+public,sparsevec_to_halfvec,FUNCTION,"sparsevec, integer, boolean",halfvec,c,False,False,True,i,s,supabase_admin
+public,sparsevec_to_vector,FUNCTION,"sparsevec, integer, boolean",vector,c,False,False,True,i,s,supabase_admin
+public,sparsevec_typmod_in,FUNCTION,cstring[],integer,c,False,False,True,i,s,supabase_admin
+public,submit_attendance,FUNCTION,"p_token text, p_tipe text, p_lat double precision, p_lon double precision, p_acc double precision, p_descriptor double precision[], p_catatan text, p_address text",json,plpgsql,True,False,False,v,u,postgres
+public,submit_attendance,FUNCTION,"p_token text, p_tipe text, p_lat double precision, p_lon double precision, p_acc double precision, p_descriptor text, p_catatan text, p_address text, p_foto_base64 text",json,plpgsql,True,False,False,v,u,postgres
+public,submit_attendance_with_photo,FUNCTION,"p_token text, p_tipe text, p_lat double precision, p_lon double precision, p_acc double precision, p_descriptor text, p_catatan text, p_address text, p_foto_base64 text",json,plpgsql,True,False,False,v,u,postgres
+public,submit_attendance_with_photo__v12_internal,FUNCTION,"p_token text, p_tipe text, p_lat double precision, p_lon double precision, p_acc double precision, p_descriptor text, p_catatan text, p_address text, p_foto_base64 text",json,sql,False,False,False,v,u,postgres
+public,submit_cuti,FUNCTION,"p_token text, p_kode text, p_mulai date, p_selesai date, p_alasan text, p_dokumen text",json,plpgsql,True,False,False,v,u,postgres
+public,submit_cuti,FUNCTION,"p_token text, p_kode text, p_mulai date, p_selesai date, p_alasan text, p_dokumen text, p_delegate_to text",json,plpgsql,True,False,False,v,u,postgres
+public,submit_cuti,FUNCTION,"p_token text, p_kode text, p_mulai date, p_selesai date, p_alasan text, p_dokumen text, p_delegate_to text, p_sakit_dinas_luar boolean, p_sakit_area text",json,plpgsql,True,False,False,v,u,postgres
+public,submit_dayoff_attendance_with_photo,FUNCTION,"p_token text, p_tipe text, p_lat double precision, p_lon double precision, p_acc double precision, p_descriptor text, p_catatan text, p_address text, p_foto_base64 text, p_attendance_mode text",json,plpgsql,True,False,False,v,u,postgres
+public,subvector,FUNCTION,"vector, integer, integer",vector,c,False,False,True,i,s,supabase_admin
+public,subvector,FUNCTION,"halfvec, integer, integer",halfvec,c,False,False,True,i,s,supabase_admin
+public,sum,AGGREGATE,vector,vector,internal,False,False,False,i,s,supabase_admin
+public,sum,AGGREGATE,halfvec,halfvec,internal,False,False,False,i,s,supabase_admin
+public,vector,FUNCTION,"vector, integer, boolean",vector,c,False,False,True,i,s,supabase_admin
+public,vector_accum,FUNCTION,"double precision[], vector",double precision[],c,False,False,True,i,s,supabase_admin
+public,vector_add,FUNCTION,"vector, vector",vector,c,False,False,True,i,s,supabase_admin
+public,vector_avg,FUNCTION,double precision[],vector,c,False,False,True,i,s,supabase_admin
+public,vector_cmp,FUNCTION,"vector, vector",integer,c,False,False,True,i,s,supabase_admin
+public,vector_combine,FUNCTION,"double precision[], double precision[]",double precision[],c,False,False,True,i,s,supabase_admin
+public,vector_concat,FUNCTION,"vector, vector",vector,c,False,False,True,i,s,supabase_admin
+public,vector_dims,FUNCTION,vector,integer,c,False,False,True,i,s,supabase_admin
+public,vector_dims,FUNCTION,halfvec,integer,c,False,False,True,i,s,supabase_admin
+public,vector_eq,FUNCTION,"vector, vector",boolean,c,False,False,True,i,s,supabase_admin
+public,vector_ge,FUNCTION,"vector, vector",boolean,c,False,False,True,i,s,supabase_admin
+public,vector_gt,FUNCTION,"vector, vector",boolean,c,False,False,True,i,s,supabase_admin
+public,vector_in,FUNCTION,"cstring, oid, integer",vector,c,False,False,True,i,s,supabase_admin
+public,vector_l2_squared_distance,FUNCTION,"vector, vector",double precision,c,False,False,True,i,s,supabase_admin
+public,vector_le,FUNCTION,"vector, vector",boolean,c,False,False,True,i,s,supabase_admin
+public,vector_lt,FUNCTION,"vector, vector",boolean,c,False,False,True,i,s,supabase_admin
+public,vector_mul,FUNCTION,"vector, vector",vector,c,False,False,True,i,s,supabase_admin
+public,vector_ne,FUNCTION,"vector, vector",boolean,c,False,False,True,i,s,supabase_admin
+public,vector_negative_inner_product,FUNCTION,"vector, vector",double precision,c,False,False,True,i,s,supabase_admin
+public,vector_norm,FUNCTION,vector,double precision,c,False,False,True,i,s,supabase_admin
+public,vector_out,FUNCTION,vector,cstring,c,False,False,True,i,s,supabase_admin
+public,vector_recv,FUNCTION,"internal, oid, integer",vector,c,False,False,True,i,s,supabase_admin
+public,vector_send,FUNCTION,vector,bytea,c,False,False,True,i,s,supabase_admin
+public,vector_spherical_distance,FUNCTION,"vector, vector",double precision,c,False,False,True,i,s,supabase_admin
+public,vector_sub,FUNCTION,"vector, vector",vector,c,False,False,True,i,s,supabase_admin
+public,vector_to_float4,FUNCTION,"vector, integer, boolean",real[],c,False,False,True,i,s,supabase_admin
+public,vector_to_float8_array,FUNCTION,v vector,double precision[],sql,False,False,False,i,u,postgres
+public,vector_to_halfvec,FUNCTION,"vector, integer, boolean",halfvec,c,False,False,True,i,s,supabase_admin
+public,vector_to_sparsevec,FUNCTION,"vector, integer, boolean",sparsevec,c,False,False,True,i,s,supabase_admin
+public,vector_typmod_in,FUNCTION,cstring[],integer,c,False,False,True,i,s,supabase_admin
+realtime,apply_rls,FUNCTION,"wal jsonb, max_record_bytes integer",SETOF realtime.wal_rls,plpgsql,False,False,False,v,u,supabase_realtime_admin
+realtime,authorize,FUNCTION,"role_name text, topic_name text, claims text, sub text, headers text, read_extensions text[], write_extensions text[], OUT read_allowed boolean[], OUT write_allowed boolean[]",record,plpgsql,False,False,False,v,u,supabase_realtime_admin
+realtime,broadcast_changes,FUNCTION,"topic_name text, event_name text, operation text, table_name text, table_schema text, new record, old record, level text",void,plpgsql,False,False,False,v,u,supabase_realtime_admin
+realtime,build_prepared_statement_sql,FUNCTION,"prepared_statement_name text, entity regclass, columns realtime.wal_column[]",text,sql,False,False,False,v,u,supabase_realtime_admin
+realtime,cast,FUNCTION,"val text, type_ regtype",jsonb,plpgsql,False,False,False,i,u,supabase_realtime_admin
+realtime,check_equality_op,FUNCTION,"op realtime.equality_op, type_ regtype, val_1 text, val_2 text",boolean,plpgsql,False,False,False,i,u,supabase_realtime_admin
+realtime,check_equality_op,FUNCTION,"op realtime.equality_op, type_ regtype, val_1 text, val_2 text, negate boolean",boolean,plpgsql,False,False,False,s,u,supabase_realtime_admin
+realtime,filters_hash,FUNCTION,filters realtime.user_defined_filter[],bytea,sql,False,False,True,i,s,supabase_realtime_admin
+realtime,is_visible_through_filters,FUNCTION,"columns realtime.wal_column[], filters realtime.user_defined_filter[]",boolean,sql,False,False,False,s,u,supabase_realtime_admin
+realtime,list_changes,FUNCTION,"publication name, slot_name name, max_changes integer, max_record_bytes integer","TABLE(wal jsonb, is_rls_enabled boolean, subscription_ids uuid[], errors text[], slot_changes_count bigint)",sql,False,False,False,v,u,supabase_realtime_admin
+realtime,list_changes_sync,FUNCTION,"publication name, slot_name name, max_changes integer, max_record_bytes integer","TABLE(wal jsonb, is_rls_enabled boolean, subscription_ids uuid[], errors text[], slot_changes_count bigint)",sql,False,False,False,v,u,supabase_realtime_admin
+realtime,quote_wal2json,FUNCTION,entity regclass,text,sql,False,False,True,i,u,supabase_realtime_admin
+realtime,send,FUNCTION,"payload jsonb, event text, topic text, private boolean",void,plpgsql,False,False,False,v,u,supabase_realtime_admin
+realtime,send_binary,FUNCTION,"payload bytea, event text, topic text, private boolean",void,plpgsql,False,False,False,v,u,supabase_realtime_admin
+realtime,settled_changes,FUNCTION,"slot_name name, max_changes integer, VARIADIC opts text[]","TABLE(lsn pg_lsn, xid xid, data text)",plpgsql,False,False,False,v,u,supabase_realtime_admin
+realtime,subscription_check_filters,FUNCTION,,trigger,plpgsql,False,False,False,v,u,supabase_realtime_admin
+realtime,to_regrole,FUNCTION,role_name text,regrole,sql,False,False,False,i,u,supabase_realtime_admin
+realtime,topic,FUNCTION,,text,sql,False,False,False,s,u,supabase_realtime_admin
+realtime,wal2json_escape_identifier,FUNCTION,name text,text,sql,False,False,True,i,u,supabase_realtime_admin
+storage,allow_any_operation,FUNCTION,expected_operations text[],boolean,sql,False,False,False,s,u,supabase_storage_admin
+storage,allow_only_operation,FUNCTION,expected_operation text,boolean,sql,False,False,False,s,u,supabase_storage_admin
+storage,can_insert_object,FUNCTION,"bucketid text, name text, owner uuid, metadata jsonb",void,plpgsql,False,False,False,v,u,supabase_storage_admin
+storage,delete_lifecycle_objects,FUNCTION,object_ids uuid[],"TABLE(id uuid, is_delete_marker boolean, metadata jsonb)",plpgsql,False,False,False,v,u,supabase_storage_admin
+storage,enforce_bucket_lifecycle_service_role,FUNCTION,,trigger,plpgsql,False,False,False,v,u,supabase_storage_admin
+storage,enforce_bucket_name_length,FUNCTION,,trigger,plpgsql,False,False,False,v,u,supabase_storage_admin
+storage,enforce_versioning_status_transition,FUNCTION,,trigger,plpgsql,False,False,False,v,u,supabase_storage_admin
+storage,extension,FUNCTION,name text,text,plpgsql,False,False,False,i,u,supabase_storage_admin
+storage,filename,FUNCTION,name text,text,plpgsql,False,False,False,i,u,supabase_storage_admin
+storage,foldername,FUNCTION,name text,text[],plpgsql,False,False,False,i,u,supabase_storage_admin
+storage,get_common_prefix,FUNCTION,"p_key text, p_prefix text, p_delimiter text",text,sql,False,False,False,i,u,supabase_storage_admin
+storage,get_size_by_bucket,FUNCTION,"noncurrent_versions text, delete_markers text","TABLE(size bigint, bucket_id text)",plpgsql,False,False,False,s,u,supabase_storage_admin
+storage,list_multipart_uploads_with_delimiter,FUNCTION,"bucket_id text, prefix_param text, delimiter_param text, max_keys integer, next_key_token text, next_upload_token text, raw_prefix_param text","TABLE(key text, id text, created_at timestamp with time zone)",sql,False,False,False,s,u,supabase_storage_admin
+storage,list_objects_with_delimiter,FUNCTION,"_bucket_id text, prefix_param text, delimiter_param text, max_keys integer, start_after text, next_token text, sort_order text, noncurrent_versions text, delete_markers text, next_token_archived_at timestamp with time zone, next_token_version text","TABLE(name text, id uuid, metadata jsonb, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, version text, archived_at timestamp with time zone, is_delete_marker boolean, is_versioned boolean)",plpgsql,False,False,False,s,u,supabase_storage_admin
+storage,operation,FUNCTION,,text,plpgsql,False,False,False,s,u,supabase_storage_admin
+storage,protect_active_lifecycle_states,FUNCTION,,trigger,plpgsql,True,False,False,v,u,supabase_storage_admin
+storage,protect_bucket_control_columns,FUNCTION,,trigger,plpgsql,False,False,False,v,u,supabase_storage_admin
+storage,protect_delete,FUNCTION,,trigger,plpgsql,False,False,False,v,u,supabase_storage_admin
+storage,reconcile_lifecycle_state,FUNCTION,"target_bucket_id text, policy_changed boolean",void,plpgsql,True,False,False,v,u,supabase_storage_admin
+storage,search,FUNCTION,"prefix text, bucketname text, limits integer, levels integer, offsets integer, search text, sortcolumn text, sortorder text, noncurrent_versions text, delete_markers text","TABLE(name text, id uuid, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, metadata jsonb, version text, archived_at timestamp with time zone, is_delete_marker boolean, is_versioned boolean)",plpgsql,False,False,False,s,u,supabase_storage_admin
+storage,search_by_timestamp,FUNCTION,"p_prefix text, p_bucket_id text, p_limit integer, p_level integer, p_start_after text, p_sort_order text, p_sort_column text, p_sort_column_after text, noncurrent_versions text, delete_markers text, p_start_after_version text","TABLE(key text, name text, id uuid, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, metadata jsonb, version text, archived_at timestamp with time zone, is_delete_marker boolean, is_versioned boolean)",plpgsql,False,False,False,s,u,supabase_storage_admin
+storage,search_v2,FUNCTION,"prefix text, bucket_name text, limits integer, levels integer, start_after text, sort_order text, sort_column text, sort_column_after text, noncurrent_versions text, delete_markers text, start_after_archived_at timestamp with time zone, start_after_version text, start_after_is_continuation boolean","TABLE(key text, name text, id uuid, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, metadata jsonb, version text, archived_at timestamp with time zone, is_delete_marker boolean, is_versioned boolean)",plpgsql,False,False,False,s,u,supabase_storage_admin
+storage,update_updated_at_column,FUNCTION,,trigger,plpgsql,False,False,False,v,u,supabase_storage_admin
+storage,wake_lifecycle_state,FUNCTION,,trigger,plpgsql,True,False,False,v,u,supabase_storage_admin
+vault,_crypto_aead_det_decrypt,FUNCTION,"message bytea, additional bytea, key_id bigint, context bytea, nonce bytea",bytea,c,False,False,False,i,u,supabase_admin
+vault,_crypto_aead_det_encrypt,FUNCTION,"message bytea, additional bytea, key_id bigint, context bytea, nonce bytea",bytea,c,False,False,False,i,u,supabase_admin
+vault,_crypto_aead_det_noncegen,FUNCTION,,bytea,c,False,False,False,i,u,supabase_admin
+vault,create_secret,FUNCTION,"new_secret text, new_name text, new_description text, new_key_id uuid",uuid,plpgsql,True,False,False,v,u,supabase_admin
+vault,update_secret,FUNCTION,"secret_id uuid, new_secret text, new_name text, new_description text, new_key_id uuid",void,plpgsql,True,False,False,v,u,supabase_admin

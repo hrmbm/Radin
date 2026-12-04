@@ -1,0 +1,12 @@
+﻿schema_name
+auth
+cron
+extensions
+graphql
+graphql_public
+net
+pgbouncer
+public
+realtime
+storage
+vault
