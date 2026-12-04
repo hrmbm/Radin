@@ -20,50 +20,14 @@
 --   7. RPC Manajemen Data berbasis rentang tanggal & penghapusan Checkpoint Sales.
 -- =============================================================================
 
--- 1. Bersihkan data area lama & perbarui CHECK constraints + trigger duplikat.
+-- 1. Lepas constraint lama & trigger duplikat sebelum memperbarui fungsi & data historis.
 ALTER TABLE public.absensi DROP CONSTRAINT IF EXISTS absensi_area_check;
 ALTER TABLE public.pengajuan_cuti DROP CONSTRAINT IF EXISTS pengajuan_cuti_sakit_dinas_luar_check;
 
 DROP TRIGGER IF EXISTS aaa_rh_normalize_absensi_area_trg ON public.absensi;
 
-UPDATE public.absensi
-SET area = 'Area Lain'
-WHERE lower(btrim(coalesce(area, ''))) IN ('area lainnya', 'area 5', 'area5', 'ax', 'area other', 'other');
-
-UPDATE public.absensi
-SET area = 'Area Sekitar'
-WHERE lower(coalesce(area, '')) ~ 'surabaya.*sekitar|^sby$|^area\s*sekitar$';
-
-UPDATE public.pengajuan_cuti
-SET area_sakit = 'Area Lain'
-WHERE lower(btrim(coalesce(area_sakit, ''))) IN ('area lainnya', 'area 5', 'area5', 'ax', 'area other', 'other');
-
-ALTER TABLE public.absensi
-  ADD CONSTRAINT absensi_area_check CHECK (
-    area IS NULL
-    OR area = ANY (ARRAY[
-      'Area 1'::text,
-      'Area 2'::text,
-      'Area 3'::text,
-      'Area 4'::text,
-      'Area Lain'::text,
-      'Area Sekitar'::text,
-      'Dalam Kantor'::text,
-      'Kantor'::text
-    ])
-  );
-
-ALTER TABLE public.pengajuan_cuti
-  ADD CONSTRAINT pengajuan_cuti_sakit_dinas_luar_check CHECK (
-    (COALESCE(dinas_luar_sakit, false) = false AND area_sakit IS NULL)
-    OR (
-      kode_cuti = 'SDR'::text
-      AND COALESCE(dinas_luar_sakit, false) = true
-      AND area_sakit = ANY (ARRAY['Area 1'::text, 'Area 2'::text, 'Area 3'::text, 'Area 4'::text, 'Area Lain'::text])
-    )
-  );
-
--- 2. Perbarui normalisasi area kanonik -> 'Area Lain' dan 'Area Sekitar'.
+-- 2. Perbarui normalisasi area kanonik -> 'Area Lain' dan 'Area Sekitar' TERLEBIH DAHULU
+--    agar trigger zzz_rh_normalize_absensi_area_trg memakai definisi terbaru saat UPDATE backfill.
 CREATE OR REPLACE FUNCTION public.rh_normalize_absensi_area(
   p_area text,
   p_catatan text DEFAULT NULL::text,
@@ -175,7 +139,7 @@ BEGIN
 END;
 $_$;
 
--- 3. Perbarui trigger validasi luar lokasi & guard Piket/Standby ke Area Lain & Area Sekitar.
+-- 3. Perbarui trigger validasi luar lokasi & guard Piket/Standby SEBELUM backfill UPDATE.
 CREATE OR REPLACE FUNCTION public.hris_validate_outside_location_attendance()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -357,6 +321,65 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+-- 3b. Backfill aman data historis (bypass trigger validasi input live dengan app.reholz_admin_adjustment = '1'),
+--     lalu pasang kembali CHECK constraint dengan istilah kanonik.
+DO $$
+BEGIN
+  PERFORM set_config('app.reholz_admin_adjustment', '1', true);
+
+  UPDATE public.absensi
+  SET area = 'Area Lain'
+  WHERE lower(btrim(coalesce(area, ''))) IN ('area lainnya', 'area 5', 'area5', 'ax', 'area other', 'other');
+
+  UPDATE public.absensi
+  SET area = 'Area Sekitar'
+  WHERE lower(coalesce(area, '')) ~ 'surabaya.*sekitar|^sby$|^area\s*sekitar$';
+
+  UPDATE public.absensi
+  SET area = public.rh_normalize_absensi_area(area, catatan, NULL, outside_location)
+  WHERE area IS NOT NULL
+    AND area NOT IN ('Area 1', 'Area 2', 'Area 3', 'Area 4', 'Area Lain', 'Area Sekitar', 'Dalam Kantor', 'Kantor');
+
+  UPDATE public.pengajuan_cuti
+  SET area_sakit = CASE
+    WHEN lower(btrim(coalesce(area_sakit, ''))) ~ '^area\s*1$' THEN 'Area 1'
+    WHEN lower(btrim(coalesce(area_sakit, ''))) ~ '^area\s*2$' THEN 'Area 2'
+    WHEN lower(btrim(coalesce(area_sakit, ''))) ~ '^area\s*3$' THEN 'Area 3'
+    WHEN lower(btrim(coalesce(area_sakit, ''))) ~ '^area\s*4$' THEN 'Area 4'
+    ELSE 'Area Lain'
+  END
+  WHERE area_sakit IS NOT NULL
+    AND area_sakit NOT IN ('Area 1', 'Area 2', 'Area 3', 'Area 4', 'Area Lain');
+
+  PERFORM set_config('app.reholz_admin_adjustment', '', true);
+END
+$$;
+
+ALTER TABLE public.absensi
+  ADD CONSTRAINT absensi_area_check CHECK (
+    area IS NULL
+    OR area = ANY (ARRAY[
+      'Area 1'::text,
+      'Area 2'::text,
+      'Area 3'::text,
+      'Area 4'::text,
+      'Area Lain'::text,
+      'Area Sekitar'::text,
+      'Dalam Kantor'::text,
+      'Kantor'::text
+    ])
+  );
+
+ALTER TABLE public.pengajuan_cuti
+  ADD CONSTRAINT pengajuan_cuti_sakit_dinas_luar_check CHECK (
+    (COALESCE(dinas_luar_sakit, false) = false AND area_sakit IS NULL)
+    OR (
+      kode_cuti = 'SDR'::text
+      AND COALESCE(dinas_luar_sakit, false) = true
+      AND area_sakit = ANY (ARRAY['Area 1'::text, 'Area 2'::text, 'Area 3'::text, 'Area 4'::text, 'Area Lain'::text])
+    )
+  );
 
 CREATE OR REPLACE FUNCTION public.submit_dayoff_attendance_with_photo(
   p_token text,

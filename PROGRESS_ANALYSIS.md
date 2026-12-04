@@ -790,3 +790,16 @@ Hasil pembacaan mendalam seluruh modul di `/index.html`, `/sw.js`, dan `/tests/p
    - Karena lingkungan lokal tidak terhubung ke kredensial admin database Supabase langsung, kedua file berikut **harus dijalankan berurutan di Supabase SQL Editor**:
      1. `/database/migrations/20261204_reports_admin_permissions_and_checkpoints.sql` (sudah diperbaiki bug `submit_dayoff_attendance_with_photo`, `k.approval_line_id`, dan `hris_feature_migrations`).
      2. `/database/migrations/20261205_full_sync_formulas_areas_deactivation_and_manage.sql` (migrasi baru sinkronisasi lengkap + perbaikan `hr_save_attendance_adjustment` hari ini).
+
+### Sub-Segmen AA.4: Perbaikan Urutan Trigger Backfill Migrasi SQL (`ERROR 23514` pada `hris_validate_outside_location_attendance`)
+
+- **Temuan Error saat Eksekusi SQL**:
+  - `UPDATE public.absensi SET area = 'Area Lain' / 'Area Sekitar'` pada bagian awal `20261205_full_sync_formulas_areas_deactivation_and_manage.sql` memicu trigger `trg_hris_validate_outside_location` **sebelum** fungsi `hris_validate_outside_location_attendance()` dan `rh_normalize_absensi_area()` diperbarui. Akibatnya definisi trigger lama masih menolak nilai `'Area Lain'` / `'Area Sekitar'` dengan error `23514: Pilih Pengaturan Lokasi yang sesuai untuk presensi di luar kantor` di baris 79.
+- **Perbaikan yang Diterapkan**:
+  - **`/database/migrations/20261205_full_sync_formulas_areas_deactivation_and_manage.sql`**:
+    1. Memindahkan pembaruan fungsi `rh_normalize_absensi_area`, `hris_validate_outside_location_attendance`, dan `hris_reholz_attendance_incentive_guard` ke bagian awal (tepat setelah drop constraint & trigger duplikat) **sebelum** menjalankan `UPDATE` backfill pada `absensi` dan `pengajuan_cuti`.
+    2. Membungkus seluruh `UPDATE` backfill dalam blok `DO $$` yang menyetel `app.reholz_admin_adjustment = '1'` secara lokal (`set_config(..., true)`) lalu meresetnya kembali menjadi `''` sebelum memasang kembali `CHECK` constraint, sehingga baris historis (termasuk data lama yang mungkin kosong `catatan` atau cabang nonaktif) tidak ditolak oleh trigger validasi input live, sementara trigger normalisasi area tetap memakai fungsi terbaru.
+    3. Menambahkan normalisasi fallback `area` / `area_sakit` untuk variasi spasi/huruf besar-kecil sebelum `ADD CONSTRAINT`.
+  - **`/database/migrations/20261204_reports_admin_permissions_and_checkpoints.sql`**:
+    - Membungkus `UPDATE public.absensi` dengan `set_config('app.reholz_admin_adjustment', '1', true)` -> reset `''` agar aman dari trigger validasi input live bila dijalankan sebelum `20261205`.
+  - Memverifikasi keseimbangan seluruh dollar-quote (`$$`, `$_$`, `$fmt$`) dan kecocokan seluruh signature fungsi terhadap `schema.sql`.

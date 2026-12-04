@@ -20,9 +20,11 @@ DECLARE
   v_new_def text;
 BEGIN
   IF to_regclass('public.absensi') IS NOT NULL THEN
+    PERFORM set_config('app.reholz_admin_adjustment', '1', true);
     UPDATE public.absensi
     SET area = 'Area Sekitar'
     WHERE lower(coalesce(area, '')) ~ 'surabaya.*sekitar';
+    PERFORM set_config('app.reholz_admin_adjustment', '', true);
   END IF;
 
   FOR v_def IN
