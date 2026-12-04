@@ -856,3 +856,15 @@ Hasil pembacaan mendalam seluruh modul di `/index.html`, `/sw.js`, dan `/tests/p
      - Menghentikan penyimpanan permanen baris yang sudah sukses dikirim ke server ke `rh_local_checkpoints_v1`, dan membedakan pesan toast serta log `console.warn` antara error RPC server (`PGRST202`/`Could not find`) vs offline/network.
   2. **`/tests/pure-logic.test.mjs`**: Memperbarui Test #8 untuk memastikan `rhSyncPendingLocalCheckpoints`, `rh_submit|`, dan penanganan `isRpcMissing` terpasang.
 
+### Sub-Segmen AA.7: Centang Banyak Transaksi & Hapus Massal pada `Manajemen Data` (`#rkp-manage`)
+
+- **Temuan Reading & Analisa**:
+  - Sebelumnya `Manajemen Data` (`#rkp-manage` pada `/index.html`) hanya memiliki tombol `Hapus` satuan per baris dan penghapusan rentang khusus untuk `Checkpoint Sales`. Belum ada checkbox per baris maupun checkbox `Pilih Semua` untuk menghapus beberapa transaksi sekaligus pada `Presensi`, `Time Off`, `Reimbursement`, dan `Checkpoint Sales`.
+- **Perubahan yang Diterapkan**:
+  1. **`/index.html`**:
+     - Menambahkan helper murni `rhUpdateManageSelection()` dan `rhComputeManageSelectionState()` (serta ekspor ke `window`) untuk menghitung jumlah terpilih, status `allSelected`, status `indeterminate`, dan pemangkasan ID yang tidak lagi terlihat.
+     - Menambahkan kolom checkbox header (`data-rk-manage-select-all`) dan checkbox tiap baris (`data-rk-manage-check`, sorotan baris `.rk-manage-row-selected`) khusus `SUPERADMIN` pada keempat tab transaksi: **Presensi**, **Time Off**, **Reimbursement**, dan **Checkpoint Sales**.
+     - Menambahkan tombol aksi massal **`Hapus Terpilih (N)`** (`#rkManageBulkDeleteBtn`) di header tabel yang aktif saat ≥ 1 transaksi dicentang, mengeksekusi penghapusan paralel secara aman (batch 4 transaksi per gelombang memakai RPC kanonik `adminDeleteRecord`, `adminDeleteTimeOff`, `adminDeleteReimbursement` termasuk pembersihan lampiran Storage, serta `rhAdminDeleteSalesCheckpoint` + pembersihan `rh_local_checkpoints_v1` dan invalidasi Dashboard).
+     - Memperbarui guard klik baris `Time Off` agar klik pada checkbox (`input`, `label`, `.rk-manage-check-cell`) tidak membuka modal detail pengajuan.
+  2. **`/tests/pure-logic.test.mjs`**: Menambahkan Test #9 untuk memverifikasi seleksi multi-baris, status `indeterminate`/`allSelected`, pemangkasan ID, serta binding DOM & modal guard.
+

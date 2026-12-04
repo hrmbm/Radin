@@ -285,3 +285,34 @@ test('8. Laporan Presensi Kode Presensi & Dashboard Checkpoint Sales connection'
   assert.ok(html.includes('isRpcMissing'));
 });
 
+test('9. Manajemen Data multi-select checkbox & bulk deletion helpers', () => {
+  let sel = w.rhUpdateManageSelection({}, ['id1', 'id2'], true);
+  let state = w.rhComputeManageSelectionState(sel, ['id1', 'id2', 'id3']);
+  assert.equal(state.count, 2);
+  assert.equal(state.total, 3);
+  assert.equal(state.allSelected, false);
+  assert.equal(state.indeterminate, true);
+
+  // Select all & prune stale/non-visible IDs
+  sel = w.rhUpdateManageSelection(sel, ['id3', 'stale99'], true);
+  state = w.rhComputeManageSelectionState(sel, ['id1', 'id2', 'id3']);
+  assert.equal(state.count, 3);
+  assert.equal(state.allSelected, true);
+  assert.equal(state.indeterminate, false);
+  assert.deepEqual(Array.from(state.selectedIds), ['id1', 'id2', 'id3']);
+
+  // Uncheck single row
+  sel = w.rhUpdateManageSelection(sel, 'id2', false);
+  state = w.rhComputeManageSelectionState(sel, ['id1', 'id2', 'id3']);
+  assert.equal(state.count, 2);
+  assert.equal(state.indeterminate, true);
+
+  // UI hooks & Time Off row click guard
+  assert.ok(html.includes('data-rk-manage-select-all="1"'));
+  assert.ok(html.includes('data-rk-manage-check='));
+  assert.ok(html.includes('data-rk-manage-delete-selected="1"'));
+  assert.ok(html.includes('async function adminManageDeleteSelected()'));
+  assert.ok(html.includes("ev.target.closest('button, a, input, label, .rk-manage-check-cell')"));
+});
+
+

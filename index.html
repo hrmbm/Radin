@@ -2978,6 +2978,13 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 </style>
 
 <style id="rh-v14-17-full-sync-css">
+.rk-manage-range-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.rk-manage-check-col, .rk-manage-check-cell { width:38px; min-width:38px; text-align:center !important; vertical-align:middle; padding-left:8px !important; padding-right:8px !important; }
+.rk-manage-cb { width:16px; height:16px; accent-color:#007850; cursor:pointer; vertical-align:middle; }
+.rk-manage-table tbody tr.rk-manage-row-selected td { background:#FFF4F2 !important; }
+.rk-manage-delete-bulk { background:#B42318; border-color:#B42318; color:#FFFFFF; }
+.rk-manage-delete-bulk:hover:not(:disabled) { background:#912018; border-color:#912018; }
+.rk-manage-delete-bulk:disabled { opacity:.48; cursor:not-allowed; background:#F3F5F4; border-color:#DCE4DF; color:#6E7D74; }
 @media (min-width:1024px) {
   body.rh-desk-on .rk-emp-view-tabs { display:flex; gap:8px; margin-bottom:14px; border-bottom:1px solid #DCE7DE; padding-bottom:10px; }
   body.rh-desk-on .rk-emp-view-tab { display:inline-flex; align-items:center; gap:8px; border:1px solid #D3E2D8; background:#fff; color:#456052; border-radius:10px; padding:8px 14px; font:inherit; font-size:12.5px; font-weight:750; cursor:pointer; }
@@ -7697,10 +7704,49 @@ window.rhFormatCoordPair = rhFormatCoordPair;
 window.rhDefaultTimeOffAttachmentRules = rhDefaultTimeOffAttachmentRules;
 window.rhNormalizeTimeOffAttachmentRules = rhNormalizeTimeOffAttachmentRules;
 window.rhResolveTimeOffAttachmentRequired = rhResolveTimeOffAttachmentRequired;
+function rhUpdateManageSelection(currentMap, ids, checked) {
+  var next = Object.create(null);
+  if (currentMap && typeof currentMap === 'object') {
+    Object.keys(currentMap).forEach(function (k) {
+      if (currentMap[k] && k) next[String(k)] = true;
+    });
+  }
+  (Array.isArray(ids) ? ids : [ids]).forEach(function (rawId) {
+    var id = String(rawId || '').trim();
+    if (!id) return;
+    if (checked) next[id] = true;
+    else delete next[id];
+  });
+  return next;
+}
+
+function rhComputeManageSelectionState(selectedMap, visibleIds) {
+  var seen = Object.create(null);
+  var validIds = [];
+  (Array.isArray(visibleIds) ? visibleIds : []).forEach(function (rawId) {
+    var id = String(rawId || '').trim();
+    if (!id || seen[id]) return;
+    seen[id] = true;
+    validIds.push(id);
+  });
+  var selectedIds = validIds.filter(function (id) {
+    return !!(selectedMap && selectedMap[id]);
+  });
+  return {
+    total: validIds.length,
+    count: selectedIds.length,
+    selectedIds: selectedIds,
+    allSelected: validIds.length > 0 && selectedIds.length === validIds.length,
+    indeterminate: selectedIds.length > 0 && selectedIds.length < validIds.length
+  };
+}
+
 window.rhNormalizeCheckpointRow = rhNormalizeCheckpointRow;
 window.rhGroupCheckpointRoutesByEmployee = rhGroupCheckpointRoutesByEmployee;
 window.rhEnrichAttendanceSummaryRows = rhEnrichAttendanceSummaryRows;
 window.rhResolveNextCheckpointStartFrom = rhResolveNextCheckpointStartFrom;
+window.rhUpdateManageSelection = rhUpdateManageSelection;
+window.rhComputeManageSelectionState = rhComputeManageSelectionState;
 
 window.rhWorkRules = {
   standardAreas: RH_STANDARD_AREAS,
@@ -18198,7 +18244,7 @@ function downloadAppHtml() {
   /* ---------------- Manajemen Data Administrasi ---------------- */
   var _manageEndIso = (function () { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } })();
   var _manageStartIso = (function () { var p = _manageEndIso.split('-').map(Number); var d = new Date(Date.UTC(p[0], p[1] - 1, p[2] - 13)); return d.toISOString().slice(0, 10); })();
-  var adminManageUI = { employees: null, nik: '', startDate: _manageStartIso, endDate: _manageEndIso, tab: 'attendance', loading: false, loadSerial: 0, historyRows: [], timeoffRows: [], reimbursementRows: [], checkpointRows: [] };
+  var adminManageUI = { employees: null, nik: '', startDate: _manageStartIso, endDate: _manageEndIso, tab: 'attendance', loading: false, bulkDeleting: false, loadSerial: 0, selectedIds: Object.create(null), historyRows: [], timeoffRows: [], reimbursementRows: [], checkpointRows: [] };
   function manageDate(value) {
     var s = String(value || '').trim();
     var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -18212,6 +18258,64 @@ function downloadAppHtml() {
   function manageDeleteButton(kind, id) {
     if (desktopRole() !== 'SUPERADMIN') return '';
     return '<button type="button" class="rk-manage-delete" data-rk-manage-delete="' + escH(kind) + '" data-rk-manage-id="' + escH(id) + '">Hapus</button>';
+  }
+  function manageCurrentRows() {
+    if (adminManageUI.tab === 'attendance') return adminManageUI.historyRows || [];
+    if (adminManageUI.tab === 'timeoff') return adminManageUI.timeoffRows || [];
+    if (adminManageUI.tab === 'reimbursement') return adminManageUI.reimbursementRows || [];
+    if (adminManageUI.tab === 'checkpoint') return adminManageUI.checkpointRows || [];
+    return [];
+  }
+  function manageCurrentValidIds() {
+    var seen = Object.create(null);
+    var ids = [];
+    manageCurrentRows().forEach(function (row) {
+      var id = String((row && row.id) || '').trim();
+      if (!id || seen[id]) return;
+      seen[id] = true;
+      ids.push(id);
+    });
+    return ids;
+  }
+  function manageSelectHeaderTh() {
+    if (desktopRole() !== 'SUPERADMIN') return '';
+    return '<th class="rk-manage-check-col"><input type="checkbox" class="rk-manage-cb" data-rk-manage-select-all="1" aria-label="Pilih semua transaksi"></th>';
+  }
+  function manageSelectCellTd(id) {
+    if (desktopRole() !== 'SUPERADMIN') return '';
+    var rowId = String(id || '').trim();
+    if (!rowId) return '<td class="rk-manage-check-cell"></td>';
+    var checked = !!(adminManageUI.selectedIds && adminManageUI.selectedIds[rowId]);
+    return '<td class="rk-manage-check-cell"><input type="checkbox" class="rk-manage-cb" data-rk-manage-check="' + escH(rowId) + '"' + (checked ? ' checked' : '') + ' aria-label="Pilih transaksi"></td>';
+  }
+  function syncManageSelectionUI(rootEl) {
+    var host = rootEl || document.getElementById('rkp-manage');
+    if (!host) return;
+    var state = rhComputeManageSelectionState(adminManageUI.selectedIds, manageCurrentValidIds());
+    var nextSelected = Object.create(null);
+    state.selectedIds.forEach(function (id) { nextSelected[id] = true; });
+    adminManageUI.selectedIds = nextSelected;
+    var selectAllCb = host.querySelector('[data-rk-manage-select-all]');
+    if (selectAllCb) {
+      selectAllCb.checked = state.allSelected;
+      selectAllCb.indeterminate = state.indeterminate;
+      selectAllCb.disabled = state.total === 0 || adminManageUI.bulkDeleting;
+    }
+    host.querySelectorAll('[data-rk-manage-check]').forEach(function (cb) {
+      var cid = String(cb.getAttribute('data-rk-manage-check') || '');
+      var isOn = !!nextSelected[cid];
+      cb.checked = isOn;
+      cb.disabled = !!adminManageUI.bulkDeleting;
+      var tr = cb.closest ? cb.closest('tr') : null;
+      if (tr) tr.classList.toggle('rk-manage-row-selected', isOn);
+    });
+    var bulkBtn = document.getElementById('rkManageBulkDeleteBtn');
+    if (bulkBtn) {
+      bulkBtn.disabled = state.count === 0 || adminManageUI.bulkDeleting;
+      if (!adminManageUI.bulkDeleting) {
+        bulkBtn.textContent = 'Hapus Terpilih (' + state.count + ')';
+      }
+    }
   }
   function closeManageTimeOffModal() {
     var shade = document.getElementById('rkManageTimeOffShade');
@@ -19015,8 +19119,22 @@ function downloadAppHtml() {
       root.__rhManageBound = true;
       root.addEventListener('change', function (ev) {
         if (!ev.target) return;
+        if (ev.target.hasAttribute && ev.target.hasAttribute('data-rk-manage-select-all')) {
+          if (adminManageUI.bulkDeleting) return;
+          adminManageUI.selectedIds = rhUpdateManageSelection(adminManageUI.selectedIds, manageCurrentValidIds(), !!ev.target.checked);
+          syncManageSelectionUI(root);
+          return;
+        }
+        if (ev.target.hasAttribute && ev.target.hasAttribute('data-rk-manage-check')) {
+          if (adminManageUI.bulkDeleting) return;
+          var checkId = ev.target.getAttribute('data-rk-manage-check');
+          adminManageUI.selectedIds = rhUpdateManageSelection(adminManageUI.selectedIds, checkId, !!ev.target.checked);
+          syncManageSelectionUI(root);
+          return;
+        }
         if (ev.target.id === 'rkManageEmployee') {
           adminManageUI.nik = String(ev.target.value || '');
+          adminManageUI.selectedIds = Object.create(null);
           loadAdminManageRecords();
         } else if (ev.target.id === 'rkManageStart') {
           adminManageUI.startDate = String(ev.target.value || adminManageUI.startDate);
@@ -19024,6 +19142,7 @@ function downloadAppHtml() {
             adminManageUI.endDate = adminManageUI.startDate;
             var eEl = document.getElementById('rkManageEnd'); if (eEl) eEl.value = adminManageUI.endDate;
           }
+          adminManageUI.selectedIds = Object.create(null);
           loadAdminManageRecords();
         } else if (ev.target.id === 'rkManageEnd') {
           adminManageUI.endDate = String(ev.target.value || adminManageUI.endDate);
@@ -19031,6 +19150,7 @@ function downloadAppHtml() {
             adminManageUI.startDate = adminManageUI.endDate;
             var sEl = document.getElementById('rkManageStart'); if (sEl) sEl.value = adminManageUI.startDate;
           }
+          adminManageUI.selectedIds = Object.create(null);
           loadAdminManageRecords();
         }
       });
@@ -19038,6 +19158,7 @@ function downloadAppHtml() {
         var tab = ev.target.closest ? ev.target.closest('[data-rk-manage-tab]') : null;
         if (tab) {
           adminManageUI.tab = tab.getAttribute('data-rk-manage-tab') || 'attendance';
+          adminManageUI.selectedIds = Object.create(null);
           root.querySelectorAll('[data-rk-manage-tab]').forEach(function (el) { el.classList.toggle('on', el === tab); });
           if (adminManageUI.tab === 'adjustment' && desktopRole() !== 'SUPERADMIN') { rkToast('Penyesuaian Data hanya tersedia untuk SUPERADMIN.'); return; }
           loadAdminManageRecords();
@@ -19075,6 +19196,12 @@ function downloadAppHtml() {
         }
         var submitAdjust = ev.target.closest ? ev.target.closest('[data-rk-adjust-submit]') : null;
         if (submitAdjust) { ev.preventDefault(); await adminSaveAttendanceAdjustment(); return; }
+        var delSelected = ev.target.closest ? ev.target.closest('[data-rk-manage-delete-selected]') : null;
+        if (delSelected) {
+          ev.preventDefault();
+          await adminManageDeleteSelected();
+          return;
+        }
         var del = ev.target.closest ? ev.target.closest('[data-rk-manage-delete]') : null;
         if (del) {
           ev.preventDefault();
@@ -19094,7 +19221,7 @@ function downloadAppHtml() {
           return;
         }
         var timeoffRow = ev.target.closest ? ev.target.closest('tr[data-rk-manage-timeoff-id]') : null;
-        if (timeoffRow && !(ev.target.closest && ev.target.closest('button, a'))) {
+        if (timeoffRow && !(ev.target.closest && ev.target.closest('button, a, input, label, .rk-manage-check-cell'))) {
           openManageTimeOffModal(timeoffRow.getAttribute('data-rk-manage-timeoff-id'));
           return;
         }
@@ -19295,14 +19422,18 @@ function downloadAppHtml() {
         title = 'Checkpoint Sales · ' + rows.length + ' titik';
       }
       if (loadSerial !== adminManageUI.loadSerial) return;
-      var headerExtra = '';
+      var headerActions = [];
       if (desktopRole() === 'SUPERADMIN') {
+        if (adminManageUI.tab !== 'adjustment' && rows.length) {
+          headerActions.push('<button type="button" class="rk-manage-delete rk-manage-delete-bulk" id="rkManageBulkDeleteBtn" data-rk-manage-delete-selected="1" disabled>Hapus Terpilih (0)</button>');
+        }
         if (adminManageUI.tab === 'attendance' && nik) {
-          headerExtra = '<button type="button" class="rk-manage-delete" data-rk-manage-delete-today="1">Hapus Presensi Hari Ini (' + escH(nik) + ')</button>';
+          headerActions.push('<button type="button" class="rk-manage-delete" data-rk-manage-delete-today="1">Hapus Presensi Hari Ini (' + escH(nik) + ')</button>');
         } else if (adminManageUI.tab === 'checkpoint' && rows.length) {
-          headerExtra = '<button type="button" class="rk-manage-delete" data-rk-manage-delete-cp-range="1">Hapus Rentang Terpilih (' + rows.length + ')</button>';
+          headerActions.push('<button type="button" class="rk-manage-delete" data-rk-manage-delete-cp-range="1">Hapus Rentang Terpilih (' + rows.length + ')</button>');
         }
       }
+      var headerExtra = headerActions.join('');
       var html = '<div class="rk-manage-list-head"><b>' + escH(title) + '</b><div class="rk-manage-range-actions">' + headerExtra + '</div></div>';
       if (adminManageUI.tab === 'adjustment') {
         if (desktopRole() !== 'SUPERADMIN') { content.innerHTML = '<div class="rk-empty">Penyesuaian Data hanya tersedia untuk SUPERADMIN.</div>'; return; }
@@ -19364,20 +19495,24 @@ function downloadAppHtml() {
       if (!rows.length) {
         html += '<div class="rk-empty">Tidak ada data pada rentang tanggal & filter ini.</div>';
       } else if (adminManageUI.tab === 'attendance') {
-        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr><th>Karyawan</th><th>Tanggal</th><th>Waktu</th><th>Jenis</th><th>Lokasi / Mode</th><th>Status</th><th>Aksi</th></tr></thead><tbody>';
+        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr>' + manageSelectHeaderTh() + '<th>Karyawan</th><th>Tanggal</th><th>Waktu</th><th>Jenis</th><th>Lokasi / Mode</th><th>Status</th><th>Aksi</th></tr></thead><tbody>';
         rows.forEach(function (row) {
           var empInfo = manageEmployeeLabel(nik, row);
           var status = row.statusApproval || row.status_approval || row.status || '—';
           var meta = row._meta || rhParseAttendanceAdjustmentMeta(row);
-          html += '<tr><td><b>' + escH(empInfo.nama) + '</b><small class="rk-manage-subline">' + escH(empInfo.nik) + '</small></td><td>' + escH(manageDate(row.tanggal)) + '</td><td>' + escH(String(row.jam || '').slice(0,5) || '—') + '</td><td>' + escH(row.tipe === 'MASUK' ? 'Clock In' : (row.tipe === 'PULANG' ? 'Clock Out' : row.tipe || '—')) + '</td><td><b>' + escH(meta.locationLabel) + '</b><small class="rk-manage-subline">' + escH(meta.modeLabel) + '</small></td><td>' + escH(String(status).replace(/_/g, ' ')) + '</td><td>' + manageDeleteButton('attendance', row.id) + '</td></tr>';
+          var rowId = String(row.id || '').trim();
+          var rowSelCls = (rowId && adminManageUI.selectedIds && adminManageUI.selectedIds[rowId]) ? ' class="rk-manage-row-selected"' : '';
+          html += '<tr' + rowSelCls + '>' + manageSelectCellTd(rowId) + '<td><b>' + escH(empInfo.nama) + '</b><small class="rk-manage-subline">' + escH(empInfo.nik) + '</small></td><td>' + escH(manageDate(row.tanggal)) + '</td><td>' + escH(String(row.jam || '').slice(0,5) || '—') + '</td><td>' + escH(row.tipe === 'MASUK' ? 'Clock In' : (row.tipe === 'PULANG' ? 'Clock Out' : row.tipe || '—')) + '</td><td><b>' + escH(meta.locationLabel) + '</b><small class="rk-manage-subline">' + escH(meta.modeLabel) + '</small></td><td>' + escH(String(status).replace(/_/g, ' ')) + '</td><td>' + manageDeleteButton('attendance', row.id) + '</td></tr>';
         });
         html += '</tbody></table></div>';
       } else if (adminManageUI.tab === 'timeoff') {
-        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr><th>Karyawan</th><th>Waktu Pengajuan</th><th>Jenis & Alasan</th><th>Periode</th><th>Hari</th><th>Status</th><th>Aksi</th></tr></thead><tbody>';
+        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr>' + manageSelectHeaderTh() + '<th>Karyawan</th><th>Waktu Pengajuan</th><th>Jenis & Alasan</th><th>Periode</th><th>Hari</th><th>Status</th><th>Aksi</th></tr></thead><tbody>';
         rows.forEach(function (row) {
           var empInfo = manageEmployeeLabel(nik, row);
           var info = rhFormatManageTimeOffRow(row);
-          html += '<tr class="rk-manage-row-click" data-rk-manage-timeoff-id="' + escH(info.id) + '">' +
+          var isSel = !!(info.id && adminManageUI.selectedIds && adminManageUI.selectedIds[info.id]);
+          html += '<tr class="rk-manage-row-click' + (isSel ? ' rk-manage-row-selected' : '') + '" data-rk-manage-timeoff-id="' + escH(info.id) + '">' +
+            manageSelectCellTd(info.id) +
             '<td><b>' + escH(empInfo.nama) + '</b><small class="rk-manage-subline">' + escH(empInfo.nik) + '</small></td>' +
             '<td><b>' + escH(info.requestedDate) + '</b><small class="rk-manage-subline">' + escH(info.requestedTime) + (info.id ? ' · #' + escH(info.id) : '') + '</small></td>' +
             '<td><b>' + escH(info.policyLabel) + '</b><span class="rk-manage-reason-clip" title="' + escH(info.reasonText) + '">' + escH(info.reasonText) + '</span></td>' +
@@ -19389,14 +19524,16 @@ function downloadAppHtml() {
         });
         html += '</tbody></table></div>';
       } else if (adminManageUI.tab === 'reimbursement') {
-        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr><th>Karyawan</th><th>Tanggal</th><th>Kategori</th><th>Nominal</th><th>Status</th><th>Lampiran</th><th>Aksi</th></tr></thead><tbody>';
+        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr>' + manageSelectHeaderTh() + '<th>Karyawan</th><th>Tanggal</th><th>Kategori</th><th>Nominal</th><th>Status</th><th>Lampiran</th><th>Aksi</th></tr></thead><tbody>';
         rows.forEach(function (row) {
           var empInfo = manageEmployeeLabel(nik, row);
-          html += '<tr><td><b>' + escH(empInfo.nama) + '</b><small class="rk-manage-subline">' + escH(empInfo.nik) + '</small></td><td>' + escH(manageDate(row.request_date)) + '</td><td>' + escH(row.category || '—') + '</td><td>' + escH(manageMoney(row.amount)) + '</td><td>' + escH(String(row.status || '—').replace(/_/g, ' ')) + '</td><td>' + (row.has_attachment ? 'Ada' : '—') + '</td><td>' + manageDeleteButton('reimbursement', row.id) + '</td></tr>';
+          var rowId = String(row.id || '').trim();
+          var rowSelCls = (rowId && adminManageUI.selectedIds && adminManageUI.selectedIds[rowId]) ? ' class="rk-manage-row-selected"' : '';
+          html += '<tr' + rowSelCls + '>' + manageSelectCellTd(rowId) + '<td><b>' + escH(empInfo.nama) + '</b><small class="rk-manage-subline">' + escH(empInfo.nik) + '</small></td><td>' + escH(manageDate(row.request_date)) + '</td><td>' + escH(row.category || '—') + '</td><td>' + escH(manageMoney(row.amount)) + '</td><td>' + escH(String(row.status || '—').replace(/_/g, ' ')) + '</td><td>' + (row.has_attachment ? 'Ada' : '—') + '</td><td>' + manageDeleteButton('reimbursement', row.id) + '</td></tr>';
         });
         html += '</tbody></table></div>';
       } else if (adminManageUI.tab === 'checkpoint') {
-        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr><th>Karyawan</th><th>Tanggal / Waktu</th><th>Firma / Tujuan</th><th>Rute / Koordinat</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody>';
+        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr>' + manageSelectHeaderTh() + '<th>Karyawan</th><th>Tanggal / Waktu</th><th>Firma / Tujuan</th><th>Rute / Koordinat</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody>';
         rows.forEach(function (row) {
           var empInfo = manageEmployeeLabel(nik, row);
           var dtStr = manageDate(row.dateIso || row.checkpoint_date || '');
@@ -19408,8 +19545,10 @@ function downloadAppHtml() {
           var cust = [row.companyFirm || row.company_firm || row.customerName || row.customer_name, row.picClient || row.pic_client].filter(Boolean).join(' · ') || row.remarks || '—';
           var loc = [row.startFrom || row.start_from, row.arrivedCoord || row.arrived_coord || row.address].filter(Boolean).join(' → ') || '—';
           var noteTxt = [row.transportMode || row.transport_mode, row.remarks, row.note || row.notes || row.catatan].filter(Boolean).join(' · ') || '—';
-          var cpId = String(row.id || '');
-          html += '<tr><td><b>' + escH(empInfo.nama) + '</b><small class="rk-manage-subline">' + escH(empInfo.nik) + '</small></td>' +
+          var cpId = String(row.id || '').trim();
+          var rowSelCls = (cpId && adminManageUI.selectedIds && adminManageUI.selectedIds[cpId]) ? ' class="rk-manage-row-selected"' : '';
+          html += '<tr' + rowSelCls + '>' + manageSelectCellTd(cpId) +
+            '<td><b>' + escH(empInfo.nama) + '</b><small class="rk-manage-subline">' + escH(empInfo.nik) + '</small></td>' +
             '<td><b>' + escH(dtStr) + '</b><small class="rk-manage-subline">' + escH(tmStr || '—') + (row.nomor ? ' · #' + escH(row.nomor) : '') + (row._localOnly ? ' · Lokal' : '') + '</small></td>' +
             '<td>' + escH(cust) + '</td>' +
             '<td>' + escH(loc) + '</td>' +
@@ -19419,6 +19558,7 @@ function downloadAppHtml() {
         html += '</tbody></table></div>';
       }
       content.innerHTML = html;
+      syncManageSelectionUI(document.getElementById('rkp-manage'));
     } catch (e) {
       if (loadSerial === adminManageUI.loadSerial) content.innerHTML = '<div class="rk-empty">Gagal memuat data: ' + escH(e && e.message || e) + '</div>';
     } finally {
@@ -19532,10 +19672,95 @@ function downloadAppHtml() {
       var res = await api(fn, [id], 45000);
       var msg = res && (res.message || res.msg) || (label + ' berhasil dihapus.');
       if (kind === 'reimbursement' && res && res.attachmentCleanupOk === false) msg += ' Catatan terhapus, tetapi lampiran Storage belum berhasil dibersihkan.';
+      if (adminManageUI.selectedIds) delete adminManageUI.selectedIds[id];
       rkToast(msg);
       await loadAdminManageRecords();
       return true;
     } catch (e) { rkToast('Penghapusan gagal: ' + (e && e.message || e)); return false; }
+  }
+  async function adminManageDeleteSelected() {
+    if (desktopRole() !== 'SUPERADMIN') { rkToast('Hanya Superadmin yang dapat menghapus data.'); return; }
+    if (adminManageUI.bulkDeleting) return;
+    var kind = adminManageUI.tab;
+    if (kind !== 'attendance' && kind !== 'timeoff' && kind !== 'reimbursement' && kind !== 'checkpoint') return;
+    var state = rhComputeManageSelectionState(adminManageUI.selectedIds, manageCurrentValidIds());
+    var ids = state.selectedIds;
+    if (!ids.length) { rkToast('Centang transaksi yang ingin dihapus terlebih dahulu.'); return; }
+    var label = kind === 'attendance' ? 'catatan presensi'
+      : (kind === 'timeoff' ? 'pengajuan Time Off'
+      : (kind === 'checkpoint' ? 'checkpoint sales' : 'pengajuan Reimbursement'));
+    if (!confirm('Hapus ' + ids.length + ' ' + label + ' terpilih? Tindakan ini tidak dapat dibatalkan.')) return;
+    adminManageUI.bulkDeleting = true;
+    syncManageSelectionUI();
+    var bulkBtn = document.getElementById('rkManageBulkDeleteBtn');
+    var doneCount = 0;
+    var okIds = [];
+    var failedMsgs = [];
+    var attachWarnCount = 0;
+    var cpMap = Object.create(null);
+    if (kind === 'checkpoint') {
+      (adminManageUI.checkpointRows || []).forEach(function (c) {
+        if (c && c.id) cpMap[String(c.id)] = c;
+      });
+    }
+    var fn = kind === 'attendance' ? 'adminDeleteRecord' : (kind === 'timeoff' ? 'adminDeleteTimeOff' : 'adminDeleteReimbursement');
+    var updateProgress = function () {
+      if (bulkBtn) bulkBtn.textContent = 'Menghapus (' + doneCount + '/' + ids.length + ')…';
+    };
+    updateProgress();
+    try {
+      var batchSize = 4;
+      for (var i = 0; i < ids.length; i += batchSize) {
+        var chunk = ids.slice(i, i + batchSize);
+        await Promise.all(chunk.map(async function (id) {
+          try {
+            if (kind === 'checkpoint') {
+              var cpRow = cpMap[id];
+              var isLocalOnly = !!(cpRow && (cpRow._localOnly || /^local_cp_/i.test(id)));
+              if (!isLocalOnly) {
+                await api('rhAdminDeleteSalesCheckpoint', [id], 45000);
+              }
+            } else {
+              var res = await api(fn, [id], 45000);
+              if (kind === 'reimbursement' && res && res.attachmentCleanupOk === false) attachWarnCount += 1;
+            }
+            okIds.push(id);
+          } catch (err) {
+            failedMsgs.push(String(err && err.message || err || 'Gagal'));
+          } finally {
+            doneCount += 1;
+            updateProgress();
+          }
+        }));
+      }
+      if (kind === 'checkpoint' && okIds.length) {
+        try {
+          var okSet = Object.create(null);
+          okIds.forEach(function (id) { okSet[id] = true; });
+          var rawLocal = JSON.parse(localStorage.getItem('rh_local_checkpoints_v1') || '[]');
+          if (Array.isArray(rawLocal)) {
+            localStorage.setItem('rh_local_checkpoints_v1', JSON.stringify(rawLocal.filter(function (c) {
+              return !okSet[String(c && c.id || '')];
+            })));
+          }
+        } catch (eLoc) {}
+        try { if (typeof rhReadInvalidateByFn === 'function') rhReadInvalidateByFn(/^(rh_get_.*checkpoints|hr_get_dashboard_panels)$/i); } catch (eInv) {}
+        if (typeof window.__rhInvalidateDashCheckpoints === 'function') window.__rhInvalidateDashCheckpoints();
+      }
+      okIds.forEach(function (id) {
+        if (adminManageUI.selectedIds) delete adminManageUI.selectedIds[id];
+      });
+      if (failedMsgs.length === 0) {
+        var msgDone = okIds.length + ' ' + label + ' berhasil dihapus.';
+        if (attachWarnCount > 0) msgDone += ' (' + attachWarnCount + ' lampiran Storage belum terhapus)';
+        rkToast(msgDone);
+      } else {
+        rkToast(okIds.length + ' terhapus, ' + failedMsgs.length + ' gagal: ' + failedMsgs[0]);
+      }
+    } finally {
+      adminManageUI.bulkDeleting = false;
+      await loadAdminManageRecords();
+    }
   }
   async function adminManageDeleteCheckpointRange() {
     if (desktopRole() !== 'SUPERADMIN') { rkToast('Hanya Superadmin yang dapat menghapus checkpoint.'); return; }
