@@ -832,3 +832,27 @@ Hasil pembacaan mendalam seluruh modul di `/index.html`, `/sw.js`, dan `/tests/p
      - Menghubungkan **Panel `Checkpoint Sales Hari Ini`** (`rk-dash-panel--checkpoint`) ke Dashboard (`#rkDashboardPanels`) lengkap dengan metrik `Total Titik Hari Ini`, `Sales Aktif`, daftar kunjungan terbaru, serta tombol langsung ke `Checkpoint Sales` (`sales`) & `Peta Rute` (`attmap`), dengan tata letak grid 2×2 yang seimbang.
   3. **`/tests/pure-logic.test.mjs`**: Menambahkan test suite #8 untuk memverifikasi resolusi `Kode Presensi`, guard SQL `hr_get_attendance_summary`, `hr_get_dashboard_panels`, kesesuaian parameter RPC checkpoint, dan integrasi panel Dashboard.
 
+### Sub-Segmen AA.6: Audit Syarat `Checkpoint Sales`, Penyebab Tersimpan Lokal & Sinkronisasi Otomatis
+
+- **Temuan Reading & Analisa (Frontend `index.html` & SQL `20261204` `rh_submit_checkpoint`)**:
+  1. **Apakah wajib Clock In terlebih dahulu?**
+     - **Tidak.** Baik `submitCheckpoint()` di `index.html` maupun `public.rh_submit_checkpoint()` di `database/migrations/20261204_reports_admin_permissions_and_checkpoints.sql` sama sekali tidak memeriksa tabel `public.absensi` atau status `Clock In`. Karyawan/Sales dapat melakukan Checkpoint langsung selama sesi aktif dan role memiliki izin `selfService.checkpoint`.
+  2. **Syarat Checkpoint Sales**:
+     - Role memiliki izin `selfService.checkpoint = true` (default aktif untuk semua role aktif) & sesi login valid (`p_token`).
+     - Kolom **Start dari** (`p_start_from`) wajib diisi.
+     - Koordinat GPS **Tiba di** (`p_lat`, `p_lon`) wajib valid (via tombol `Ambil GPS`, tidak null, bukan `0,0`).
+     - Kolom **Remarks** wajib diisi di form UI (`submitCheckpoint`) & **Mode Transport** harus `'Mobil'`, `'Motor'`, atau `'Umum'`. (`Note`, `Firma`, `PIC Client`, dan `No. Telepon` opsional.)
+  3. **Penyebab Sebelumnya Hanya Tersimpan Lokal (`"Checkpoint tersimpan lokal di perangkat."`)**:
+     - `submitCheckpoint` masuk ke blok fallback `localStorage` (`rh_local_checkpoints_v1`) bila error dari Supabase mengandung `/PGRST202|does not exist|Could not find|network|fetch/i`:
+       - Penyebab #1: Sebelum perbaikan `AA.5`, `submitCheckpoint` mengirim `p_latitude`/`p_longitude`/`p_arrived_coord`/`p_checkpoint_at` sehingga PostgREST mengembalikan `PGRST202`.
+       - Penyebab #2: Apabila file SQL `20261204_reports_admin_permissions_and_checkpoints.sql` belum dijalankan di Supabase (atau browser masih memakai cache lama), fungsi `public.rh_submit_checkpoint` tidak ditemukan (`PGRST202`), lalu fallback lokal menelannya tanpa menjelaskan apakah error berasal dari RPC server belum siap atau koneksi.
+     - Selain itu:
+       - `RH_RPC_MUTATION` di `index.html` belum mencakup prefiks `rh_submit` / `rh_admin_`.
+       - Baris yang sudah tersimpan lokal (`local_cp_*`) belum memiliki mekanisme auto-sync ke Supabase saat server/koneksi sudah siap, sedangkan baris yang sudah sukses ke server ikut ditulis ke `rh_local_checkpoints_v1` sehingga berisiko muncul kembali jika dihapus dari admin.
+- **Perubahan yang Diterapkan**:
+  1. **`/index.html`**:
+     - Menambahkan `rh_submit|rh_process|rh_update|rh_create|rh_delete|rh_save|rh_upsert|rh_admin_` ke `RH_RPC_MUTATION`.
+     - Menambahkan `rhSyncPendingLocalCheckpoints()` pada alur `loadTodayCheckpoints()` untuk otomatis menyinkronkan checkpoint `_localOnly` (`local_cp_*`) ke `rh_submit_checkpoint` saat online & RPC siap, lalu membersihkan item tersebut dari `rh_local_checkpoints_v1` setelah berhasil masuk ke database.
+     - Menghentikan penyimpanan permanen baris yang sudah sukses dikirim ke server ke `rh_local_checkpoints_v1`, dan membedakan pesan toast serta log `console.warn` antara error RPC server (`PGRST202`/`Could not find`) vs offline/network.
+  2. **`/tests/pure-logic.test.mjs`**: Memperbarui Test #8 untuk memastikan `rhSyncPendingLocalCheckpoints`, `rh_submit|`, dan penanganan `isRpcMissing` terpasang.
+

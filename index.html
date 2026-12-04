@@ -7919,7 +7919,7 @@ function rhReadParamsKey(params) {
   try { return JSON.stringify(clean); } catch (e) { return '[unserializable-read-params]'; }
 }
 var RH_RPC_READ_WHITELIST = /^(?!hr_get_reimbursement_approval_status$)(?:get_[a-z0-9_]+|hr_get_[a-z0-9_]+|rh_get_[a-z0-9_]+|admin_get_[a-z0-9_]+|bootstrap|hr_attendance_(?:today|week)|hr_leave_yearly_stats|hr_monthly_report|hr_attendance_summary)$/i;
-var RH_RPC_MUTATION = /^(login_pin|change_my_password|process_|submit_|simpan|save_|delete_|mark_my|hr_submit|hr_process|hr_update|hr_add|hr_create|hr_delete|hr_deactivate|hr_reactivate|hr_reset|hr_grant|hr_revoke|hr_save|hr_upsert|hr_set|hr_import|hr_upload|admin_delete|grant_|reset_|revoke_)/i;
+var RH_RPC_MUTATION = /^(login_pin|change_my_password|process_|submit_|simpan|save_|delete_|mark_my|hr_submit|hr_process|hr_update|hr_add|hr_create|hr_delete|hr_deactivate|hr_reactivate|hr_reset|hr_grant|hr_revoke|hr_save|hr_upsert|hr_set|hr_import|hr_upload|rh_submit|rh_process|rh_update|rh_create|rh_delete|rh_save|rh_upsert|rh_admin_|admin_delete|grant_|reset_|revoke_)/i;
 
 async function rpc(fn, params, timeoutMs) {
   if (RH_RPC_MUTATION.test(String(fn || ''))) rhReadInvalidate();
@@ -12158,7 +12158,7 @@ function snapFacePhoto(v, maxDim, q) {
 }
 
 var RH_LOCAL_CHECKPOINTS_KEY = 'rh_local_checkpoints_v1';
-var CP_STATE = { lat: null, lon: null, accuracy: null, coordText: '', gpsBusy: false, submitting: false, todayRows: [] };
+var CP_STATE = { lat: null, lon: null, accuracy: null, coordText: '', gpsBusy: false, submitting: false, syncing: false, todayRows: [] };
 
 function rhReadLocalCheckpoints() {
   try {
@@ -12166,13 +12166,26 @@ function rhReadLocalCheckpoints() {
     return Array.isArray(list) ? list : [];
   } catch (e) { return []; }
 }
+function rhWriteLocalCheckpoints(list) {
+  try {
+    localStorage.setItem(RH_LOCAL_CHECKPOINTS_KEY, JSON.stringify((Array.isArray(list) ? list : []).slice(0, 300)));
+  } catch (e) {}
+}
 function rhSaveLocalCheckpoint(item) {
   try {
-    var list = rhReadLocalCheckpoints();
+    var list = rhReadLocalCheckpoints().filter(function(x) {
+      return !item || !x || String(x.id || '') !== String(item.id || '');
+    });
     list.unshift(item);
-    if (list.length > 300) list = list.slice(0, 300);
-    localStorage.setItem(RH_LOCAL_CHECKPOINTS_KEY, JSON.stringify(list));
+    rhWriteLocalCheckpoints(list);
   } catch (e) {}
+}
+function rhRemoveLocalCheckpointById(id) {
+  var target = String(id || '').trim();
+  if (!target) return;
+  rhWriteLocalCheckpoints(rhReadLocalCheckpoints().filter(function(x) {
+    return String(x && x.id || '').trim() !== target;
+  }));
 }
 window.rhReadLocalCheckpoints = rhReadLocalCheckpoints;
 
@@ -12280,17 +12293,67 @@ function captureCheckpointGps() {
     }, { enableHighAccuracy: false, timeout: 6000, maximumAge: 15000 });
   }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
 }
+function rhSyncPendingLocalCheckpoints() {
+  if (CP_STATE.syncing || typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(0);
+  var myNik = String(S && S.user && S.user.nik || '').trim().toUpperCase();
+  var pending = rhReadLocalCheckpoints().filter(function(r) {
+    if (!r || typeof r !== 'object') return false;
+    var isLocal = !!(r._localOnly || /^local_cp_/i.test(String(r.id || '')));
+    if (!isLocal) return false;
+    var eNik = String(r.employee_id || r.nik || '').trim().toUpperCase();
+    return !myNik || !eNik || eNik === myNik;
+  });
+  if (!pending.length) return Promise.resolve(0);
+  CP_STATE.syncing = true;
+  var synced = 0;
+  return pending.reduce(function(chain, item) {
+    return chain.then(function() {
+      var lat = Number(item.latitude != null ? item.latitude : item.lat);
+      var lon = Number(item.longitude != null ? item.longitude : item.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) return;
+      return api('submitCheckpoint', [{
+        startFrom: item.start_from || item.startFrom || '',
+        latitude: lat,
+        longitude: lon,
+        accuracy: item.accuracy != null ? Number(item.accuracy) : null,
+        transportMode: item.transport_mode || item.transportMode || 'Mobil',
+        remarks: item.remarks || '',
+        note: item.note || '',
+        companyFirm: item.company_firm || item.companyFirm || '',
+        picClient: item.pic_client || item.picClient || '',
+        phone: item.phone || ''
+      }], 20000).then(function(res) {
+        if (res && res.ok !== false) {
+          synced += 1;
+          rhRemoveLocalCheckpointById(item.id);
+        }
+      }).catch(function() { /* tetap simpan lokal bila server belum siap / offline */ });
+    });
+  }, Promise.resolve()).then(function() {
+    if (synced > 0) {
+      try { rhReadInvalidateByFn(/^(rh_get_.*checkpoints|hr_get_dashboard_panels)$/i); } catch (e) {}
+      try { if (typeof window.__rhInvalidateDashCheckpoints === 'function') window.__rhInvalidateDashCheckpoints(); } catch (e) {}
+    }
+    return synced;
+  }).finally(function() {
+    CP_STATE.syncing = false;
+  });
+}
 function renderTodayCheckpoints(rows) {
   var box = $('cpTodayList');
   if (!box) return;
-  var list = (Array.isArray(rows) ? rows : []).map(function(r, i) { return rhNormalizeCheckpointRow(r, i); });
+  var list = (Array.isArray(rows) ? rows : []).map(function(r, i) {
+    var norm = rhNormalizeCheckpointRow(r, i);
+    norm._isLocalPending = !!(r && (r._localOnly || /^local_cp_/i.test(String(r.id || ''))));
+    return norm;
+  });
   if (!list.length) {
     box.innerHTML = '<div class="empty">Belum ada checkpoint tercatat hari ini.</div>';
     return;
   }
   box.innerHTML = list.map(function(item) {
     return '<div class="cp-history-item">' +
-      '<div class="cp-history-head"><span class="cp-history-num">#' + esc(item.nomor) + ' · ' + esc(item.transportMode) + '</span><span class="cp-history-time">' + esc(item.tanggalDisplay) + '</span></div>' +
+      '<div class="cp-history-head"><span class="cp-history-num">#' + esc(item.nomor) + ' · ' + esc(item.transportMode) + (item._isLocalPending ? ' · <span style="color:#B42318">Lokal</span>' : '') + '</span><span class="cp-history-time">' + esc(item.tanggalDisplay) + '</span></div>' +
       '<div class="cp-history-meta"><b>' + esc(item.startFrom || '-') + ' → ' + esc(item.arrivedCoord || '-') + '</b></div>' +
       (item.remarks ? '<div class="cp-history-meta">Remarks: ' + esc(item.remarks) + '</div>' : '') +
       (item.note ? '<div class="cp-history-meta">Note: ' + esc(item.note) + '</div>' : '') +
@@ -12302,26 +12365,33 @@ function loadTodayCheckpoints(force) {
   var box = $('cpTodayList');
   if (force && box) box.innerHTML = '<div class="empty">Memuat...</div>';
   var today = typeof jakartaTodayISO === 'function' ? jakartaTodayISO() : todayISO();
-  var localToday = getLocalTodayCheckpointsForUser();
-  return api('getMyCheckpoints', [{ dateFrom: today, dateTo: today }], 20000).then(function(res) {
-    var remoteRows = Array.isArray(res) ? res : ((res && (res.records || res.rows || res.data)) || []);
-    var seenIds = Object.create(null);
-    var merged = [];
-    remoteRows.concat(localToday).forEach(function(r) {
-      var k = String(r.id || '') || (String(r.checkpoint_at || '') + '|' + String(r.arrived_coord || ''));
-      if (seenIds[k]) return;
-      seenIds[k] = true;
-      merged.push(r);
+  var syncPromise = (typeof navigator === 'undefined' || navigator.onLine !== false)
+    ? rhSyncPendingLocalCheckpoints().catch(function() { return 0; })
+    : Promise.resolve(0);
+  return syncPromise.then(function() {
+    var localToday = getLocalTodayCheckpointsForUser().filter(function(r) {
+      return !!(r && (r._localOnly || /^local_cp_/i.test(String(r.id || ''))));
     });
-    CP_STATE.todayRows = merged;
-    renderTodayCheckpoints(merged);
-    applyCheckpointAutoStartFrom(merged, false);
-    return merged;
-  }).catch(function() {
-    CP_STATE.todayRows = localToday;
-    renderTodayCheckpoints(localToday);
-    applyCheckpointAutoStartFrom(localToday, false);
-    return localToday;
+    return api('getMyCheckpoints', [{ dateFrom: today, dateTo: today }], 20000).then(function(res) {
+      var remoteRows = Array.isArray(res) ? res : ((res && (res.records || res.rows || res.data)) || []);
+      var seenIds = Object.create(null);
+      var merged = [];
+      remoteRows.concat(localToday).forEach(function(r) {
+        var k = String(r.id || '') || (String(r.checkpoint_at || '') + '|' + String(r.arrived_coord || ''));
+        if (seenIds[k]) return;
+        seenIds[k] = true;
+        merged.push(r);
+      });
+      CP_STATE.todayRows = merged;
+      renderTodayCheckpoints(merged);
+      applyCheckpointAutoStartFrom(merged, false);
+      return merged;
+    }).catch(function() {
+      CP_STATE.todayRows = localToday;
+      renderTodayCheckpoints(localToday);
+      applyCheckpointAutoStartFrom(localToday, false);
+      return localToday;
+    });
   });
 }
 function submitCheckpoint() {
@@ -12395,7 +12465,6 @@ function submitCheckpoint() {
       pic_client: picClient,
       phone: phone
     };
-    rhSaveLocalCheckpoint(savedRow);
     try { rhReadInvalidateByFn(/^(rh_get_.*checkpoints|hr_get_dashboard_panels)$/i); } catch (e) {}
     try { if (typeof window.__rhInvalidateDashCheckpoints === 'function') window.__rhInvalidateDashCheckpoints(); } catch (e) {}
     CP_STATE.todayRows = (Array.isArray(CP_STATE.todayRows) ? CP_STATE.todayRows : []).concat([savedRow]);
@@ -12405,10 +12474,18 @@ function submitCheckpoint() {
     loadTodayCheckpoints(false);
   }).catch(function(err) {
     var msg = String(err && err.message || '');
-    if (/PGRST202|does not exist|Could not find|network|fetch/i.test(msg)) {
+    var code = String(err && err.code || '');
+    var isRpcMissing = /PGRST202|does not exist|Could not find/i.test(code + ' ' + msg);
+    var isNetwork = /network|fetch|timeout|timed out|abort|Failed to fetch/i.test(msg);
+    if (isRpcMissing || isNetwork) {
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('[Checkpoint] Disimpan lokal karena gagal kirim ke Supabase:', { code: code, message: msg });
+      }
       var localSeq = rhReadLocalCheckpoints().length + 1;
       var localSaved = {
         id: 'local_cp_' + Date.now(),
+        _localOnly: true,
+        _localReason: isRpcMissing ? 'server_rpc' : 'offline',
         sequence_no: localSeq,
         employee_id: S && S.user && S.user.nik || '',
         employee_name: S && S.user && S.user.nama || '',
@@ -12432,7 +12509,9 @@ function submitCheckpoint() {
       CP_STATE.todayRows = (Array.isArray(CP_STATE.todayRows) ? CP_STATE.todayRows : []).concat([localSaved]);
       clearForm();
       applyCheckpointAutoStartFrom(CP_STATE.todayRows, true);
-      toast('Checkpoint tersimpan lokal di perangkat.');
+      toast(isRpcMissing
+        ? 'Checkpoint tersimpan lokal (server SQL checkpoint belum aktif / perlu muat ulang).'
+        : 'Checkpoint tersimpan lokal di perangkat (menunggu koneksi).');
       loadTodayCheckpoints(false);
       return;
     }

@@ -278,5 +278,10 @@ test('8. Laporan Presensi Kode Presensi & Dashboard Checkpoint Sales connection'
   assert.ok(html.includes('rk-dash-panel--checkpoint'));
   assert.ok(html.includes('Checkpoint Sales Hari Ini'));
   assert.ok(html.includes('data-rk-dash-go="sales"'));
+
+  // Auto-sync pending local checkpoints & rh_submit mutation cache invalidation
+  assert.ok(html.includes('rhSyncPendingLocalCheckpoints'));
+  assert.ok(html.includes('rh_submit|'));
+  assert.ok(html.includes('isRpcMissing'));
 });
 
