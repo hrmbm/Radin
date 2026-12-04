@@ -1,0 +1,252 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import vm from 'node:vm';
+
+const ROOT = process.cwd();
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+const mig04 = fs.readFileSync(path.join(ROOT, 'database/migrations/20261204_reports_admin_permissions_and_checkpoints.sql'), 'utf8');
+const mig05 = fs.readFileSync(path.join(ROOT, 'database/migrations/20261205_full_sync_formulas_areas_deactivation_and_manage.sql'), 'utf8');
+
+function loadPureHelpers() {
+  const startMarker = '/* ---------- Flexible Work Rules & Area Restrictions Engine ---------- */';
+  const endMarker = '/* Log error lokal:';
+  const sIdx = html.indexOf(startMarker);
+  const eIdx = html.indexOf(endMarker);
+  assert.ok(sIdx > 0 && eIdx > sIdx, 'Pure helper section markers must exist in index.html');
+  const slice = html.slice(sIdx, eIdx);
+
+  const windowStub = {};
+  const sandbox = {
+    window: windowStub,
+    globalThis: windowStub,
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    document: { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] },
+    navigator: { userAgent: 'node-test', onLine: true },
+    S: { user: null },
+    DATA: { karList: [], empList: [] },
+    CACHE: {},
+    toast: () => {},
+    console
+  };
+  windowStub.window = windowStub;
+  vm.runInNewContext(slice, sandbox, { filename: 'pure-helpers-slice.js' });
+  return { w: windowStub, s: sandbox };
+}
+
+const { w } = loadPureHelpers();
+
+test('1. Release markers across index.html & sw.js are synchronized', () => {
+  assert.match(html, /<meta name="reholz-release" content="v14\.17\.0-hris-full-sync">/);
+  assert.match(html, /<meta name="app-release" content="v14\.17\.0-hris-full-sync">/);
+  assert.match(html, /var RH_HTML_RELEASE = 'v14\.17\.0-hris-full-sync';/);
+  assert.match(html, /var RH_DISPLAY_VERSION = 'v14\.17\.0';/);
+  assert.match(html, /\.\/sw\.js\?v=95/);
+  assert.match(sw, /const RH_SW_RELEASE = 'v95-hris-full-sync';/);
+  assert.match(sw, /const RH_EXPECTED_HTML_RELEASE = 'v14\.17\.0-hris-full-sync';/);
+  assert.match(sw, /const RH_SHELL_CACHE = 'rehholz-app-shell-v95';/);
+});
+
+test('2. Legacy terminology ("Area lainnya" / "Surabaya & Sekitarnya") removed from UI & standardized', () => {
+  assert.equal(w.rhNormalizeAreaDisplay('Surabaya & Sekitarnya'), 'Area Sekitar');
+  assert.equal(w.rhNormalizeAreaDisplay('Area lainnya'), 'Area Lain');
+  assert.equal(w.rhNormalizeAreaDisplay('Area lainnya', { recapLabel: true }), 'Area Lain');
+  assert.equal(w.rhNormalizeAreaDisplay('AX'), 'Area Lain');
+  assert.equal(w.rhNormalizeAreaDisplay('SBY'), 'Area Sekitar');
+  assert.equal(w.rhNormalizeAbsensiAreaValue('Area lainnya'), 'Area Lain');
+  assert.equal(w.rhNormalizeAbsensiAreaValue('Surabaya & Sekitarnya'), 'Area Sekitar');
+  assert.ok(!/<option[^>]*value=["']Area lainnya["']/i.test(html), 'No HTML <option> should carry value="Area lainnya"');
+  assert.ok(!/<option[^>]*>Area lainnya<\/option>/i.test(html), 'No HTML <option> should display Area lainnya');
+  assert.ok(!/<option[^>]*>Surabaya/i.test(html), 'No HTML <option> should display Surabaya & Sekitarnya');
+});
+
+test('3. Attendance codes synchronize across Area Sekitar, DL1-DLL, SDL1-SDLL, P-PL, SDR-DL1-DLL, and approval filter', () => {
+  // Regular office & Area Sekitar -> H
+  assert.equal(w.rhResolveStandardAttendanceCode({ area: 'Dalam Kantor', clock_in: '08:00' }), 'H');
+  assert.equal(w.rhResolveStandardAttendanceCode({ area: 'Area Sekitar', clock_in: '08:00' }), 'H');
+  assert.equal(w.rhResolveStandardAttendanceCode({ attendance_code: 'H', clock_in_area: 'Area 1' }), 'DL1');
+  assert.equal(w.rhResolveStandardAttendanceCode({ attendance_code: 'H', area: 'Area Lain' }), 'DLL');
+
+  // Standby (day off)
+  assert.equal(w.rhResolveStandardAttendanceCode({ attendance_mode: 'STANDBY', outside_area: 'Area 2', is_day_off: true }), 'SDL2');
+  assert.equal(w.rhResolveStandardAttendanceCode({ attendance_mode: 'STANDBY', outside_area: 'Area Lain', is_day_off: true }), 'SDLL');
+
+  // Piket (day off)
+  assert.equal(w.rhResolveStandardAttendanceCode({ attendance_mode: 'PIKET', outside_area: 'Dalam Kantor', is_day_off: true }), 'P');
+  assert.equal(w.rhResolveStandardAttendanceCode({ attendance_mode: 'PIKET', outside_area: 'Area 3', is_day_off: true }), 'P3');
+  assert.equal(w.rhResolveStandardAttendanceCode({ attendance_mode: 'PIKET', outside_area: 'Area Lain', is_day_off: true }), 'PL');
+
+  // Sakit surat dokter saat Dinas Luar -> SDR-DL*
+  assert.equal(w.rhResolveStandardAttendanceCode({ time_off_code: 'SDR', sick_outside_area: 'Area 4' }), 'SDR-DL4');
+  assert.equal(w.rhResolveStandardAttendanceCode({ time_off_code: 'SDR', sick_outside_area: 'Area Lain' }), 'SDR-DLL');
+
+  // Unapproved monitoring rows must not upgrade summary code to DL1
+  const enriched = w.rhEnrichAttendanceSummaryRows(
+    [{ employee_id: '0010', date: '2026-11-27', attendance_code: 'H', check_in: '08:00' }],
+    [
+      { employee_id: '0010', date: '2026-11-27', event_type: 'Clock In', outside_location: true, area: 'Area 1', status_approval: 'PENDING_ATASAN' },
+      { employee_id: '0010', date: '2026-11-27', event_type: 'Clock Out', outside_location: false, area: 'Dalam Kantor', status_approval: 'VALID' }
+    ]
+  );
+  assert.equal(enriched[0].attendance_code, 'H');
+
+  // Approved monitoring rows DO upgrade mixed day to DL1
+  const enrichedApproved = w.rhEnrichAttendanceSummaryRows(
+    [{ employee_id: '0010', date: '2026-11-27', attendance_code: 'H', check_in: '08:00' }],
+    [
+      { employee_id: '0010', date: '2026-11-27', event_type: 'Clock In', outside_location: true, area: 'Area 1', status_approval: 'DISETUJUI' },
+      { employee_id: '0010', date: '2026-11-27', event_type: 'Clock Out', outside_location: false, area: 'Dalam Kantor', status_approval: 'VALID' }
+    ]
+  );
+  assert.equal(enrichedApproved[0].attendance_code, 'DL1');
+});
+
+test('4. Incentive math zeroes meal & transport for HYBRID/WFA while keeping office/Area Sekitar subsidies', () => {
+  const formula = { meal_other: 20000, meal_ob: 10000, transport_daily: 15385, phone_daily: 3846 };
+
+  const hybridTotals = w.rhComputeIncentiveRowTotals({
+    employee_id: '0099',
+    job_code: 'HYBRID',
+    meal_days: 20,
+    meal_amount: 400000,
+    transport_days: 20,
+    transport_amount: 307700,
+    phone_days: 20,
+    phone_amount: 76920,
+    reimbursement_entertain_amount: 100000
+  }, formula);
+  assert.equal(hybridTotals.meal, 0);
+  assert.equal(hybridTotals.mealDays, 0);
+  assert.equal(hybridTotals.transport, 0);
+  assert.equal(hybridTotals.transportDays, 0);
+  assert.equal(hybridTotals.phone, 76920);
+  assert.equal(hybridTotals.reimEntertain, 100000);
+  assert.equal(hybridTotals.total, 176920);
+  assert.equal(hybridTotals.isNoMealTransportJob, true);
+
+  const wfaTotals = w.rhComputeIncentiveRowTotals({
+    employee_id: '0100',
+    job_code: 'WFA',
+    meal_amount: 400000,
+    transport_amount: 300000,
+    phone_amount: 76920
+  }, formula);
+  assert.equal(wfaTotals.meal, 0);
+  assert.equal(wfaTotals.transport, 0);
+  assert.equal(wfaTotals.total, 76920);
+
+  const staffTotals = w.rhComputeIncentiveRowTotals({
+    employee_id: '0020',
+    job_code: 'STAFF',
+    meal_days: 20,
+    meal_amount: 400000,
+    transport_days: 20,
+    transport_amount: 307700,
+    phone_days: 20,
+    phone_amount: 76920
+  }, formula);
+  assert.equal(staffTotals.meal, 400000);
+  assert.equal(staffTotals.transport, 307700);
+  assert.equal(staffTotals.total, 784620);
+});
+
+test('5. Incentive Audit segment discovery & filtering works with standard & dynamic columns', () => {
+  const sampleRows = [
+    {
+      employee_id: '0010',
+      nama: 'Chadaffi',
+      job_code: 'PM',
+      bonus_proyek_amount: 250000,
+      meal_amount: 40000,
+      area_2_amount: 150000,
+      details: [
+        { date: '2026-11-10', attendance_code: 'H', area: 'Area Sekitar', punctuality_status: 'ON_TIME', meal_eligible: true, meal_amount: 20000, transport_eligible: true, transport_amount: 15385, phone_eligible: true },
+        { date: '2026-11-11', attendance_code: 'DL2', area: 'Area 2', punctuality_status: 'ON_TIME', outside_eligible: true, outside_amount: 150000, phone_eligible: true }
+      ]
+    },
+    {
+      employee_id: '0099',
+      nama: 'Budi Hybrid',
+      job_code: 'HYBRID',
+      meal_amount: 0,
+      transport_amount: 0,
+      reimbursement_entertain_amount: 120000,
+      details: [
+        { date: '2026-11-10', attendance_code: 'H', area: 'Dalam Kantor', punctuality_status: 'ON_TIME', meal_amount: 20000, transport_amount: 15385, phone_eligible: true }
+      ]
+    }
+  ];
+
+  const segments = w.rhDiscoverIncentiveAuditSegments(sampleRows);
+  assert.ok(segments.some((s) => s.key === 'MEAL'));
+  assert.ok(segments.some((s) => s.key === 'OUTSIDE_2'));
+  assert.ok(segments.some((s) => s.key === 'DYN:bonus_proyek_amount'), 'New dynamic backend *_amount columns must appear automatically');
+
+  const outside2 = w.rhBuildIncentiveAuditView(sampleRows, 'OUTSIDE_2', 'ALL', {});
+  assert.equal(outside2.rows.length, 1);
+  assert.equal(outside2.rows[0].segmentValue, 150000);
+  assert.match(outside2.rows[0].reason, /Dinas Luar Area 2/);
+
+  const mealView = w.rhBuildIncentiveAuditView(sampleRows, 'MEAL', 'ALL', {});
+  const hybridRow = mealView.rows.find((r) => r.nik === '0099');
+  assert.equal(hybridRow.segmentValue, 0);
+  assert.match(hybridRow.reason, /HYBRID.*tanpa uang makan & transport/i);
+});
+
+test('6. Synchronized Attendance XLSX workbook generates 3 sheets with live Excel formulas', () => {
+  const sheets = w.rhBuildSynchronizedAttendanceWorkbook([
+    { employee_id: '0020', full_name: 'Andi Staff', job_code: 'STAFF', date: '2026-11-10', check_in: '07:55', check_out: '17:05', punctuality_status: 'ON_TIME', attendance_code: 'H', area: 'Area Sekitar' },
+    { employee_id: '0020', full_name: 'Andi Staff', job_code: 'STAFF', date: '2026-11-11', check_in: '08:00', check_out: '17:00', attendance_code: 'DL2', area: 'Area 2' },
+    { employee_id: '0099', full_name: 'Citra Hybrid', job_code: 'HYBRID', date: '2026-11-10', check_in: '09:00', check_out: '18:00', punctuality_status: 'ON_TIME', attendance_code: 'H', area: 'Dalam Kantor' }
+  ], { meal_other: 20000, meal_ob: 10000, transport_daily: 15385, phone_daily: 3846 });
+
+  assert.equal(sheets.length, 3);
+  assert.deepEqual(Array.from(sheets, (s) => s.name), ['Laporan Absensi', 'Rekap Insentif (Rumus)', 'Tarif Formula']);
+  const recap = sheets[1].rows;
+  assert.equal(recap[1][0], '0020');
+  assert.ok(recap[1][6].f.includes('IF(OR(C2="HYBRID",C2="WFA"),0'), 'Excel formula must exclude HYBRID/WFA from Uang Makan');
+  assert.ok(recap[1][8].f.includes('IF(OR(C2="HYBRID",C2="WFA"),0'), 'Excel formula must exclude HYBRID/WFA from Transport');
+  assert.ok(recap[1][13].f.includes('COUNTIFS'));
+  assert.ok(recap[1][14].f.includes("'Tarif Formula'!"));
+});
+
+test('7. UI structure & SQL migration invariants match all user specifications', () => {
+  // Separate Audit Insentif page, Rekap Insentif has single table
+  assert.ok(html.includes('id="rkp-incentive-audit"'));
+  assert.ok(html.includes('data-p="incentive-audit"'));
+  const recapFnSlice = html.slice(html.indexOf('function loadIncentiveEmployeeRecap()'), html.indexOf('function incentiveLedgerPeriodLabel('));
+  assert.ok(!recapFnSlice.includes('rk-inc-audit-details'), 'Rekap Insentif must render only 1 table without inline details audit dropdowns');
+
+  // Role permissions default includes incentive-audit and side-by-side matrix UI exists
+  const rp = w.rhDefaultRolePermissions();
+  assert.ok('incentive-audit' in rp.KARYAWAN.desktopMenus);
+  assert.ok('incentive-audit' in rp.ADMIN.desktopMenus);
+  assert.ok(html.includes('rk-roleaccess-matrix'));
+
+  // Karyawan Nonaktif view tabs & exact columns
+  assert.ok(html.includes('data-emp-view="NONAKTIF"'));
+  assert.ok(html.includes('Tanggal Nonaktif'));
+  assert.ok(html.includes('Alasan'));
+  assert.ok(html.includes('Keterangan'));
+
+  // n8n-style Formula flowchart
+  assert.ok(html.includes('rkFormulaN8nFlow'));
+  assert.ok(html.includes('rh-n8n-canvas'));
+
+  // Manajemen Data date range & sales checkpoints tab
+  assert.ok(html.includes('rh_admin_delete_sales_checkpoints_range'));
+  assert.ok(html.includes('Checkpoint Sales'));
+
+  // SQL migrations verified & patched
+  assert.ok(!mig04.includes('k.atasan_id'), '20261204 must use k.approval_line_id instead of k.atasan_id');
+  assert.ok(mig04.includes('k.approval_line_id'));
+  assert.ok(mig04.includes('migration_key, applied_at, notes'));
+  assert.ok(mig05.includes("NOT IN ('HYBRID','WFA')"));
+  assert.ok(mig05.includes('hr_deactivate_karyawan'));
+  assert.ok(mig05.includes('rh_admin_get_attendance_range'));
+  assert.ok(mig05.includes('rh_admin_delete_sales_checkpoints_range'));
+  assert.ok(mig05.includes("p_date > v_today_wib"), '20261205 fixes today attendance adjustment insert guard');
+});

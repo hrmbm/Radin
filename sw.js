@@ -6,9 +6,9 @@
  */
 'use strict';
 
-const RH_SW_RELEASE = 'v94-hris-sync-sales-cp';
-const RH_EXPECTED_HTML_RELEASE = 'v14.16.0-hris-sync-sales-cp';
-const RH_SHELL_CACHE = 'rehholz-app-shell-v94';
+const RH_SW_RELEASE = 'v95-hris-full-sync';
+const RH_EXPECTED_HTML_RELEASE = 'v14.17.0-hris-full-sync';
+const RH_SHELL_CACHE = 'rehholz-app-shell-v95';
 const RH_ASSET_CACHE = 'reholz-app-assets-v3';
 const RH_CDN_CACHE = 'reholz-cdn-libs-v1';
 const RH_ASSET_URLS = [

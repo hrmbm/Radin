@@ -25,14 +25,17 @@ BEGIN
     WHERE lower(coalesce(area, '')) ~ 'surabaya.*sekitar';
   END IF;
 
-  IF to_regprocedure('public.submit_dayoff_attendance_with_photo(text,text,double precision,double precision,double precision,text,text,text,text,text,jsonb)') IS NOT NULL THEN
-    SELECT pg_get_functiondef('public.submit_dayoff_attendance_with_photo(text,text,double precision,double precision,double precision,text,text,text,text,text,jsonb)'::regprocedure)
-      INTO v_def;
+  FOR v_def IN
+    SELECT pg_get_functiondef(p.oid)
+    FROM pg_proc p
+    WHERE p.pronamespace = 'public'::regnamespace
+      AND p.proname = 'submit_dayoff_attendance_with_photo'
+  LOOP
     IF v_def IS NOT NULL AND v_def ~* 'Surabaya\s*(?:&|dan)?\s*Sekitarnya' THEN
       v_new_def := regexp_replace(v_def, 'Surabaya\s*(?:&|dan)?\s*Sekitarnya', 'Area Sekitar', 'gi');
       EXECUTE v_new_def;
     END IF;
-  END IF;
+  END LOOP;
 END
 $$;
 
@@ -577,7 +580,7 @@ BEGIN
   IF NOT v_can_view THEN
     SELECT EXISTS (
       SELECT 1 FROM public.karyawan k
-      WHERE upper(btrim(coalesce(k.atasan_id, ''))) = upper(btrim(v_emp.employee_id))
+      WHERE upper(btrim(coalesce(k.approval_line_id, ''))) = upper(btrim(v_emp.employee_id))
         AND upper(coalesce(k.status_akun, 'AKTIF')) = 'AKTIF'
     ) INTO v_can_view;
   END IF;
@@ -637,14 +640,15 @@ GRANT ALL ON FUNCTION public.rh_get_sales_checkpoints(text, date, date, text) TO
 DO $$
 BEGIN
   IF to_regclass('public.hris_feature_migrations') IS NOT NULL THEN
-    INSERT INTO public.hris_feature_migrations (migration_name, summary)
+    INSERT INTO public.hris_feature_migrations (migration_key, applied_at, notes)
     VALUES (
       '20261204_reports_admin_permissions_and_checkpoints',
+      now(),
       'Standardisasi Area Sekitar, hak self-service ADMIN, tabel & RPC sales_checkpoints, dan dukungan rolePermissions'
     )
-    ON CONFLICT (migration_name) DO UPDATE
-      SET summary = EXCLUDED.summary,
-          applied_at = now();
+    ON CONFLICT (migration_key) DO UPDATE
+      SET applied_at = EXCLUDED.applied_at,
+          notes = EXCLUDED.notes;
   END IF;
 END
 $$;
