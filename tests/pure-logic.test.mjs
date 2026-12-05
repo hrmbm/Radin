@@ -9,6 +9,7 @@ const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 const mig04 = fs.readFileSync(path.join(ROOT, 'database/migrations/20261204_reports_admin_permissions_and_checkpoints.sql'), 'utf8');
 const mig05 = fs.readFileSync(path.join(ROOT, 'database/migrations/20261205_full_sync_formulas_areas_deactivation_and_manage.sql'), 'utf8');
+const mig06 = fs.readFileSync(path.join(ROOT, 'database/migrations/20261206_checkpoint_daily_reset.sql'), 'utf8');
 
 function loadPureHelpers() {
   const startMarker = '/* ---------- Flexible Work Rules & Area Restrictions Engine ---------- */';
@@ -325,6 +326,102 @@ test('10. Persebaran Karyawan checkpoint marker uses red teardrop pin & two-line
   assert.ok(tipHtml.indexOf('Citra Devi Afrinal') < tipHtml.indexOf('Checkpoint 1'));
   assert.ok(html.includes("className:'rk-checkpoint-map-label'"));
   assert.ok(html.includes('permanent:true,direction:\'top\''));
+});
+
+test('11. Sales checkpoints reset daily per Asia/Jakarta calendar day & per employee', () => {
+  // WIB midnight boundary conversion (+07:00)
+  assert.equal(w.rhJakartaDateIsoFromValue('2026-12-03T17:30:00Z'), '2026-12-04');
+  assert.equal(w.rhJakartaDateIsoFromValue('2026-12-03T16:59:59Z'), '2026-12-03');
+  assert.equal(w.rhJakartaDateIsoFromValue(new Date('2026-12-03T18:00:00Z')), '2026-12-04');
+  assert.equal(w.rhNormalizeCheckpointRow({ checkpoint_date: '2026-12-04', checkpoint_at: '2026-12-04T01:00:00Z' }).dateIso, '2026-12-04');
+
+  const multiDayRows = [
+    // Yesterday (2026-12-03 WIB): 3 checkpoints for EMP01
+    { id: 'y1', employee_id: 'EMP01', checkpoint_date: '2026-12-03', checkpoint_at: '2026-12-03T02:00:00Z', sequence_no: 1, start_from: 'Kantor', arrived_coord: '-7.25, 112.75', company_firm: 'PT A' },
+    { id: 'y2', employee_id: 'EMP01', checkpoint_date: '2026-12-03', checkpoint_at: '2026-12-03T04:00:00Z', sequence_no: 2, start_from: 'PT A', arrived_coord: '-7.26, 112.76', company_firm: 'PT B' },
+    { id: 'y3', employee_id: 'EMP01', checkpoint_date: '2026-12-03', checkpoint_at: '2026-12-03T07:00:00Z', sequence_no: 3, start_from: 'PT B', arrived_coord: '-7.27, 112.77', company_firm: 'PT C' },
+    // Today (2026-12-04 WIB): persisted DB sequence_no might have been 4 before migration, must renumber to 1
+    { id: 't1', employee_id: 'EMP01', checkpoint_date: '2026-12-04', checkpoint_at: '2026-12-04T01:30:00Z', sequence_no: 4, start_from: 'Kantor', arrived_coord: '-7.28, 112.78', company_firm: 'PT D' },
+    // Another employee today also starts from 1
+    { id: 'e2t1', employee_id: 'EMP02', checkpoint_date: '2026-12-04', checkpoint_at: '2026-12-04T02:00:00Z', sequence_no: 9, start_from: 'Gudang', arrived_coord: '-7.29, 112.79', company_firm: 'PT E' }
+  ];
+
+  // Yesterday-only rows must not leak into today or prefill #cpStartFrom
+  const yesterdayOnly = multiDayRows.filter((r) => r.checkpoint_date === '2026-12-03');
+  assert.equal(w.rhFilterCheckpointsForDate(yesterdayOnly, '2026-12-04', 'EMP01').length, 0);
+  assert.equal(w.rhResolveNextCheckpointStartFrom(yesterdayOnly, '2026-12-04'), '');
+
+  // Today rows filter cleanly & carry forward latest destination of today only
+  const todayForEmp1 = w.rhFilterCheckpointsForDate(multiDayRows, '2026-12-04', 'EMP01');
+  assert.equal(todayForEmp1.length, 1);
+  assert.equal(w.rhResolveNextCheckpointStartFrom(todayForEmp1, '2026-12-04'), 'PT D');
+
+  // Daily numbering resets to #0001 per employee per Jakarta calendar day
+  const numbered = w.rhAssignDailyCheckpointNumbers(multiDayRows);
+  const byId = Object.fromEntries(numbered.map((r) => [r.id, r]));
+  assert.equal(byId.y1.sequenceNo, 1);
+  assert.equal(byId.y3.sequenceNo, 3);
+  assert.equal(byId.t1.sequenceNo, 1);
+  assert.equal(byId.t1.nomor, '0001');
+  assert.equal(byId.e2t1.sequenceNo, 1);
+  assert.equal(byId.e2t1.nomor, '0001');
+
+  // Lifecycle & rollover hooks + migration SQL invariants
+  assert.ok(html.includes('function rhEnsureCheckpointDayFresh()'));
+  assert.ok(html.includes('function rhCheckDayRollover('));
+  assert.ok(html.includes("document.addEventListener('visibilitychange'"));
+  assert.ok(html.includes("window.addEventListener('pageshow'"));
+  assert.ok(html.includes('panelsDate'));
+  assert.ok(mig06.includes('ROW_NUMBER() OVER'));
+  assert.ok(mig06.includes('PARTITION BY upper(btrim(employee_id)), checkpoint_date'));
+  assert.ok(mig06.includes('pg_advisory_xact_lock'));
+  assert.ok(mig06.includes("AT TIME ZONE 'Asia/Jakarta'"));
+});
+
+test('12. All interactive tables have search filters and unnecessary UI guides are removed', () => {
+  assert.ok(html.includes('function rhFilterTableRows(tableEl, query, options)'));
+  assert.ok(html.includes('function rhAttachTableSearch(inputOrId, tableOrGetter, options)'));
+
+  const requiredSearchIds = [
+    'rkAreaMatrixSearch',
+    'rkDelSearch',
+    'rkRoleAccessSearch',
+    'rkManageSearch',
+    'rkDashKontrakSearch',
+    'rkAttMonitorSearch',
+    'rkAttMetricSearch',
+    'rkLocSearch',
+    'rkRuleScheduleSearch',
+    'rkCalSearch',
+    'rkTorHistSearch',
+    'rkErrorSearch',
+    'rkLapRekapSearch',
+    'rkLapKontrakSearch',
+    'rkLapCutiSearch',
+    'rkLapInoutSearch',
+    'rkIncEmpSearch',
+    'rkFormulaMatrixSearch',
+    'rkFormulaSubsidiSearch',
+    'rkFormulaRatesSearch',
+    'rkFormulaExtrasSearch',
+    'rkIncExclusionSearch',
+    'rkIncAuditSearch'
+  ];
+  for (const id of requiredSearchIds) {
+    assert.ok(html.includes(`id="${id}"`) || html.includes(`'${id}'`) || html.includes(`"${id}"`), `Missing table search input ${id}`);
+  }
+
+  // Formula dirty check must ignore search bar typing
+  assert.ok(html.includes("input:not(.rk-table-search-in)"));
+
+  // Print CSS hides search bars cleanly
+  assert.ok(html.includes('body.rh-desk-on .rk-no-print, body.rh-desk-on .rk-table-search-bar'));
+
+  // Unnecessary instructional guides removed
+  assert.ok(!html.includes('id="kirimHint"'));
+  assert.ok(!html.includes('Pilih foto dari perangkat atau ambil selfie.'));
+  assert.ok(!html.includes('Kolom Total adalah penjumlahan seluruh komponen'));
+  assert.ok(!html.includes('Mencatat error JavaScript dan Promise'));
 });
 
 
