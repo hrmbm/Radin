@@ -956,7 +956,7 @@ public,hr_attendance_recap,FUNCTION,"p_token text, p_year integer, p_month integ
 public,hr_attendance_today,FUNCTION,"p_token text, p_date date",json,plpgsql,True,False,False,v,u,postgres
 public,hr_attendance_week,FUNCTION,"p_token text, p_end date",json,plpgsql,True,False,False,v,u,postgres
 public,hr_contract_expiring,FUNCTION,"p_token text, p_days integer",json,plpgsql,True,False,False,v,u,postgres
-public,hr_deactivate_karyawan,FUNCTION,"p_token text, p_nik text",json,plpgsql,True,False,False,v,u,postgres
+public,hr_deactivate_karyawan,FUNCTION,"p_token text, p_nik text, p_reason text, p_deactivated_at date, p_reason_category text, p_note text",json,plpgsql,True,False,False,v,u,postgres
 public,hr_delete_employee_doc,FUNCTION,"p_token text, p_id text",json,plpgsql,True,False,False,v,u,postgres
 public,hr_get_activity_log,FUNCTION,"p_token text, p_q text, p_module text, p_status text, p_from date, p_to date, p_limit integer",json,plpgsql,True,False,False,v,u,postgres
 public,hr_get_app_rules,FUNCTION,"p_token text, p_nik text",jsonb,plpgsql,True,False,False,s,u,postgres
@@ -1057,23 +1057,38 @@ public,retention_list_candidates,FUNCTION,"p_mode text, p_limit integer","TABLE(
 public,retention_mark_deleted,FUNCTION,p_object_path text,integer,plpgsql,True,False,False,v,u,postgres
 public,revoke_face_session,FUNCTION,"p_token text, p_employee_id text",json,plpgsql,True,False,False,v,u,postgres
 public,rh_actor_has_superadmin_delegation,FUNCTION,"p_actor_nik text, p_today date",boolean,plpgsql,True,False,False,s,u,postgres
+public,rh_admin_delete_sales_checkpoint,FUNCTION,"p_token text, p_id text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,rh_admin_delete_sales_checkpoints_range,FUNCTION,"p_token text, p_start_date date, p_end_date date, p_employee_id text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,rh_admin_get_attendance_range,FUNCTION,"p_token text, p_start_date date, p_end_date date, p_employee_id text",jsonb,plpgsql,True,False,False,s,u,postgres
+public,rh_admin_get_reimbursement_range,FUNCTION,"p_token text, p_start_date date, p_end_date date, p_employee_id text",jsonb,plpgsql,True,False,False,s,u,postgres
+public,rh_admin_get_timeoff_range,FUNCTION,"p_token text, p_start_date date, p_end_date date, p_employee_id text",jsonb,plpgsql,True,False,False,s,u,postgres
+public,rh_cancel_checkpoint_request,FUNCTION,"p_token text, p_id text",jsonb,plpgsql,True,False,False,v,u,postgres
 public,rh_cancel_cuti_request,FUNCTION,"p_token text, p_id text",jsonb,plpgsql,True,False,False,v,u,postgres
 public,rh_cancel_reimbursement_request,FUNCTION,"p_token text, p_id text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,rh_cp_is_actor_delegate_or_mgr,FUNCTION,"p_actor text, p_target_mgr text",boolean,plpgsql,True,False,False,s,u,postgres
 public,rh_cuti_quota_table_name,FUNCTION,,text,plpgsql,True,False,False,s,u,postgres
 public,rh_cuti_schema_info,FUNCTION,,jsonb,plpgsql,True,False,False,s,u,postgres
 public,rh_cuti_table_name,FUNCTION,,text,plpgsql,True,False,False,s,u,postgres
 public,rh_delegators_for_actor,FUNCTION,"p_actor_nik text, p_today date",text[],plpgsql,True,False,False,s,u,postgres
 public,rh_employee_manager_id,FUNCTION,p_employee_id text,text,sql,True,False,False,s,u,postgres
+public,rh_get_my_checkpoints,FUNCTION,"p_token text, p_start_date date, p_end_date date",jsonb,plpgsql,True,False,False,v,u,postgres
 public,rh_get_pending_cancellation_approvals,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,s,u,postgres
+public,rh_get_pending_checkpoint_approvals,FUNCTION,p_token text,jsonb,plpgsql,True,False,False,s,u,postgres
+public,rh_get_sales_checkpoints,FUNCTION,"p_token text, p_start_date date, p_end_date date, p_employee_id text",jsonb,plpgsql,True,False,False,v,u,postgres
 public,rh_get_secondary_branches,FUNCTION,"p_nik text, p_primary_branch text, p_job_code text",text[],plpgsql,True,False,False,s,u,postgres
 public,rh_is_active_approver,FUNCTION,p_employee_id text,boolean,sql,True,False,False,s,u,postgres
 public,rh_normalize_absensi_area,FUNCTION,"p_area text, p_catatan text, p_attendance_code text, p_outside_location boolean",text,plpgsql,False,False,False,i,u,postgres
 public,rh_prevent_cuti_overlap,FUNCTION,,trigger,plpgsql,True,False,False,v,u,postgres
+public,rh_process_checkpoint_approval,FUNCTION,"p_token text, p_id text, p_action text, p_alasan text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,rh_process_checkpoint_cancellation,FUNCTION,"p_token text, p_id text, p_action text, p_alasan text",jsonb,plpgsql,True,False,False,v,u,postgres
 public,rh_process_cuti_cancellation,FUNCTION,"p_token text, p_id text, p_action text, p_alasan text",jsonb,plpgsql,True,False,False,v,u,postgres
 public,rh_process_reimbursement_cancellation,FUNCTION,"p_token text, p_id text, p_action text, p_alasan text",jsonb,plpgsql,True,False,False,v,u,postgres
 public,rh_reimbursement_table_name,FUNCTION,,text,plpgsql,True,False,False,s,u,postgres
+public,rh_request_checkpoint_cancellation,FUNCTION,"p_token text, p_id text, p_reason text",jsonb,plpgsql,True,False,False,v,u,postgres
 public,rh_request_cuti_cancellation,FUNCTION,"p_token text, p_id text, p_reason text",jsonb,plpgsql,True,False,False,v,u,postgres
 public,rh_request_reimbursement_cancellation,FUNCTION,"p_token text, p_id text, p_reason text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,rh_save_employee_profile,FUNCTION,"p_token text, p_nik text, p_nama text, p_role text, p_department text, p_branch text, p_job_level text, p_job_position text, p_job_code text, p_grade text, p_class text, p_employment_status text, p_approval_line_id text, p_join_date date, p_transfer_date date, p_contract_start_date date, p_contract_end_date date, p_address text, p_ktp_number text, p_place_of_birth text, p_birth_date date, p_phone text, p_email text, p_education text, p_gender text, p_religion text, p_marital_status text, p_npwp text, p_bpjs_kesehatan text, p_bpjs_ketenagakerjaan text, p_bank_name text, p_bank_account text",jsonb,plpgsql,True,False,False,v,u,postgres
+public,rh_submit_checkpoint,FUNCTION,"p_token text, p_start_from text, p_lat double precision, p_lon double precision, p_accuracy double precision, p_transport_mode text, p_remarks text, p_note text, p_company_firm text, p_pic_client text, p_phone text",jsonb,plpgsql,True,False,False,v,u,postgres
 public,rh_trg_normalize_absensi_area,FUNCTION,,trigger,plpgsql,True,False,False,v,u,postgres
 public,rls_auto_enable,FUNCTION,,event_trigger,plpgsql,True,False,False,v,u,postgres
 public,save_evidence_path,FUNCTION,"p_token text, p_absensi_id text, p_storage_path text, p_public_url text",json,plpgsql,True,False,False,v,u,postgres

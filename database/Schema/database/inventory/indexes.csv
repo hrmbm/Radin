@@ -205,6 +205,10 @@ public,pengajuan_cuti,idx_pengajuan_cuti_approved_emp_dates,,"CREATE INDEX idx_p
 public,pengajuan_cuti,pengajuan_cuti_pkey,,CREATE UNIQUE INDEX pengajuan_cuti_pkey ON public.pengajuan_cuti USING btree (id)
 public,photo_retention_config,photo_retention_config_pkey,,CREATE UNIQUE INDEX photo_retention_config_pkey ON public.photo_retention_config USING btree (config_key)
 public,rh_app_rules,rh_app_rules_pkey,,CREATE UNIQUE INDEX rh_app_rules_pkey ON public.rh_app_rules USING btree (id)
+public,sales_checkpoints,idx_sales_checkpoints_date_emp,,"CREATE INDEX idx_sales_checkpoints_date_emp ON public.sales_checkpoints USING btree (checkpoint_date, employee_id, checkpoint_at)"
+public,sales_checkpoints,idx_sales_checkpoints_emp_at,,"CREATE INDEX idx_sales_checkpoints_emp_at ON public.sales_checkpoints USING btree (employee_id, checkpoint_at DESC)"
+public,sales_checkpoints,idx_sales_checkpoints_emp_date_seq,,"CREATE INDEX idx_sales_checkpoints_emp_date_seq ON public.sales_checkpoints USING btree (upper(btrim(employee_id)), checkpoint_date, checkpoint_at, sequence_no)"
+public,sales_checkpoints,sales_checkpoints_pkey,,CREATE UNIQUE INDEX sales_checkpoints_pkey ON public.sales_checkpoints USING btree (id)
 public,settings,settings_pkey,,CREATE UNIQUE INDEX settings_pkey ON public.settings USING btree (key)
 public,sisa_cuti,sisa_cuti_pkey,,"CREATE UNIQUE INDEX sisa_cuti_pkey ON public.sisa_cuti USING btree (employee_id, tahun, kode_cuti)"
 realtime,messages,messages_pkey,,"CREATE UNIQUE INDEX messages_pkey ON ONLY realtime.messages USING btree (id, inserted_at)"

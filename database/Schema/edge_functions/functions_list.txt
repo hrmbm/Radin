@@ -1,5 +1,18 @@
 [
   {
+    "created_at": 1795594057234,
+    "entrypoint_path": "file:///tmp/user_fn_qfnlnaaamgbdfpapalvc_5912cf65-e621-42db-b707-602c606faa41_6/source/index.ts",
+    "ezbr_sha256": "6b07e50ff41d90e465af2a950a4f8a2f7d98643b9aea581729e2040bac293b8f",
+    "id": "5912cf65-e621-42db-b707-602c606faa41",
+    "import_map": false,
+    "name": "photo-retention-worker",
+    "slug": "photo-retention-worker",
+    "status": "ACTIVE",
+    "updated_at": 1796569066001,
+    "verify_jwt": true,
+    "version": 6
+  },
+  {
     "created_at": 1795593920335,
     "entrypoint_path": "file:///tmp/user_fn_qfnlnaaamgbdfpapalvc_e1a4dfc1-5025-49de-bc7f-d5ef86336921_1/source/index.ts",
     "ezbr_sha256": "7ab6e825c868f0bbb27195e675bd081be09696fca7b95f13b0227f8409c01b69",
@@ -10,22 +23,9 @@
     "status": "ACTIVE",
     "updated_at": 1795593920335,
     "verify_jwt": true,
-    "version": 1
-  },
-  {
-    "created_at": 1795594057234,
-    "entrypoint_path": "file:///tmp/user_fn_qfnlnaaamgbdfpapalvc_5912cf65-e621-42db-b707-602c606faa41_1/source/index.ts",
-    "ezbr_sha256": "a9a8fc2c94fb4d5fc1628d18522c8ed5014087dcae5ab592463ae3c69913bbee",
-    "id": "5912cf65-e621-42db-b707-602c606faa41",
-    "import_map": false,
-    "name": "photo-retention-worker",
-    "slug": "photo-retention-worker",
-    "status": "ACTIVE",
-    "updated_at": 1795594057234,
-    "verify_jwt": true,
-    "version": 1
+    "version": 4
   }
 ]
 
 Warning: --project-ref is deprecated and will be removed in v4. Use --remote=<ref> instead
-Target: project qfnlnaaamgbdfpapalvc
+Target: project hrisR (qfnlnaaamgbdfpapalvc) · production

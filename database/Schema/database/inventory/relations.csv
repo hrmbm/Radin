@@ -36,14 +36,14 @@ extensions,geometry_columns,VIEW,0,-1,False,False,supabase_admin
 extensions,pg_stat_statements,VIEW,0,-1,False,False,postgres
 extensions,pg_stat_statements_info,VIEW,0,-1,False,False,postgres
 extensions,spatial_ref_sys,TABLE,7315456,8500,False,False,supabase_admin
-net,_http_response,TABLE,32768,-1,False,False,supabase_admin
-net,http_request_queue,TABLE,16384,-1,False,False,supabase_admin
+net,_http_response,TABLE,49152,-1,False,False,supabase_admin
+net,http_request_queue,TABLE,24576,-1,False,False,supabase_admin
 net,http_request_queue_id_seq,SEQUENCE,16384,1,False,False,supabase_admin
-public,absensi,TABLE,917504,737,True,False,postgres
-public,activity_log,TABLE,671744,1482,True,False,postgres
+public,absensi,TABLE,1105920,801,True,False,postgres
+public,activity_log,TABLE,753664,1681,True,False,postgres
 public,activity_log_id_seq,SEQUENCE,8192,1,False,False,postgres
-public,app_sessions,TABLE,663552,673,True,False,postgres
-public,approval_log,TABLE,385024,385,True,False,postgres
+public,app_sessions,TABLE,671744,673,True,False,postgres
+public,approval_log,TABLE,450560,479,True,False,postgres
 public,attendance_adjustment_audit,TABLE,131072,1,True,False,postgres
 public,attendance_adjustment_audit_id_seq,SEQUENCE,8192,1,False,False,postgres
 public,attendance_calendar_overrides,TABLE,40960,0,True,False,postgres
@@ -59,7 +59,7 @@ public,hr_reimbursement_attachment_uploads,TABLE,81920,3,True,False,postgres
 public,hr_reimbursement_period_locks,TABLE,65536,4,True,False,postgres
 public,hr_reimbursement_requests,TABLE,114688,3,True,False,postgres
 public,hris_feature_migrations,TABLE,65536,3,True,False,postgres
-public,hris_notification_reads,TABLE,106496,148,True,False,postgres
+public,hris_notification_reads,TABLE,106496,214,True,False,postgres
 public,incentive_employee_exclusions,TABLE,81920,9,True,False,postgres
 public,incentive_formula_versions,TABLE,98304,2,True,False,postgres
 public,incentive_formula_versions_id_seq,SEQUENCE,8192,1,False,False,postgres
@@ -67,13 +67,15 @@ public,incentive_reimbursement_limits,TABLE,65536,1,True,False,postgres
 public,incentive_signatory_configs,TABLE,65536,1,True,False,postgres
 public,incentive_underpayments,TABLE,65536,1,True,False,postgres
 public,karyawan,TABLE,15572992,38,True,False,postgres
-public,login_attempts,TABLE,286720,736,True,False,postgres
+public,login_attempts,TABLE,294912,736,True,False,postgres
 public,login_attempts_id_seq,SEQUENCE,8192,1,False,False,postgres
 public,lokasi_kantor,TABLE,65536,5,True,False,postgres
 public,master_cuti,TABLE,65536,23,True,False,postgres
 public,pengajuan_cuti,TABLE,8134656,18,True,False,postgres
 public,photo_retention_config,TABLE,65536,1,True,False,postgres
 public,rh_app_rules,TABLE,65536,-1,True,False,postgres
+public,sales_checkpoints,TABLE,81920,7,True,False,postgres
+public,sales_checkpoints_seq,SEQUENCE,8192,1,False,False,postgres
 public,settings,TABLE,65536,6,True,False,postgres
 public,sisa_cuti,TABLE,65536,4,True,False,postgres
 realtime,messages,PARTITIONED TABLE,0,-1,True,False,supabase_realtime_admin
@@ -86,7 +88,7 @@ storage,buckets_analytics,TABLE,24576,-1,True,False,supabase_storage_admin
 storage,buckets_vectors,TABLE,16384,-1,True,False,supabase_storage_admin
 storage,lifecycle_abandoned_artifacts,TABLE,24576,-1,True,False,supabase_storage_admin
 storage,migrations,TABLE,73728,81,True,False,supabase_storage_admin
-storage,objects,TABLE,1286144,746,True,False,supabase_storage_admin
+storage,objects,TABLE,1384448,60,True,False,supabase_storage_admin
 storage,s3_multipart_uploads,TABLE,24576,-1,True,False,supabase_storage_admin
 storage,s3_multipart_uploads_parts,TABLE,24576,-1,True,False,supabase_storage_admin
 storage,vector_indexes,TABLE,24576,-1,True,False,supabase_storage_admin

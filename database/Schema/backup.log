@@ -1,13 +1,22 @@
 SUPABASE BACKUP AUDIT LOG
 PROJECT: qfnlnaaamgbdfpapalvc
-TIMESTAMP UTC: 20261204_010649_UTC
+TIMESTAMP UTC: 20261206_151338_UTC
 
 SUCCESS | Project metadata | 
 SUCCESS | Project service configuration | 
 SUCCESS | Network restrictions | 
 SUCCESS | Database inventory | 11 schema terdeteksi; 10 extension
-SUCCESS | Full database dump | 18,238,756 bytes; schema/data diekstrak dari snapshot yang sama
+SUCCESS | Full database dump | 17,983,961 bytes; schema/data diekstrak dari snapshot yang sama
 SUCCESS | Edge Functions source | Download CLI selesai
 SUCCESS | Edge Function secret names | 
 SUCCESS | Storage buckets | 4 bucket
-SUCCESS | Storage folder structure | 4 bucket; 38 folder dicatat; 748 file dilewati tanpa diunduh; 0 listing error
+SUCCESS | Storage folder structure | 4 bucket; 22 folder dicatat; 60 file dilewati tanpa diunduh; 0 listing error
+SUCCESS | Project metadata | 
+SUCCESS | Project service configuration | 
+SUCCESS | Network restrictions | 
+SUCCESS | Database inventory | 11 schema terdeteksi; 10 extension
+SUCCESS | Full database dump | 17,983,961 bytes; schema/data diekstrak dari snapshot yang sama
+SUCCESS | Edge Functions source | Download CLI selesai
+SUCCESS | Edge Function secret names | 
+SUCCESS | Storage buckets | 4 bucket
+SUCCESS | Storage folder structure | 4 bucket; 22 folder dicatat; 60 file dilewati tanpa diunduh; 0 listing error

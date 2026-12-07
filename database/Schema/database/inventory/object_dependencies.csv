@@ -1638,8 +1638,8 @@ function hnswhandler(internal),schema public,n
 "function hr_attendance_week(text,date)",schema public,n
 "function hr_contract_expiring(text,integer)",language plpgsql,n
 "function hr_contract_expiring(text,integer)",schema public,n
-"function hr_deactivate_karyawan(text,text)",language plpgsql,n
-"function hr_deactivate_karyawan(text,text)",schema public,n
+"function hr_deactivate_karyawan(text,text,text,date,text,text)",language plpgsql,n
+"function hr_deactivate_karyawan(text,text,text,date,text,text)",schema public,n
 "function hr_delete_employee_doc(text,text)",language plpgsql,n
 "function hr_delete_employee_doc(text,text)",schema public,n
 "function hr_get_activity_log(text,text,text,text,date,date,integer)",language plpgsql,n
@@ -2210,10 +2210,24 @@ function retention_mark_deleted(text),schema public,n
 "function revoke_face_session(text,text)",schema public,n
 "function rh_actor_has_superadmin_delegation(text,date)",language plpgsql,n
 "function rh_actor_has_superadmin_delegation(text,date)",schema public,n
+"function rh_admin_delete_sales_checkpoint(text,text)",language plpgsql,n
+"function rh_admin_delete_sales_checkpoint(text,text)",schema public,n
+"function rh_admin_delete_sales_checkpoints_range(text,date,date,text)",language plpgsql,n
+"function rh_admin_delete_sales_checkpoints_range(text,date,date,text)",schema public,n
+"function rh_admin_get_attendance_range(text,date,date,text)",language plpgsql,n
+"function rh_admin_get_attendance_range(text,date,date,text)",schema public,n
+"function rh_admin_get_reimbursement_range(text,date,date,text)",language plpgsql,n
+"function rh_admin_get_reimbursement_range(text,date,date,text)",schema public,n
+"function rh_admin_get_timeoff_range(text,date,date,text)",language plpgsql,n
+"function rh_admin_get_timeoff_range(text,date,date,text)",schema public,n
+"function rh_cancel_checkpoint_request(text,text)",language plpgsql,n
+"function rh_cancel_checkpoint_request(text,text)",schema public,n
 "function rh_cancel_cuti_request(text,text)",language plpgsql,n
 "function rh_cancel_cuti_request(text,text)",schema public,n
 "function rh_cancel_reimbursement_request(text,text)",language plpgsql,n
 "function rh_cancel_reimbursement_request(text,text)",schema public,n
+"function rh_cp_is_actor_delegate_or_mgr(text,text)",language plpgsql,n
+"function rh_cp_is_actor_delegate_or_mgr(text,text)",schema public,n
 function rh_cuti_quota_table_name(),language plpgsql,n
 function rh_cuti_quota_table_name(),schema public,n
 function rh_cuti_schema_info(),language plpgsql,n
@@ -2223,8 +2237,14 @@ function rh_cuti_table_name(),schema public,n
 "function rh_delegators_for_actor(text,date)",language plpgsql,n
 "function rh_delegators_for_actor(text,date)",schema public,n
 function rh_employee_manager_id(text),schema public,n
+"function rh_get_my_checkpoints(text,date,date)",language plpgsql,n
+"function rh_get_my_checkpoints(text,date,date)",schema public,n
 function rh_get_pending_cancellation_approvals(text),language plpgsql,n
 function rh_get_pending_cancellation_approvals(text),schema public,n
+function rh_get_pending_checkpoint_approvals(text),language plpgsql,n
+function rh_get_pending_checkpoint_approvals(text),schema public,n
+"function rh_get_sales_checkpoints(text,date,date,text)",language plpgsql,n
+"function rh_get_sales_checkpoints(text,date,date,text)",schema public,n
 "function rh_get_secondary_branches(text,text,text)",language plpgsql,n
 "function rh_get_secondary_branches(text,text,text)",schema public,n
 function rh_is_active_approver(text),schema public,n
@@ -2232,16 +2252,26 @@ function rh_is_active_approver(text),schema public,n
 "function rh_normalize_absensi_area(text,text,text,boolean)",schema public,n
 function rh_prevent_cuti_overlap(),language plpgsql,n
 function rh_prevent_cuti_overlap(),schema public,n
+"function rh_process_checkpoint_approval(text,text,text,text)",language plpgsql,n
+"function rh_process_checkpoint_approval(text,text,text,text)",schema public,n
+"function rh_process_checkpoint_cancellation(text,text,text,text)",language plpgsql,n
+"function rh_process_checkpoint_cancellation(text,text,text,text)",schema public,n
 "function rh_process_cuti_cancellation(text,text,text,text)",language plpgsql,n
 "function rh_process_cuti_cancellation(text,text,text,text)",schema public,n
 "function rh_process_reimbursement_cancellation(text,text,text,text)",language plpgsql,n
 "function rh_process_reimbursement_cancellation(text,text,text,text)",schema public,n
 function rh_reimbursement_table_name(),language plpgsql,n
 function rh_reimbursement_table_name(),schema public,n
+"function rh_request_checkpoint_cancellation(text,text,text)",language plpgsql,n
+"function rh_request_checkpoint_cancellation(text,text,text)",schema public,n
 "function rh_request_cuti_cancellation(text,text,text)",language plpgsql,n
 "function rh_request_cuti_cancellation(text,text,text)",schema public,n
 "function rh_request_reimbursement_cancellation(text,text,text)",language plpgsql,n
 "function rh_request_reimbursement_cancellation(text,text,text)",schema public,n
+"function rh_save_employee_profile(text,text,text,text,text,text,text,text,text,text,text,text,text,date,date,date,date,text,text,text,date,text,text,text,text,text,text,text,text,text,text,text)",language plpgsql,n
+"function rh_save_employee_profile(text,text,text,text,text,text,text,text,text,text,text,text,text,date,date,date,date,text,text,text,date,text,text,text,text,text,text,text,text,text,text,text)",schema public,n
+"function rh_submit_checkpoint(text,text,double precision,double precision,double precision,text,text,text,text,text,text)",language plpgsql,n
+"function rh_submit_checkpoint(text,text,double precision,double precision,double precision,text,text,text,text,text,text)",schema public,n
 function rh_trg_normalize_absensi_area(),language plpgsql,n
 function rh_trg_normalize_absensi_area(),schema public,n
 function rls_auto_enable(),language plpgsql,n
@@ -4246,6 +4276,15 @@ index idx_pengajuan_cuti_approved_emp_dates,column status_atasan of table pengaj
 index idx_pengajuan_cuti_approved_emp_dates,column status_hr of table pengajuan_cuti,a
 index idx_pengajuan_cuti_approved_emp_dates,column tanggal_mulai of table pengajuan_cuti,a
 index idx_pengajuan_cuti_approved_emp_dates,column tanggal_selesai of table pengajuan_cuti,a
+index idx_sales_checkpoints_date_emp,column checkpoint_at of table sales_checkpoints,a
+index idx_sales_checkpoints_date_emp,column checkpoint_date of table sales_checkpoints,a
+index idx_sales_checkpoints_date_emp,column employee_id of table sales_checkpoints,a
+index idx_sales_checkpoints_emp_at,column checkpoint_at of table sales_checkpoints,a
+index idx_sales_checkpoints_emp_at,column employee_id of table sales_checkpoints,a
+index idx_sales_checkpoints_emp_date_seq,column checkpoint_at of table sales_checkpoints,a
+index idx_sales_checkpoints_emp_date_seq,column checkpoint_date of table sales_checkpoints,a
+index idx_sales_checkpoints_emp_date_seq,column employee_id of table sales_checkpoints,a
+index idx_sales_checkpoints_emp_date_seq,column sequence_no of table sales_checkpoints,a
 index incentive_employee_exclusions_active_idx,column employee_id of table incentive_employee_exclusions,a
 index incentive_employee_exclusions_active_idx,column is_excluded of table incentive_employee_exclusions,a
 index incentive_employee_exclusions_pkey,constraint incentive_employee_exclusions_pkey on table incentive_employee_exclusions,i
@@ -4411,6 +4450,8 @@ index pg_toast.pg_toast_19650_index,column chunk_id of toast table pg_toast.pg_t
 index pg_toast.pg_toast_19650_index,column chunk_seq of toast table pg_toast.pg_toast_19650,a
 index pg_toast.pg_toast_20104_index,column chunk_id of toast table pg_toast.pg_toast_20104,a
 index pg_toast.pg_toast_20104_index,column chunk_seq of toast table pg_toast.pg_toast_20104,a
+index pg_toast.pg_toast_20410_index,column chunk_id of toast table pg_toast.pg_toast_20410,a
+index pg_toast.pg_toast_20410_index,column chunk_seq of toast table pg_toast.pg_toast_20410,a
 index photo_retention_config_pkey,constraint photo_retention_config_pkey on table photo_retention_config,i
 index realtime.ix_realtime_subscription_entity,column entity of table realtime.subscription,a
 index realtime.messages_pkey,constraint messages_pkey on table realtime.messages,i
@@ -4428,6 +4469,7 @@ index realtime.subscription_subscription_id_entity_filters_hash_key,column selec
 index realtime.subscription_subscription_id_entity_filters_hash_key,column subscription_id of table realtime.subscription,a
 index realtime.subscription_subscription_id_entity_filters_hash_key,function realtime.filters_hash(realtime.user_defined_filter[]),n
 index rh_app_rules_pkey,constraint rh_app_rules_pkey on table rh_app_rules,i
+index sales_checkpoints_pkey,constraint sales_checkpoints_pkey on table sales_checkpoints,i
 index settings_pkey,constraint settings_pkey on table settings,i
 index sisa_cuti_pkey,constraint sisa_cuti_pkey on table sisa_cuti,i
 index spatial_ref_sys_pkey,constraint spatial_ref_sys_pkey on table spatial_ref_sys,i
@@ -4516,6 +4558,7 @@ sequence net.http_request_queue_id_seq,extension pg_net,e
 sequence net.http_request_queue_id_seq,schema net,n
 sequence realtime.subscription_id_seq,column id of table realtime.subscription,i
 sequence realtime.subscription_id_seq,schema realtime,n
+sequence sales_checkpoints_seq,schema public,n
 table absensi,schema public,n
 table activity_log,schema public,n
 table app_sessions,schema public,n
@@ -4586,6 +4629,7 @@ table realtime.messages,schema realtime,n
 table realtime.schema_migrations,schema realtime,n
 table realtime.subscription,schema realtime,n
 table rh_app_rules,schema public,n
+table sales_checkpoints,schema public,n
 table settings,schema public,n
 table sisa_cuti,schema public,n
 table spatial_ref_sys,extension postgis,e
@@ -4677,8 +4721,7 @@ toast table pg_toast.pg_toast_19639,table photo_retention_config,i
 toast table pg_toast.pg_toast_19644,table settings,i
 toast table pg_toast.pg_toast_19650,table sisa_cuti,i
 toast table pg_toast.pg_toast_20104,table rh_app_rules,i
-trigger aaa_rh_normalize_absensi_area_trg on table absensi,function rh_trg_normalize_absensi_area(),n
-trigger aaa_rh_normalize_absensi_area_trg on table absensi,table absensi,a
+toast table pg_toast.pg_toast_20410,table sales_checkpoints,i
 trigger cron_job_cache_invalidate on table cron.job,function cron.job_cache_invalidate(),n
 trigger cron_job_cache_invalidate on table cron.job,table cron.job,a
 trigger enforce_bucket_name_length_trigger on table storage.buckets,column name of table storage.buckets,n
@@ -5554,6 +5597,8 @@ type realtime.wal_rls,schema realtime,n
 type realtime.wal_rls[],type realtime.wal_rls,i
 type rh_app_rules,table rh_app_rules,i
 type rh_app_rules[],type rh_app_rules,i
+type sales_checkpoints,table sales_checkpoints,i
+type sales_checkpoints[],type sales_checkpoints,i
 type settings,table settings,i
 type settings[],type settings,i
 type sisa_cuti,table sisa_cuti,i

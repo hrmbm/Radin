@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "20261204_010649_UTC",
+  "generated_at_utc": "20261206_151338_UTC",
   "folder_structure_only": true,
   "file_names_or_metadata_saved": false,
   "file_contents_downloaded": false,
@@ -16,53 +16,36 @@
     },
     {
       "bucket": "evidence",
-      "folder_count": 35,
+      "folder_count": 22,
       "folders": [
         "SFRD2345/",
         "ST 000001/",
         "ST 000002/",
-        "ST 060916/",
-        "ST 061105/",
-        "ST 061107/",
         "ST 120308/",
-        "ST 130116/",
         "ST 190903/",
         "ST 191103/",
         "ST 210202/",
         "ST 210608/",
         "ST 211001/",
-        "ST 220801/",
         "ST 230505/",
         "ST 230902/",
-        "ST 231102/",
-        "ST 240201/",
         "ST 240401/",
         "ST 240504/",
         "ST 241004/",
         "ST 250403/",
-        "ST 250504/",
         "ST 250507/",
         "ST 250604/",
-        "ST 250802/",
-        "ST 250902/",
         "ST 251104/",
         "ST 260102/",
-        "ST 260202/",
         "ST 260501/",
         "ST 260504/",
-        "ST 260505/",
-        "ST 260702/",
         "ST 260803/"
       ]
     },
     {
       "bucket": "allowance-attachments",
-      "folder_count": 3,
-      "folders": [
-        "ST 210608/",
-        "ST 210608/ENTERTAIN/",
-        "ST 210608/TRANSPORT/"
-      ]
+      "folder_count": 0,
+      "folders": []
     }
   ]
 }

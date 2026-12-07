@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict hpy1aKC2veMcJsLISPnwa4gdf8cpctWup09JoDpUp8VUTrnln1j5FeKjxJcftAd
+\restrict 5vhvaMgqaP1U6wqNUEAomEh5qW3zURg5gHufNz21LhRxUgmBlaKogBYNdO2NXhc
 
 -- Dumped from database version 17.12
 -- Dumped by pg_dump version 19.0 (Ubuntu 19.0-2.pgdg24.04+1)
@@ -897,7 +897,7 @@ CREATE TABLE public.absensi (
     adjustment_reason text,
     adjusted_by text,
     adjusted_at timestamp with time zone,
-    CONSTRAINT absensi_area_check CHECK (((area IS NULL) OR (area = ANY (ARRAY['Area 1'::text, 'Area 2'::text, 'Area 3'::text, 'Area 4'::text, 'Area lainnya'::text, 'Area Lain'::text, 'Area Sekitar'::text, 'Surabaya & sekitarnya'::text, 'Surabaya dan sekitarnya'::text, 'Dalam Kantor'::text, 'Kantor'::text])))),
+    CONSTRAINT absensi_area_check CHECK (((area IS NULL) OR (area = ANY (ARRAY['Area 1'::text, 'Area 2'::text, 'Area 3'::text, 'Area 4'::text, 'Area Lain'::text, 'Area Sekitar'::text, 'Dalam Kantor'::text, 'Kantor'::text])))),
     CONSTRAINT absensi_status_approval_check CHECK ((status_approval = ANY (ARRAY['VALID'::text, 'PENDING_ATASAN'::text, 'PENDING_HR'::text, 'DISETUJUI'::text, 'DITOLAK_ATASAN'::text, 'DITOLAK_HR'::text]))),
     CONSTRAINT absensi_tipe_check CHECK ((tipe = ANY (ARRAY['MASUK'::text, 'PULANG'::text])))
 );
@@ -1196,7 +1196,7 @@ $$;
 CREATE FUNCTION public.admin_get_attendance_history(p_token text, p_employee_id text, p_year integer, p_month integer) RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public'
-    AS $_$
+    AS $$
 DECLARE
   v_actor public.karyawan;
   v_emp_id text := btrim(coalesce(p_employee_id, ''));
@@ -1234,20 +1234,7 @@ BEGIN
         'distance_m', a.distance_m,
         'approval_required', coalesce(a.approval_required, false),
         'area', coalesce(
-          CASE
-            WHEN btrim(coalesce(to_jsonb(a)->>'area', '')) ~* '^(surabaya.*sekitar|area\s*sekitar)$' THEN 'Area Sekitar'
-            WHEN btrim(coalesce(to_jsonb(a)->>'area', '')) ~* '^area\s*(lain|lainnya|other)$' THEN 'Area lainnya'
-            ELSE nullif(btrim(to_jsonb(a)->>'area'), '')
-          END,
-          CASE substring(coalesce(a.catatan, '') FROM '\[\[RHAREA=([^\]]+)\]\]')
-            WHEN 'A1' THEN 'Area 1'
-            WHEN 'A2' THEN 'Area 2'
-            WHEN 'A3' THEN 'Area 3'
-            WHEN 'A4' THEN 'Area 4'
-            WHEN 'AX' THEN 'Area lainnya'
-            WHEN 'SBY' THEN 'Area Sekitar'
-            ELSE substring(coalesce(a.catatan, '') FROM '\[\[RHAREA=([^\]]+)\]\]')
-          END,
+          public.rh_normalize_absensi_area(to_jsonb(a)->>'area', a.catatan, to_jsonb(a)->>'attendance_code', a.outside_location),
           ''
         ),
         'attendance_mode', coalesce(
@@ -1255,7 +1242,7 @@ BEGIN
           nullif(upper(substring(coalesce(a.catatan, '') FROM '\[\[RHMODE=([^\]]+)\]\]')), ''),
           CASE
             WHEN coalesce(a.catatan, '') ~* '\[\[RHATT=SDL' THEN 'STANDBY'
-            WHEN coalesce(a.catatan, '') ~* '\[\[RHATT=P([1-4]|L)?\]\]' THEN 'PIKET'
+            WHEN coalesce(a.catatan, '') ~* '\[\[RHATT=P([1-5]|L)?\]\]' THEN 'PIKET'
             ELSE 'REGULER'
           END
         ),
@@ -1271,12 +1258,9 @@ BEGIN
       AND a.tanggal <= v_end
   ) sub;
 
-  RETURN jsonb_build_object(
-    'ok', true,
-    'records', v_records
-  );
+  RETURN jsonb_build_object('ok', true, 'records', v_records);
 END;
-$_$;
+$$;
 
 
 --
@@ -1965,7 +1949,7 @@ CREATE TABLE public.pengajuan_cuti (
     cancel_hr_at timestamp with time zone,
     cancel_hr_note text,
     cancelled_at timestamp with time zone,
-    CONSTRAINT pengajuan_cuti_sakit_dinas_luar_check CHECK ((((COALESCE(dinas_luar_sakit, false) = false) AND (area_sakit IS NULL)) OR ((kode_cuti = 'SDR'::text) AND (COALESCE(dinas_luar_sakit, false) = true) AND (area_sakit = ANY (ARRAY['Area 1'::text, 'Area 2'::text, 'Area 3'::text, 'Area 4'::text, 'Area lainnya'::text])))))
+    CONSTRAINT pengajuan_cuti_sakit_dinas_luar_check CHECK ((((COALESCE(dinas_luar_sakit, false) = false) AND (area_sakit IS NULL)) OR ((kode_cuti = 'SDR'::text) AND (COALESCE(dinas_luar_sakit, false) = true) AND (area_sakit = ANY (ARRAY['Area 1'::text, 'Area 2'::text, 'Area 3'::text, 'Area 4'::text, 'Area Lain'::text])))))
 );
 
 
@@ -3199,31 +3183,51 @@ $$;
 
 
 --
--- Name: hr_deactivate_karyawan(text, text); Type: FUNCTION; Schema: public; Owner: -
+-- Name: hr_deactivate_karyawan(text, text, text, date, text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.hr_deactivate_karyawan(p_token text, p_nik text) RETURNS json
+CREATE FUNCTION public.hr_deactivate_karyawan(p_token text, p_nik text, p_reason text DEFAULT NULL::text, p_deactivated_at date DEFAULT NULL::date, p_reason_category text DEFAULT NULL::text, p_note text DEFAULT NULL::text) RETURNS json
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
-declare v_emp karyawan;
-begin
+DECLARE
+  v_emp public.karyawan;
+  v_today date := (timezone('Asia/Jakarta', now()))::date;
+  v_eff_date date := coalesce(p_deactivated_at, v_today);
+  v_cat text := nullif(btrim(coalesce(p_reason_category, p_reason, '')), '');
+  v_reason text := nullif(btrim(coalesce(p_reason, p_reason_category, '')), '');
+  v_note text := nullif(btrim(coalesce(p_note, '')), '');
+BEGIN
   v_emp := public.session_karyawan(p_token);
-  PERFORM set_config('app.employee_id',COALESCE(v_emp.employee_id::text, ''),true);
-  PERFORM set_config('app.hris_role',COALESCE(v_emp.role, ''),true);
-  PERFORM set_config('app.employee_id',COALESCE(v_emp.employee_id::text, ''),true);
-  PERFORM set_config('app.hris_role',COALESCE(v_emp.role, ''),true);
-  PERFORM set_config('app.employee_id',COALESCE(v_emp.employee_id::text, ''),true);
-  PERFORM set_config('app.hris_role',COALESCE(v_emp.role, ''),true);
-  PERFORM set_config('app.employee_id',COALESCE(v_emp.employee_id::text, ''),true);
-  PERFORM set_config('app.hris_role',COALESCE(v_emp.role, ''),true);
-  PERFORM set_config('app.employee_id',COALESCE(v_emp.employee_id::text, ''),true);
-  PERFORM set_config('app.hris_role',COALESCE(v_emp.role, ''),true);
-  IF UPPER(COALESCE(v_emp.role,'')) <> 'SUPERADMIN' THEN RAISE EXCEPTION 'Only Superadmin can perform this action.' USING ERRCODE = '42501'; END IF;
-  if v_emp.employee_id = p_nik then raise exception 'Tidak dapat menonaktifkan akun sendiri.'; end if;
-  update public.karyawan set status_akun='NONAKTIF' where employee_id=p_nik;
-  return json_build_object('success',true,'message','Karyawan dinonaktifkan.');
-end; $$;
+  PERFORM set_config('app.employee_id', COALESCE(v_emp.employee_id::text, ''), true);
+  PERFORM set_config('app.hris_role', COALESCE(v_emp.role, ''), true);
+
+  IF UPPER(COALESCE(v_emp.role,'')) <> 'SUPERADMIN' THEN
+    RAISE EXCEPTION 'Only Superadmin can perform this action.' USING ERRCODE = '42501';
+  END IF;
+  IF v_emp.employee_id = p_nik THEN
+    RAISE EXCEPTION 'Tidak dapat menonaktifkan akun sendiri.';
+  END IF;
+
+  UPDATE public.karyawan
+  SET status_akun = 'NONAKTIF',
+      deactivated_at = v_eff_date,
+      deactivation_category = v_cat,
+      deactivation_reason = v_reason,
+      deactivation_note = v_note
+  WHERE employee_id = p_nik;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Karyawan tidak ditemukan.';
+  END IF;
+
+  RETURN json_build_object(
+    'success', true,
+    'message', 'Karyawan dinonaktifkan.',
+    'deactivated_at', to_char(v_eff_date, 'YYYY-MM-DD')
+  );
+END;
+$$;
 
 
 --
@@ -3533,15 +3537,16 @@ BEGIN
       k.job_position AS k_job_position,
       k.branch AS k_branch,
       k.job_code AS k_job_code,
+      public.rh_normalize_absensi_area(a.area, a.catatan, NULL, a.outside_location) AS norm_area,
       BOOL_OR(
         a.tipe = 'MASUK'
-        AND COALESCE(a.status_approval,'VALID') NOT IN ('DITOLAK_ATASAN','DITOLAK_HR')
+        AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')
         AND (
           COALESCE(a.catatan,'') ~ '\[\[RHATT=(DL[1-5]?|DLL|SDL[1-5]?|SDLL)\]\]'
           OR (
             COALESCE(a.catatan,'') !~ '\[\[RHATT=P'
             AND COALESCE(a.outside_location,FALSE) IS TRUE
-            AND a.area IN ('Area 1','Area 2','Area 3','Area 4','Area lainnya')
+            AND public.rh_normalize_absensi_area(a.area, a.catatan, NULL, a.outside_location) IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')
           )
         )
       ) OVER (PARTITION BY a.employee_id, a.tanggal) AS has_outside_dl_in
@@ -3584,7 +3589,7 @@ BEGIN
       NULL::text AS liveness_validation,
       COALESCE(NULLIF(BTRIM(a.employee_branch_snapshot), ''), NULLIF(BTRIM(a.k_branch), ''), 'Pusat') AS location_setting_name,
       COALESCE(NULLIF(BTRIM(a.branch_target), ''), '—') AS location_gps_name,
-      a.area AS area,
+      a.norm_area AS area,
       a.catatan AS note,
       a.status_approval AS status_approval,
       a.address AS location_address,
@@ -3620,49 +3625,51 @@ BEGIN
     SELECT
       a.employee_id::text AS employee_id,
       a.tanggal AS dt,
-      BOOL_OR(a.tipe = 'MASUK' AND a.status_approval NOT IN ('DITOLAK_ATASAN','DITOLAK_HR')) AS has_in,
-      BOOL_OR(a.tipe = 'PULANG' AND a.status_approval NOT IN ('DITOLAK_ATASAN','DITOLAK_HR')) AS has_out,
-      MIN(a.jam) FILTER (WHERE a.tipe='MASUK' AND a.status_approval NOT IN ('DITOLAK_ATASAN','DITOLAK_HR')) AS first_in_time,
-      MAX(a.scheduled_check_in_snapshot) FILTER (WHERE a.tipe='MASUK' AND a.status_approval NOT IN ('DITOLAK_ATASAN','DITOLAK_HR')) AS scheduled_in,
-      substring(MAX(a.catatan) FILTER (WHERE a.tipe='MASUK' AND a.status_approval NOT IN ('DITOLAK_ATASAN','DITOLAK_HR')) FROM '\[\[RHATT=([A-Za-z0-9]+)\]\]') AS attendance_marker,
+      BOOL_OR(a.tipe = 'MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS has_in,
+      BOOL_OR(a.tipe = 'PULANG' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS has_out,
+      MIN(a.jam) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS first_in_time,
+      MAX(a.scheduled_check_in_snapshot) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS scheduled_in,
+      substring(MAX(a.catatan) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) FROM '\[\[RHATT=([A-Za-z0-9]+)\]\]') AS attendance_marker,
       MAX(k.job_code) AS job_code,
-      BOOL_OR(COALESCE(a.outside_location,false)) FILTER (WHERE a.tipe='MASUK' AND a.status_approval NOT IN ('DITOLAK_ATASAN','DITOLAK_HR')) AS first_in_outside,
-      MAX(a.area) FILTER (WHERE a.tipe='MASUK' AND a.status_approval NOT IN ('DITOLAK_ATASAN','DITOLAK_HR')) AS first_in_area,
-      MAX(a.jam) FILTER (WHERE a.tipe='PULANG' AND a.status_approval NOT IN ('DITOLAK_ATASAN','DITOLAK_HR')) AS last_out,
-      COALESCE(MAX(a.scheduled_check_out_snapshot) FILTER (WHERE a.tipe='PULANG' AND a.status_approval NOT IN ('DITOLAK_ATASAN','DITOLAK_HR')),
-               MAX(a.scheduled_check_out_snapshot) FILTER (WHERE a.tipe='MASUK' AND a.status_approval NOT IN ('DITOLAK_ATASAN','DITOLAK_HR'))) AS scheduled_out,
-      COALESCE(MAX(a.early_window_minutes_snapshot) FILTER (WHERE a.tipe='PULANG' AND a.status_approval NOT IN ('DITOLAK_ATASAN','DITOLAK_HR')),
-               MAX(a.early_window_minutes_snapshot) FILTER (WHERE a.tipe='MASUK' AND a.status_approval NOT IN ('DITOLAK_ATASAN','DITOLAK_HR'))) AS early_window_minutes
+      BOOL_OR(COALESCE(a.outside_location,false)) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS first_in_outside,
+      public.rh_normalize_absensi_area(
+        MAX(a.area) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')),
+        MAX(a.catatan) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')),
+        NULL,
+        BOOL_OR(COALESCE(a.outside_location,false)) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI'))
+      ) AS first_in_area,
+      MAX(a.jam) FILTER (WHERE a.tipe='PULANG' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS last_out,
+      COALESCE(MAX(a.scheduled_check_out_snapshot) FILTER (WHERE a.tipe='PULANG' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')),
+               MAX(a.scheduled_check_out_snapshot) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI'))) AS scheduled_out,
+      COALESCE(MAX(a.early_window_minutes_snapshot) FILTER (WHERE a.tipe='PULANG' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')),
+               MAX(a.early_window_minutes_snapshot) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI'))) AS early_window_minutes
     FROM public.absensi a
     LEFT JOIN public.karyawan k ON k.employee_id=a.employee_id
     WHERE a.tanggal BETWEEN p_start_date AND p_end_date
-      AND a.status_approval NOT IN ('DITOLAK_ATASAN', 'DITOLAK_HR')
+      AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')
       AND (v_full OR k.approval_line_id=v_emp.employee_id)
     GROUP BY a.employee_id, a.tanggal
   )
   SELECT
     COUNT(*) FILTER (WHERE has_in AND (
       UPPER(COALESCE(job_code,'')) IN ('WFA','HYBRID') OR COALESCE(attendance_marker,'') ~ '^(DL|SDL)' OR
-      (COALESCE(attendance_marker,'') !~ '^P' AND first_in_outside IS TRUE AND COALESCE(first_in_area,'') IN ('Area 1','Area 2','Area 3','Area 4','Area lainnya')) OR
+      (COALESCE(attendance_marker,'') !~ '^P' AND first_in_outside IS TRUE AND COALESCE(first_in_area,'') IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')) OR
       (scheduled_in IS NOT NULL AND first_in_time < scheduled_in + interval '1 minute'))),
     COUNT(*) FILTER (WHERE has_in AND scheduled_in IS NOT NULL AND
       UPPER(COALESCE(job_code,'')) NOT IN ('WFA','HYBRID') AND COALESCE(attendance_marker,'') !~ '^(DL|SDL)' AND
-      NOT (COALESCE(attendance_marker,'') !~ '^P' AND first_in_outside IS TRUE AND COALESCE(first_in_area,'') IN ('Area 1','Area 2','Area 3','Area 4','Area lainnya')) AND
+      NOT (COALESCE(attendance_marker,'') !~ '^P' AND first_in_outside IS TRUE AND COALESCE(first_in_area,'') IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')) AND
       first_in_time >= scheduled_in + interval '1 minute'),
     COUNT(*) FILTER (WHERE has_out AND scheduled_out IS NOT NULL AND
       UPPER(COALESCE(job_code,'')) NOT IN ('WFA','HYBRID') AND COALESCE(attendance_marker,'') !~ '^(DL|SDL)' AND
-      NOT (COALESCE(attendance_marker,'') !~ '^P' AND first_in_outside IS TRUE AND COALESCE(first_in_area,'') IN ('Area 1','Area 2','Area 3','Area 4','Area lainnya')) AND
+      NOT (COALESCE(attendance_marker,'') !~ '^P' AND first_in_outside IS TRUE AND COALESCE(first_in_area,'') IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')) AND
       last_out < (scheduled_out - make_interval(mins => COALESCE(early_window_minutes,0)))),
     COUNT(*) FILTER (WHERE has_in AND NOT has_out),
     COALESCE(BOOL_OR(has_in AND (UPPER(COALESCE(job_code,'')) IN ('WFA','HYBRID') OR COALESCE(attendance_marker,'') ~ '^(DL|SDL)' OR
-      (COALESCE(attendance_marker,'') !~ '^P' AND first_in_outside IS TRUE AND COALESCE(first_in_area,'') IN ('Area 1','Area 2','Area 3','Area 4','Area lainnya')) OR scheduled_in IS NOT NULL)), FALSE)
+      (COALESCE(attendance_marker,'') !~ '^P' AND first_in_outside IS TRUE AND COALESCE(first_in_area,'') IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')) OR scheduled_in IS NOT NULL)), FALSE)
   INTO v_ontime, v_late, v_early, v_no_out, v_has_timing
   FROM daily_events;
 
-  -- No Clock In is calculated from the complete employee-day grid, not from events alone.
-  v_summary_rows := (
-    public.hr_get_attendance_summary(p_token, p_start_date, p_end_date) -> 'records'
-  );
+  v_summary_rows := (public.hr_get_attendance_summary(p_token, p_start_date, p_end_date) -> 'records');
   IF v_summary_rows IS NOT NULL AND jsonb_typeof(v_summary_rows) = 'array' THEN
     SELECT COUNT(*)
     INTO v_no_in
@@ -3767,33 +3774,54 @@ BEGIN
       LIMIT 1
     ) h ON TRUE
     WHERE (k.join_date IS NULL OR k.join_date <= d.dt)
-      AND (UPPER(COALESCE(k.status_akun,'')) = 'AKTIF' OR d.dt <= (k.updated_at AT TIME ZONE 'Asia/Jakarta')::date)
+      AND (UPPER(COALESCE(k.status_akun,'')) = 'AKTIF' OR d.dt <= COALESCE(k.deactivated_at, (k.updated_at AT TIME ZONE 'Asia/Jakarta')::date))
       AND (UPPER(COALESCE(v_emp.role,'')) IN ('HR','ADMIN','SUPERADMIN') OR k.approval_line_id = v_emp.employee_id)
   ), actual AS (
     SELECT
       a.employee_id::text AS employee_id,
       a.tanggal AS dt,
-      MIN(a.jam) FILTER (WHERE a.tipe='MASUK') AS check_in,
-      MAX(a.jam) FILTER (WHERE a.tipe='PULANG') AS check_out,
-      MAX(a.employee_branch_snapshot) FILTER (WHERE a.tipe='MASUK') AS event_branch,
-      MAX(a.shift_name_snapshot) FILTER (WHERE a.tipe='MASUK') AS event_shift_name,
-      MAX(a.shift_code_snapshot) FILTER (WHERE a.tipe='MASUK') AS event_shift_code,
-      MAX(a.shift_label_snapshot) FILTER (WHERE a.tipe='MASUK') AS event_shift_label,
-      MAX(a.scheduled_check_in_snapshot) FILTER (WHERE a.tipe='MASUK') AS event_scheduled_in,
-      MAX(a.scheduled_check_out_snapshot) FILTER (WHERE a.tipe='MASUK') AS event_scheduled_out,
-      MAX(a.calendar_day_type_snapshot) FILTER (WHERE a.tipe='MASUK') AS event_day_type,
-      MAX(substring(COALESCE(a.catatan,'') from '\[\[RHATT=([A-Za-z0-9]+)\]\]'))
-        FILTER (WHERE a.tipe='MASUK') AS event_attendance_marker,
-      MAX(a.area) FILTER (WHERE a.tipe='MASUK') AS first_in_area,
-      COALESCE(BOOL_OR(COALESCE(a.outside_location,FALSE)) FILTER (WHERE a.tipe='MASUK'),FALSE) AS first_in_outside,
+      MIN(a.jam) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS check_in,
+      MAX(a.jam) FILTER (WHERE a.tipe='PULANG' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS check_out,
+      MAX(a.employee_branch_snapshot) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS event_branch,
+      MAX(a.shift_name_snapshot) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS event_shift_name,
+      MAX(a.shift_code_snapshot) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS event_shift_code,
+      MAX(a.shift_label_snapshot) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS event_shift_label,
+      MAX(a.scheduled_check_in_snapshot) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS event_scheduled_in,
+      MAX(a.scheduled_check_out_snapshot) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS event_scheduled_out,
+      MAX(a.calendar_day_type_snapshot) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) AS event_day_type,
       COALESCE(
-        MAX(a.area) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.outside_location,FALSE) IS TRUE),
-        MAX(a.area) FILTER (WHERE a.tipe='PULANG' AND COALESCE(a.outside_location,FALSE) IS TRUE)
-      ) AS event_area,
-      BOOL_OR(COALESCE(a.outside_location,FALSE)) AS outside_any
+        MAX(upper(substring(COALESCE(a.catatan,'') FROM '\[\[RHATT=(H|DL[1-5]?|DLL|SDL[1-5]?|SDLL|P[1-5]?|PL)\]\]')))
+          FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')),
+        MAX(upper(substring(COALESCE(a.catatan,'') FROM '\[\[RHATT=(H|DL[1-5]?|DLL|SDL[1-5]?|SDLL|P[1-5]?|PL)\]\]')))
+          FILTER (WHERE a.tipe='PULANG' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI'))
+      ) AS event_attendance_marker,
+      public.rh_normalize_absensi_area(
+        MAX(a.area) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')),
+        MAX(a.catatan) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')),
+        NULL,
+        BOOL_OR(COALESCE(a.outside_location,FALSE)) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI'))
+      ) AS first_in_area,
+      COALESCE(BOOL_OR(COALESCE(a.outside_location,FALSE)) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')),FALSE) AS first_in_outside,
+      CASE
+        WHEN BOOL_OR(COALESCE(a.outside_location,FALSE)) FILTER (WHERE COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')) IS TRUE THEN
+          public.rh_normalize_absensi_area(
+            COALESCE(
+              MAX(a.area) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI') AND COALESCE(a.outside_location,FALSE) IS TRUE),
+              MAX(a.area) FILTER (WHERE a.tipe='PULANG' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI') AND COALESCE(a.outside_location,FALSE) IS TRUE)
+            ),
+            COALESCE(
+              MAX(a.catatan) FILTER (WHERE a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI') AND COALESCE(a.outside_location,FALSE) IS TRUE),
+              MAX(a.catatan) FILTER (WHERE a.tipe='PULANG' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI') AND COALESCE(a.outside_location,FALSE) IS TRUE)
+            ),
+            NULL,
+            TRUE
+          )
+        ELSE NULL::text
+      END AS event_area,
+      COALESCE(BOOL_OR(COALESCE(a.outside_location,FALSE)) FILTER (WHERE COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')), FALSE) AS outside_any
     FROM public.absensi a
     WHERE a.tanggal BETWEEN p_start_date AND p_end_date
-      AND COALESCE(a.status_approval,'VALID') NOT IN ('DITOLAK_ATASAN','DITOLAK_HR')
+      AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI')
     GROUP BY a.employee_id, a.tanggal
   ), emp_actual AS (
     SELECT
@@ -3857,7 +3885,7 @@ BEGIN
       lv.kode_cuti AS time_off_code,
       lv.total_hari AS time_off_days,
       COALESCE(lv.dinas_luar_sakit,false) AS sick_outside_leave,
-      lv.area_sakit AS sick_outside_area
+      public.rh_normalize_absensi_area(lv.area_sakit, NULL, NULL, COALESCE(lv.dinas_luar_sakit,false)) AS sick_outside_area
     FROM emp_actual ea
     JOIN resolved_day_types rdt
       ON rdt.dt = ea.dt AND rdt.branch_key = LOWER(BTRIM(ea.resolved_branch))
@@ -3869,25 +3897,14 @@ BEGIN
         AND (sr.effective_to IS NULL OR sr.effective_to >= ea.dt)
         AND (
           rdt.resolved_day_type NOT IN ('SUNDAY','NATIONAL_HOLIDAY','DAY_OFF')
-          OR (
-            EXTRACT(ISODOW FROM ea.dt)::integer = 7
-            AND rdt.resolved_day_type = 'WORKING_DAY'
-          )
+          OR (EXTRACT(ISODOW FROM ea.dt)::integer = 7 AND rdt.resolved_day_type = 'WORKING_DAY')
         )
         AND (
           sr.day_of_week = EXTRACT(ISODOW FROM ea.dt)::integer
-          OR (
-            EXTRACT(ISODOW FROM ea.dt)::integer = 7
-            AND rdt.resolved_day_type = 'WORKING_DAY'
-            AND sr.day_of_week BETWEEN 1 AND 6
-            AND sr.is_workday = TRUE
-          )
+          OR (EXTRACT(ISODOW FROM ea.dt)::integer = 7 AND rdt.resolved_day_type = 'WORKING_DAY' AND sr.day_of_week BETWEEN 1 AND 6 AND sr.is_workday = TRUE)
         )
         AND NOT (
-          EXTRACT(ISODOW FROM ea.dt)::integer = 7
-          AND rdt.resolved_day_type = 'WORKING_DAY'
-          AND sr.day_of_week = 7
-          AND sr.is_workday = FALSE
+          EXTRACT(ISODOW FROM ea.dt)::integer = 7 AND rdt.resolved_day_type = 'WORKING_DAY' AND sr.day_of_week = 7 AND sr.is_workday = FALSE
         )
       ORDER BY
         CASE WHEN sr.day_of_week = EXTRACT(ISODOW FROM ea.dt)::integer THEN 0 ELSE 1 END,
@@ -3915,7 +3932,7 @@ BEGIN
       job_position,
       job_code,
       dt AS date,
-      COALESCE(shift_name, CASE WHEN day_type IN ('SUNDAY','NATIONAL_HOLIDAY','DAY_OFF') THEN 'Day Off' ELSE '—' END) AS shift,
+      COALESCE(shift_name, CASE WHEN day_type IN ('SUNDAY','NATIONAL_HOLIDAY','JOINT_LEAVE','DAY_OFF') THEN 'Day Off' ELSE '—' END) AS shift,
       shift_code,
       shift_label,
       to_char(scheduled_in,'HH24:MI') AS schedule_check_in,
@@ -3925,21 +3942,21 @@ BEGIN
         WHEN time_off_code='SDR' AND sick_outside_leave AND sick_outside_area='Area 2' THEN 'SDR-DL2'
         WHEN time_off_code='SDR' AND sick_outside_leave AND sick_outside_area='Area 3' THEN 'SDR-DL3'
         WHEN time_off_code='SDR' AND sick_outside_leave AND sick_outside_area='Area 4' THEN 'SDR-DL4'
-        WHEN time_off_code='SDR' AND sick_outside_leave AND sick_outside_area='Area lainnya' THEN 'SDR-DLL'
+        WHEN time_off_code='SDR' AND sick_outside_leave AND sick_outside_area='Area Lain' THEN 'SDR-DLL'
         WHEN event_attendance_marker IN ('P','P1','P2','P3','P4','PL') THEN event_attendance_marker
         WHEN event_attendance_marker = 'P5' THEN 'PL'
         WHEN event_attendance_marker IN ('SDL1','SDL2','SDL3','SDL4','SDLL') THEN event_attendance_marker
         WHEN event_attendance_marker = 'SDL5' THEN 'SDLL'
         WHEN event_attendance_marker IN ('DL1','DL2','DL3','DL4','DLL') THEN event_attendance_marker
         WHEN event_attendance_marker = 'DL5' THEN 'DLL'
-        WHEN event_area = 'Surabaya & Sekitarnya' AND check_in IS NOT NULL THEN 'H'
-        WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND first_in_outside AND first_in_area = 'Area 1' THEN 'DL1'
-        WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND first_in_outside AND first_in_area = 'Area 2' THEN 'DL2'
-        WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND first_in_outside AND first_in_area = 'Area 3' THEN 'DL3'
-        WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND first_in_outside AND first_in_area = 'Area 4' THEN 'DL4'
-        WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND first_in_outside AND first_in_area = 'Area lainnya' THEN 'DLL'
-        WHEN check_in IS NOT NULL AND day_type IN ('SUNDAY','NATIONAL_HOLIDAY','DAY_OFF') THEN 'P'
-        WHEN check_in IS NOT NULL THEN 'H'
+        WHEN COALESCE(first_in_area, event_area) = 'Area Sekitar' AND (check_in IS NOT NULL OR check_out IS NOT NULL) THEN 'H'
+        WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND outside_any AND COALESCE(first_in_area, event_area) = 'Area 1' THEN 'DL1'
+        WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND outside_any AND COALESCE(first_in_area, event_area) = 'Area 2' THEN 'DL2'
+        WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND outside_any AND COALESCE(first_in_area, event_area) = 'Area 3' THEN 'DL3'
+        WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND outside_any AND COALESCE(first_in_area, event_area) = 'Area 4' THEN 'DL4'
+        WHEN COALESCE(event_attendance_marker,'') !~ '^P' AND outside_any AND COALESCE(first_in_area, event_area) = 'Area Lain' THEN 'DLL'
+        WHEN (check_in IS NOT NULL OR check_out IS NOT NULL) AND day_type IN ('SUNDAY','NATIONAL_HOLIDAY','JOINT_LEAVE','DAY_OFF') THEN 'P'
+        WHEN (check_in IS NOT NULL OR check_out IS NOT NULL) THEN 'H'
         WHEN time_off_code IS NOT NULL THEN time_off_code
         ELSE NULL
       END AS attendance_code,
@@ -3949,15 +3966,19 @@ BEGIN
       to_char(check_out,'HH24:MI') AS check_out,
       (check_in IS NOT NULL) AS has_clock_in,
       (UPPER(COALESCE(status_akun,''))='AKTIF') AS employee_is_active,
-      (rule_is_workday AND day_type NOT IN ('SUNDAY','NATIONAL_HOLIDAY','DAY_OFF')) AS expected_workday,
+      (rule_is_workday AND day_type NOT IN ('SUNDAY','NATIONAL_HOLIDAY','JOINT_LEAVE','DAY_OFF')) AS expected_workday,
       day_type AS calendar_day_type,
-      CASE WHEN time_off_code='SDR' AND sick_outside_leave THEN sick_outside_area ELSE event_area END AS area,
-      (outside_any OR (time_off_code='SDR' AND sick_outside_leave)) AS outside_location,
+      CASE
+        WHEN time_off_code='SDR' AND sick_outside_leave THEN sick_outside_area
+        WHEN outside_any OR COALESCE(first_in_area, '') = 'Area Sekitar' THEN COALESCE(first_in_area, event_area)
+        ELSE NULL::text
+      END AS area,
+      ((outside_any AND COALESCE(first_in_area, event_area, '') <> 'Area Sekitar') OR (time_off_code='SDR' AND sick_outside_leave)) AS outside_location,
       CASE
         WHEN check_in IS NULL THEN '-'
         WHEN UPPER(COALESCE(job_code,'')) IN ('WFA','HYBRID')
           OR COALESCE(event_attendance_marker,'') ~ '^(DL|SDL)'
-          OR (COALESCE(event_attendance_marker,'') !~ '^P' AND first_in_outside IS TRUE AND COALESCE(first_in_area,'') IN ('Area 1','Area 2','Area 3','Area 4','Area lainnya')) THEN 'Ontime'
+          OR (COALESCE(event_attendance_marker,'') !~ '^P' AND first_in_outside IS TRUE AND COALESCE(first_in_area,'') IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')) THEN 'Ontime'
         WHEN scheduled_in IS NULL THEN 'Ontime'
         WHEN check_in >= scheduled_in + interval '1 minute' THEN 'Late'
         ELSE 'Ontime'
@@ -3990,10 +4011,22 @@ CREATE FUNCTION public.hr_get_dashboard_panels(p_token text) RETURNS jsonb
 DECLARE
   v_emp public.karyawan;
   v_today date := (now() AT TIME ZONE 'Asia/Jakarta')::date;
-  v_start date; v_end date; v_calc jsonb; v_row jsonb; v_employee_id text;
-  v_area1 numeric:=0; v_area2 numeric:=0; v_area3 numeric:=0; v_area4 numeric:=0; v_arealain numeric:=0;
-  v_transport numeric:=0; v_entertain numeric:=0;
+  v_start date;
+  v_end date;
+  v_calc jsonb;
+  v_row jsonb;
+  v_employee_id text;
+  v_area1 numeric := 0;
+  v_area2 numeric := 0;
+  v_area3 numeric := 0;
+  v_area4 numeric := 0;
+  v_arealain numeric := 0;
+  v_transport numeric := 0;
+  v_entertain numeric := 0;
   v_absent jsonb;
+  v_cp_total bigint := 0;
+  v_cp_sales_count bigint := 0;
+  v_cp_recent jsonb := '[]'::jsonb;
   v_admin boolean;
 BEGIN
   v_emp := public.session_karyawan(p_token);
@@ -4001,10 +4034,10 @@ BEGIN
   IF NOT v_admin AND NOT public.rh_is_active_approver(v_emp.employee_id) THEN
     RAISE EXCEPTION 'Access denied.' USING ERRCODE='42501';
   END IF;
-  SELECT b.period_start,b.period_end INTO v_start,v_end FROM public.hr_reimbursement_period_bounds(v_today) b;
+  SELECT b.period_start, b.period_end INTO v_start, v_end FROM public.hr_reimbursement_period_bounds(v_today) b;
 
   IF v_admin THEN
-    v_calc := public.hris_incentive_calculate(v_start,v_end,NULL);
+    v_calc := public.hris_incentive_calculate(v_start, v_end, NULL);
     FOR v_row IN SELECT value FROM jsonb_array_elements(COALESCE(v_calc->'records','[]'::jsonb)) LOOP
       v_area1 := v_area1 + COALESCE(NULLIF(v_row->>'area_1_amount','')::numeric,0);
       v_area2 := v_area2 + COALESCE(NULLIF(v_row->>'area_2_amount','')::numeric,0);
@@ -4014,7 +4047,7 @@ BEGIN
     END LOOP;
   ELSE
     FOR v_employee_id IN SELECT k.employee_id FROM public.karyawan k WHERE k.status_akun='AKTIF' AND k.approval_line_id=v_emp.employee_id LOOP
-      v_calc := public.hris_incentive_calculate(v_start,v_end,v_employee_id);
+      v_calc := public.hris_incentive_calculate(v_start, v_end, v_employee_id);
       FOR v_row IN SELECT value FROM jsonb_array_elements(COALESCE(v_calc->'records','[]'::jsonb)) LOOP
         v_area1 := v_area1 + COALESCE(NULLIF(v_row->>'area_1_amount','')::numeric,0);
         v_area2 := v_area2 + COALESCE(NULLIF(v_row->>'area_2_amount','')::numeric,0);
@@ -4027,7 +4060,7 @@ BEGIN
 
   SELECT COALESCE(SUM(r.amount) FILTER (WHERE r.category='TRANSPORT'),0),
          COALESCE(SUM(r.amount) FILTER (WHERE r.category='ENTERTAIN'),0)
-    INTO v_transport,v_entertain
+    INTO v_transport, v_entertain
   FROM public.hr_reimbursement_requests r
   JOIN public.karyawan k ON k.employee_id=r.employee_id
   WHERE r.status='DISETUJUI' AND r.period_start=v_start AND r.period_end=v_end
@@ -4038,22 +4071,89 @@ BEGIN
       ORDER BY q.nama),'[]'::jsonb)
   INTO v_absent
   FROM (
-    SELECT k.employee_id,k.nama,
+    SELECT k.employee_id, k.nama,
       (SELECT c.kode_cuti FROM public.pengajuan_cuti c
        WHERE c.employee_id=k.employee_id AND c.status_atasan='DISETUJUI' AND c.status_hr='DISETUJUI'
          AND c.tanggal_mulai<=v_today AND c.tanggal_selesai>=v_today
-       ORDER BY c.tanggal_mulai DESC,c."timestamp" DESC LIMIT 1) AS time_off_code
+       ORDER BY c.tanggal_mulai DESC, c."timestamp" DESC LIMIT 1) AS time_off_code
     FROM public.karyawan k
     WHERE k.status_akun='AKTIF' AND (k.join_date IS NULL OR k.join_date<=v_today)
       AND (v_admin OR k.approval_line_id=v_emp.employee_id)
       AND NOT EXISTS (SELECT 1 FROM public.absensi a WHERE a.employee_id=k.employee_id AND a.tanggal=v_today
-        AND a.tipe='MASUK' AND a.status_approval NOT IN ('DITOLAK_ATASAN','DITOLAK_HR'))
+        AND a.tipe='MASUK' AND COALESCE(a.status_approval,'VALID') IN ('VALID','DISETUJUI'))
   ) q;
 
-  RETURN jsonb_build_object('ok',true,'period',jsonb_build_object('start_date',v_start,'end_date',v_end),
-    'hybrid_expense',jsonb_build_object('transport',v_transport,'entertain',v_entertain),
-    'outside_incentive',jsonb_build_object('area_1',v_area1,'area_2',v_area2,'area_3',v_area3,'area_4',v_area4,'area_lain',v_arealain),
-    'absent_today',v_absent);
+  IF to_regclass('public.sales_checkpoints') IS NOT NULL THEN
+    SELECT
+      COUNT(*)::bigint,
+      COUNT(DISTINCT upper(btrim(sc.employee_id)))::bigint
+    INTO v_cp_total, v_cp_sales_count
+    FROM public.sales_checkpoints sc
+    LEFT JOIN public.karyawan k ON upper(btrim(k.employee_id)) = upper(btrim(sc.employee_id))
+    WHERE sc.checkpoint_date = v_today
+      AND upper(coalesce(sc.status, '')) <> 'DIBATALKAN'
+      AND upper(coalesce(sc.cancel_status, '')) <> 'DISETUJUI'
+      AND (v_admin OR upper(btrim(coalesce(k.approval_line_id,''))) = upper(btrim(v_emp.employee_id)));
+
+    SELECT COALESCE(jsonb_agg(item ORDER BY cp_at DESC, seq DESC), '[]'::jsonb)
+    INTO v_cp_recent
+    FROM (
+      SELECT
+        sc.checkpoint_at AS cp_at,
+        sc.daily_seq AS seq,
+        jsonb_build_object(
+          'id', sc.id,
+          'nomor', lpad(sc.daily_seq::text, 4, '0'),
+          'sequence_no', sc.daily_seq,
+          'checkpoint_at', sc.checkpoint_at,
+          'checkpoint_date', sc.checkpoint_date,
+          'employee_id', sc.employee_id,
+          'employee_name', coalesce(nullif(btrim(k.nama), ''), sc.employee_name, sc.employee_id),
+          'start_from', sc.start_from,
+          'arrived_coord', sc.arrived_coord,
+          'latitude', sc.latitude,
+          'longitude', sc.longitude,
+          'transport_mode', sc.transport_mode,
+          'remarks', sc.remarks,
+          'note', sc.note,
+          'company_firm', sc.company_firm,
+          'pic_client', sc.pic_client,
+          'phone', sc.phone,
+          'status', sc.status,
+          'cancel_status', sc.cancel_status
+        ) AS item
+      FROM (
+        SELECT
+          s.*,
+          ROW_NUMBER() OVER (
+            PARTITION BY upper(btrim(s.employee_id)), s.checkpoint_date
+            ORDER BY s.checkpoint_at ASC, s.sequence_no ASC, s.id ASC
+          ) AS daily_seq
+        FROM public.sales_checkpoints s
+        WHERE s.checkpoint_date = v_today
+          AND upper(coalesce(s.status, '')) <> 'DIBATALKAN'
+          AND upper(coalesce(s.cancel_status, '')) <> 'DISETUJUI'
+      ) sc
+      LEFT JOIN public.karyawan k ON upper(btrim(k.employee_id)) = upper(btrim(sc.employee_id))
+      WHERE (v_admin OR upper(btrim(coalesce(k.approval_line_id,''))) = upper(btrim(v_emp.employee_id)))
+      ORDER BY sc.checkpoint_at DESC, sc.daily_seq DESC
+      LIMIT 6
+    ) latest_cp;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'period', jsonb_build_object('start_date', v_start, 'end_date', v_end),
+    'hybrid_expense', jsonb_build_object('transport', v_transport, 'entertain', v_entertain),
+    'outside_incentive', jsonb_build_object('area_1', v_area1, 'area_2', v_area2, 'area_3', v_area3, 'area_4', v_area4, 'area_lain', v_arealain),
+    'absent_today', v_absent,
+    'sales_checkpoints_today', jsonb_build_object(
+      'date', v_today,
+      'total', coalesce(v_cp_total, 0),
+      'sales_count', coalesce(v_cp_sales_count, 0),
+      'recent', coalesce(v_cp_recent, '[]'::jsonb)
+    )
+  );
 END;
 $$;
 
@@ -4138,65 +4238,33 @@ BEGIN
         'join_date',r.join_date,'joinDate',r."joinDate",
         'working_period',r.working_period,'workingPeriod',r."workingPeriod",
         'status_akun',r.status_akun,'akun',r.akun,'role',r.role,
+        'deactivated_at',r.deactivated_at,'deactivation_reason',r.deactivation_reason,
+        'deactivation_category',r.deactivation_category,'deactivation_note',r.deactivation_note,
         'faceVer',r."faceVer",'facePhotoVer',r."facePhotoVer",'gender',r.gender
       ) END ORDER BY r.nama
     ),'[]'::jsonb)
   INTO v_list
   FROM (
     SELECT
-      k.id,
-      k.employee_id,
-      k.employee_id AS nik,
-      k.nama,
-      k.branch,
-      k.organization,
-      k.organization AS org,
-      k.organization AS department,
-      k.job_level,
-      k.job_level AS level,
-      k.job_position,
-      k.job_position AS posisi,
-      k.job_code,
-      k.grade,
-      k.class,
-      k.total_reprimand,
-      k.reprimand_type,
-      k.reprimand_status,
-      k.employment_status,
-      k.employment_status AS "statusKerja",
-      k.approval_line_name,
-      k.approval_line_name AS "atasanNama",
-      k.approval_line_id,
-      k.approval_line_id AS "atasanId",
-      k.join_date,
-      k.join_date AS "joinDate",
+      k.id, k.employee_id, k.employee_id AS nik, k.nama, k.branch,
+      k.organization, k.organization AS org, k.organization AS department,
+      k.job_level, k.job_level AS level, k.job_position, k.job_position AS posisi,
+      k.job_code, k.grade, k.class, k.total_reprimand, k.reprimand_type, k.reprimand_status,
+      k.employment_status, k.employment_status AS "statusKerja",
+      k.approval_line_name, k.approval_line_name AS "atasanNama",
+      k.approval_line_id, k.approval_line_id AS "atasanId",
+      k.join_date, k.join_date AS "joinDate",
       public.karyawan_working_period(k.join_date, CURRENT_DATE) AS working_period,
       public.karyawan_working_period(k.join_date, CURRENT_DATE) AS "workingPeriod",
-      k.contract_start_date,
-      k.contract_start_date AS "contractStartDate",
-      k.contract_end_date,
-      k.contract_end_date AS "contractEndDate",
-      k.address,
-      k.ktp_number,
-      k.place_of_birth,
-      k.birth_date,
-      k.phone,
-      k.email,
-      k.education,
-      k.gender,
-      k.religion,
-      k.marital_status,
-      k.npwp,
-      k.bpjs_kesehatan,
-      k.bpjs_ketenagakerjaan,
-      k.bank_name,
-      k.bank_account,
-      k.status_akun,
-      k.status_akun AS akun,
-      k.role,
+      k.contract_start_date, k.contract_start_date AS "contractStartDate",
+      k.contract_end_date, k.contract_end_date AS "contractEndDate",
+      k.address, k.ktp_number, k.place_of_birth, k.birth_date, k.phone, k.email,
+      k.education, k.gender, k.religion, k.marital_status, k.npwp,
+      k.bpjs_kesehatan, k.bpjs_ketenagakerjaan, k.bank_name, k.bank_account,
+      k.status_akun, k.status_akun AS akun, k.role,
+      k.deactivated_at, k.deactivation_reason, k.deactivation_category, k.deactivation_note,
       CASE WHEN k.face IS NULL THEN 'NO' ELSE 'YES' END AS face,
-      k.face_version AS "faceVer",
-      k.face_photo_ver AS "facePhotoVer"
+      k.face_version AS "faceVer", k.face_photo_ver AS "facePhotoVer"
     FROM public.karyawan AS k
     WHERE v_is_admin OR k.approval_line_id=v_emp.employee_id
   ) AS r;
@@ -4226,6 +4294,7 @@ BEGIN
       k.job_level,k.job_level AS level,k.job_position,k.job_position AS posisi,k.job_code,k.grade,k.class,
       k.employment_status,k.employment_status AS "statusKerja",k.status_akun,k.status_akun AS akun,k.role,
       k.join_date,k.contract_end_date,k.approval_line_id,k.approval_line_name,
+      k.deactivated_at,k.deactivation_reason,k.deactivation_category,k.deactivation_note,
       COALESCE(k.face_photo_ver,0) AS "facePhotoVer",COALESCE(k.face_version,0) AS "faceVer",k.gender
     FROM public.karyawan k
     WHERE v_is_admin OR k.approval_line_id=v_emp.employee_id
@@ -4279,568 +4348,19 @@ $$;
 CREATE FUNCTION public.hr_get_incentive_employee_recap(p_token text, p_start_date date, p_end_date date, p_employee_id text DEFAULT NULL::text) RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public'
-    AS $_$
+    AS $$
 DECLARE
-  v_actor public.karyawan;
-  v_base jsonb := '{}'::jsonb;
-  v_formula jsonb := '{}'::jsonb;
-  v_cfg jsonb := '{}'::jsonb;
-  v_pm_pasuruan_rate numeric := 0;
-  v_family_trip_rate numeric := 360000;
-  v_has_base boolean := false;
-  v_today_wib date := (timezone('Asia/Jakarta', now()))::date;
-  v_is_period_ended boolean := (p_end_date IS NOT NULL AND v_today_wib >= p_end_date);
-  v_expected_days integer := CASE
-    WHEN p_start_date IS NOT NULL AND p_end_date IS NOT NULL AND p_start_date <= p_end_date
-    THEN (p_end_date - p_start_date) + 1
-    ELSE 0
-  END;
-  v_summary jsonb := '{}'::jsonb;
-  v_summary_records jsonb := '[]'::jsonb;
-  v_leave_records jsonb := '[]'::jsonb;
-  v_leave_resp jsonb := '{}'::jsonb;
-  v_yr integer;
-  v_records jsonb := '[]'::jsonb;
-  v_new_records jsonb := '[]'::jsonb;
-  v_row jsonb;
   v_emp public.karyawan;
-  v_emp_id text;
-  v_job_code text;
-  v_home_branch text;
-  v_is_pm_non_pasuruan boolean;
-  v_extra_dates jsonb;
-  v_extra_count integer;
-  v_existing_extra numeric;
-  v_computed_extra numeric;
-  v_existing_family numeric;
-  v_computed_family numeric;
-  v_outside_days integer;
-  v_non_outside_days integer;
-  v_missing_days integer;
-  v_att_days integer;
-  v_total numeric;
-  v_details jsonb;
-  v_pasuruan_day_branches jsonb;
-  v_key text;
 BEGIN
-  v_actor := public.session_karyawan(p_token);
-
-  SELECT EXISTS (
-    SELECT 1
-    FROM pg_proc
-    WHERE pronamespace = 'public'::regnamespace
-      AND proname = 'hr_get_incentive_employee_recap__base'
-  ) INTO v_has_base;
-
-  IF v_has_base THEN
-    v_base := public.hr_get_incentive_employee_recap__base(p_token, p_start_date, p_end_date, p_employee_id);
-  ELSE
-    v_base := jsonb_build_object('ok', true, 'records', '[]'::jsonb);
+  v_emp := public.hris_assert_incentive_reader(p_token);
+  IF p_employee_id IS NOT NULL AND btrim(p_employee_id) <> '' AND NOT EXISTS (
+    SELECT 1 FROM public.karyawan WHERE employee_id=p_employee_id AND status_akun='AKTIF'
+  ) THEN
+    RAISE EXCEPTION 'Karyawan tidak aktif atau tidak ditemukan.' USING ERRCODE = 'P0002';
   END IF;
-
-  BEGIN
-    v_formula := public.hr_get_incentive_formula(p_token);
-  EXCEPTION WHEN OTHERS THEN
-    v_formula := '{}'::jsonb;
-  END;
-
-  v_cfg := coalesce(v_formula->'config', v_formula->'formula', v_formula, '{}'::jsonb);
-
-  IF nullif(btrim(coalesce(v_cfg->>'extra_transport_pm_pasuruan', '')), '') IS NOT NULL THEN
-    v_pm_pasuruan_rate := greatest(0, (v_cfg->>'extra_transport_pm_pasuruan')::numeric);
-  ELSIF nullif(btrim(coalesce(v_cfg->'extras'->>'extra_transport', '')), '') IS NOT NULL THEN
-    v_pm_pasuruan_rate := greatest(0, (v_cfg->'extras'->>'extra_transport')::numeric);
-  END IF;
-
-  IF nullif(btrim(coalesce(v_cfg->>'family_trip_amount', '')), '') IS NOT NULL THEN
-    v_family_trip_rate := greatest(0, (v_cfg->>'family_trip_amount')::numeric);
-  ELSIF nullif(btrim(coalesce(v_cfg->'extras'->>'family_trip', '')), '') IS NOT NULL THEN
-    v_family_trip_rate := greatest(0, (v_cfg->'extras'->>'family_trip')::numeric);
-  END IF;
-
-  -- Muat ringkasan absensi harian & daftar time-off hanya ketika periode sudah mencapai tanggal akhir
-  IF v_is_period_ended AND v_family_trip_rate > 0 AND v_expected_days > 0 THEN
-    BEGIN
-      v_summary := public.hr_get_attendance_summary(p_token, p_start_date, p_end_date);
-    EXCEPTION WHEN OTHERS THEN
-      v_summary := '{}'::jsonb;
-    END;
-
-    v_summary_records := CASE
-      WHEN jsonb_typeof(v_summary) = 'array' THEN v_summary
-      WHEN jsonb_typeof(v_summary->'records') = 'array' THEN v_summary->'records'
-      WHEN jsonb_typeof(v_summary->'rows') = 'array' THEN v_summary->'rows'
-      WHEN jsonb_typeof(v_summary->'data') = 'array' THEN v_summary->'data'
-      ELSE '[]'::jsonb
-    END;
-
-    FOR v_yr IN
-      SELECT DISTINCT y::integer
-      FROM unnest(ARRAY[
-        extract(year FROM p_start_date)::integer,
-        extract(year FROM p_end_date)::integer
-      ]) AS y
-      WHERE y IS NOT NULL
-    LOOP
-      BEGIN
-        v_leave_resp := public.hr_get_leave_list_v2(p_token, v_yr);
-        v_leave_records := v_leave_records || CASE
-          WHEN jsonb_typeof(v_leave_resp) = 'array' THEN v_leave_resp
-          WHEN jsonb_typeof(v_leave_resp->'records') = 'array' THEN v_leave_resp->'records'
-          WHEN jsonb_typeof(v_leave_resp->'rows') = 'array' THEN v_leave_resp->'rows'
-          WHEN jsonb_typeof(v_leave_resp->'data') = 'array' THEN v_leave_resp->'data'
-          ELSE '[]'::jsonb
-        END;
-      EXCEPTION WHEN OTHERS THEN
-        NULL;
-      END;
-    END LOOP;
-  END IF;
-
-  v_key := CASE
-    WHEN jsonb_typeof(v_base) = 'array' THEN '__array__'
-    WHEN jsonb_typeof(v_base->'records') = 'array' THEN 'records'
-    WHEN jsonb_typeof(v_base->'rows') = 'array' THEN 'rows'
-    WHEN jsonb_typeof(v_base->'list') = 'array' THEN 'list'
-    WHEN jsonb_typeof(v_base->'rekap') = 'array' THEN 'rekap'
-    WHEN jsonb_typeof(v_base->'data') = 'array' THEN 'data'
-    ELSE 'records'
-  END;
-
-  IF v_key = '__array__' THEN
-    v_records := v_base;
-  ELSE
-    v_records := coalesce(v_base->v_key, '[]'::jsonb);
-  END IF;
-
-  FOR v_row IN SELECT value FROM jsonb_array_elements(v_records)
-  LOOP
-    v_emp_id := btrim(coalesce(v_row->>'employee_id', v_row->>'nik', ''));
-
-    SELECT * INTO v_emp
-    FROM public.karyawan k
-    WHERE upper(btrim(k.employee_id)) = upper(v_emp_id)
-    ORDER BY (k.employee_id = v_emp_id) DESC
-    LIMIT 1;
-
-    v_job_code := upper(btrim(coalesce(nullif(v_row->>'job_code', ''), nullif(v_row->>'jobCode', ''), v_emp.job_code, '')));
-    v_home_branch := btrim(coalesce(nullif(v_row->>'home_branch', ''), nullif(v_row->>'homeBranch', ''), v_emp.branch, nullif(v_row->>'branch', ''), ''));
-    v_is_pm_non_pasuruan := (
-      v_job_code = 'PM'
-      AND regexp_replace(upper(btrim(coalesce(v_home_branch, ''))), '\s+', ' ', 'g') <> 'PASURUAN'
-    );
-
-    IF v_job_code <> '' AND btrim(coalesce(v_row->>'job_code', '')) = '' THEN
-      v_row := jsonb_set(v_row, '{job_code}', to_jsonb(v_job_code), true);
-    END IF;
-    IF v_home_branch <> '' AND btrim(coalesce(v_row->>'home_branch', '')) = '' THEN
-      v_row := jsonb_set(v_row, '{home_branch}', to_jsonb(v_home_branch), true);
-    END IF;
-
-    -- A. Perkaya details HANYA untuk PM yang Home Base-nya BUKAN Pasuruan;
-    --    untuk selain itu bersihkan flag pasuruan_visit / extra_transport_eligible
-    --    agar tabel audit tidak menampilkan "Kunjungan Kantor Pasuruan · Ekstra Transport".
-    IF v_is_pm_non_pasuruan THEN
-      SELECT coalesce(jsonb_object_agg(to_char(a.tanggal, 'YYYY-MM-DD'), btrim(a.branch_target)), '{}'::jsonb)
-      INTO v_pasuruan_day_branches
-      FROM (
-        SELECT DISTINCT ON (a.tanggal) a.tanggal, a.branch_target
-        FROM public.absensi a
-        WHERE upper(btrim(a.employee_id)) = upper(v_emp_id)
-          AND a.tanggal BETWEEN p_start_date AND p_end_date
-          AND upper(coalesce(a.status_approval, '')) NOT IN ('DITOLAK_ATASAN', 'DITOLAK_HR', 'DITOLAK')
-          AND regexp_replace(upper(btrim(coalesce(a.branch_target, ''))), '\s+', ' ', 'g') = 'PASURUAN'
-        ORDER BY a.tanggal, a.timestamp ASC
-      ) a;
-    ELSE
-      v_pasuruan_day_branches := '{}'::jsonb;
-    END IF;
-
-    IF jsonb_typeof(v_row->'details') = 'array' THEN
-      SELECT coalesce(jsonb_agg(
-        CASE
-          WHEN NOT v_is_pm_non_pasuruan THEN (d - 'pasuruan_visit' - 'extra_transport_eligible')
-          WHEN (v_pasuruan_day_branches ? left(coalesce(d->>'date', ''), 10))
-               AND coalesce(d->>'office_branch', d->>'branch_target', '') = ''
-          THEN d || jsonb_build_object(
-            'office_branch', v_pasuruan_day_branches->>left(d->>'date', 10),
-            'pasuruan_visit', true
-          )
-          ELSE d
-        END
-      ), '[]'::jsonb)
-      INTO v_details
-      FROM jsonb_array_elements(v_row->'details') AS d;
-      v_row := jsonb_set(v_row, '{details}', v_details, true);
-    END IF;
-
-    -- B. Subsidi Ekstra Transport PM ke Kantor Pasuruan (Home Base Utama bukan Pasuruan)
-    v_existing_extra := coalesce(
-      nullif(btrim(coalesce(v_row->>'extra_transport_amount', v_row->>'extra_transport_subsidy_amount', '')), '')::numeric,
-      0
-    );
-    v_computed_extra := v_existing_extra;
-
-    IF NOT v_is_pm_non_pasuruan THEN
-      v_computed_extra := 0;
-      v_row := jsonb_set(v_row, '{extra_transport_dates}', '[]'::jsonb, true);
-      v_row := jsonb_set(v_row, '{extra_transport_amount}', '0'::jsonb, true);
-    ELSIF v_existing_extra <= 0 THEN
-      SELECT
-        coalesce(jsonb_agg(to_char(dt, 'YYYY-MM-DD') ORDER BY dt), '[]'::jsonb),
-        count(*)::integer
-      INTO v_extra_dates, v_extra_count
-      FROM (
-        SELECT DISTINCT a.tanggal AS dt
-        FROM public.absensi a
-        WHERE upper(btrim(a.employee_id)) = upper(v_emp_id)
-          AND a.tanggal BETWEEN p_start_date AND p_end_date
-          AND upper(coalesce(a.status_approval, '')) NOT IN ('DITOLAK_ATASAN', 'DITOLAK_HR', 'DITOLAK')
-          AND (
-            regexp_replace(upper(btrim(coalesce(a.branch_target, ''))), '\s+', ' ', 'g') = 'PASURUAN'
-            OR coalesce(a.catatan, '') ~* '\bpasuruan\b'
-          )
-          AND coalesce(to_jsonb(a)->>'area', '') !~* '^area\s*[1-4]'
-      ) sub;
-
-      IF v_extra_count > 0 THEN
-        v_row := jsonb_set(v_row, '{extra_transport_dates}', v_extra_dates, true);
-        IF v_pm_pasuruan_rate > 0 THEN
-          v_computed_extra := round(v_pm_pasuruan_rate * v_extra_count);
-          v_row := jsonb_set(v_row, '{extra_transport_amount}', to_jsonb(v_computed_extra), true);
-        END IF;
-      END IF;
-    END IF;
-
-    -- C. Kompensasi Pulang ke Keluarga (Rp 360.000):
-    --    1. Baru dihitung setelah mencapai akhir periode (today WIB >= p_end_date).
-    --    2. Wajib penuh 1 periode kalender p_start_date..p_end_date (6-5 penuh).
-    --    3. Hanya Area 1-4 & Area Lain (termasuk Piket DL P1..4/PL, Standby DL SDL1..4/SDLL,
-    --       dan SDR - DL).
-    --    4. Hangus (0) bila ada izin (ITB/I/IZ), alpa (A/ALPA), cuti biasa, STD,
-    --       SDR biasa tanpa DL, OFF tanpa Piket/Standby DL, kembali ke kantor / Dalam Kantor /
-    --       Area Sekitar / Area 5, atau ada hari kosong tanpa status DL yang sah.
-    v_existing_family := coalesce(
-      nullif(btrim(coalesce(v_row->>'family_trip_amount', v_row->>'compensation_family_trip_amount', v_row->>'kompensasi_pulang_keluarga', '')), '')::numeric,
-      0
-    );
-    v_computed_family := 0;
-
-    IF v_family_trip_rate <= 0 THEN
-      v_computed_family := 0;
-      v_row := jsonb_set(v_row, '{family_trip_amount}', '0'::jsonb, true);
-      v_row := jsonb_set(v_row, '{family_trip_eligible}', 'false'::jsonb, true);
-    ELSIF NOT v_is_period_ended THEN
-      v_computed_family := 0;
-      v_row := jsonb_set(v_row, '{family_trip_amount}', '0'::jsonb, true);
-      v_row := jsonb_set(v_row, '{family_trip_eligible}', 'false'::jsonb, true);
-      v_row := jsonb_set(v_row, '{family_trip_pending_period_end}', 'true'::jsonb, true);
-    ELSIF v_expected_days > 0 THEN
-      WITH raw_events AS (
-        -- 1. Baris tabel absensi langsung
-        SELECT
-          a.tanggal AS dt,
-          upper(btrim(coalesce(to_jsonb(a)->>'attendance_code', ''))) AS ev_code,
-          ''::text AS ev_leave_code,
-          btrim(coalesce(to_jsonb(a)->>'area', '')) AS ev_area,
-          ''::text AS ev_sick_area,
-          false AS ev_sakit_dl_flag,
-          coalesce(a.catatan, '') AS ev_note,
-          btrim(coalesce(a.branch_target, '')) AS ev_branch_target,
-          upper(btrim(coalesce(a.tipe, ''))) AS ev_tipe,
-          ''::text AS ev_punctuality,
-          a.outside_location AS ev_outside_flag,
-          false AS ev_outside_eligible,
-          true AS ev_has_att
-        FROM public.absensi a
-        WHERE upper(btrim(a.employee_id)) = upper(v_emp_id)
-          AND a.tanggal BETWEEN p_start_date AND p_end_date
-          AND upper(coalesce(a.status_approval, '')) NOT IN ('DITOLAK_ATASAN', 'DITOLAK_HR', 'DITOLAK')
-
-        UNION ALL
-
-        -- 2. Rincian harian dari hr_get_incentive_employee_recap__base
-        SELECT
-          left(coalesce(d->>'date', d->>'tanggal', ''), 10)::date AS dt,
-          upper(btrim(coalesce(d->>'attendance_code', d->>'kode_absen', d->>'code', ''))) AS ev_code,
-          upper(btrim(coalesce(d->>'time_off_code', d->>'timeoff_code', d->>'leave_code', d->>'kode_cuti', ''))) AS ev_leave_code,
-          btrim(coalesce(d->>'area', d->>'attendance_area', d->>'work_area', '')) AS ev_area,
-          btrim(coalesce(d->>'sick_outside_area', d->>'area_sakit', d->>'outside_sick_area', '')) AS ev_sick_area,
-          (
-            lower(coalesce(d->>'sick_outside_leave', d->>'dinas_luar_sakit', d->>'dinasLuarSakit', d->>'sakit_dinas_luar', 'false')) = 'true'
-          ) AS ev_sakit_dl_flag,
-          coalesce(d->>'catatan', d->>'note', d->>'keterangan', '') AS ev_note,
-          btrim(coalesce(d->>'branch_target', d->>'office_branch', d->>'location_gps_name', '')) AS ev_branch_target,
-          upper(btrim(coalesce(d->>'type', d->>'tipe', ''))) AS ev_tipe,
-          upper(btrim(coalesce(d->>'punctuality_status', d->>'status', ''))) AS ev_punctuality,
-          CASE
-            WHEN lower(coalesce(d->>'outside_location', '')) IN ('true', 'false')
-            THEN (d->>'outside_location')::boolean
-            ELSE NULL::boolean
-          END AS ev_outside_flag,
-          (
-            lower(coalesce(d->>'outside_eligible', 'false')) = 'true'
-            OR coalesce(nullif(btrim(coalesce(d->>'outside_amount', '')), '')::numeric, 0) > 0
-          ) AS ev_outside_eligible,
-          (
-            btrim(coalesce(d->>'clock_in', d->>'clock_out', d->>'attendance_code', '')) NOT IN ('', '—', '-')
-            OR lower(coalesce(d->>'outside_eligible', 'false')) = 'true'
-            OR coalesce(nullif(btrim(coalesce(d->>'outside_amount', '')), '')::numeric, 0) > 0
-          ) AS ev_has_att
-        FROM jsonb_array_elements(coalesce(v_row->'details', '[]'::jsonb)) AS d
-        WHERE coalesce(d->>'date', d->>'tanggal', '') ~ '^\d{4}-\d{2}-\d{2}'
-          AND left(coalesce(d->>'date', d->>'tanggal', ''), 10)::date BETWEEN p_start_date AND p_end_date
-          AND upper(coalesce(d->>'status_approval', '')) NOT IN ('DITOLAK_ATASAN', 'DITOLAK_HR', 'DITOLAK')
-
-        UNION ALL
-
-        -- 3. Ringkasan harian dari hr_get_attendance_summary (mendeteksi ALPA / ITB / SDR / H / DLKA)
-        SELECT
-          left(coalesce(s->>'date', s->>'tanggal', ''), 10)::date AS dt,
-          upper(btrim(coalesce(s->>'attendance_code', s->>'kode_absensi', s->>'code', ''))) AS ev_code,
-          upper(btrim(coalesce(s->>'time_off_code', s->>'timeoff_code', s->>'leave_code', s->>'kode_cuti', ''))) AS ev_leave_code,
-          btrim(coalesce(s->>'attendance_area', s->>'area', s->>'work_area', '')) AS ev_area,
-          btrim(coalesce(s->>'sick_outside_area', s->>'area_sakit', s->>'outside_sick_area', '')) AS ev_sick_area,
-          (
-            lower(coalesce(s->>'sick_outside_leave', s->>'dinas_luar_sakit', s->>'dinasLuarSakit', s->>'sakit_dinas_luar', 'false')) = 'true'
-          ) AS ev_sakit_dl_flag,
-          coalesce(s->>'catatan', s->>'note', s->>'keterangan', '') AS ev_note,
-          btrim(coalesce(s->>'branch_target', s->>'office_branch', s->>'location_gps_name', '')) AS ev_branch_target,
-          upper(btrim(coalesce(s->>'type', s->>'tipe', ''))) AS ev_tipe,
-          upper(btrim(coalesce(s->>'punctuality_status', s->>'status', ''))) AS ev_punctuality,
-          CASE
-            WHEN lower(coalesce(s->>'outside_location', s->>'outsideLocation', '')) IN ('true', 'false')
-            THEN coalesce(nullif(s->>'outside_location', ''), s->>'outsideLocation')::boolean
-            ELSE NULL::boolean
-          END AS ev_outside_flag,
-          false AS ev_outside_eligible,
-          (
-            (btrim(coalesce(s->>'check_in', s->>'clock_in', '')) NOT IN ('', '—', '-', 'Belum Clock In'))
-            OR (btrim(coalesce(s->>'check_out', s->>'clock_out', '')) NOT IN ('', '—', '-', 'Belum Clock Out'))
-            OR lower(coalesce(s->>'has_clock_in', 'false')) = 'true'
-            OR lower(coalesce(s->>'has_clock_out', 'false')) = 'true'
-            OR btrim(coalesce(s->>'attendance_code', '')) NOT IN ('', '—', '-')
-            OR btrim(coalesce(s->>'time_off_code', '')) NOT IN ('', '—', '-')
-          ) AS ev_has_att
-        FROM jsonb_array_elements(v_summary_records) AS s
-        WHERE upper(btrim(coalesce(s->>'employee_id', s->>'nik', ''))) = upper(v_emp_id)
-          AND coalesce(s->>'date', s->>'tanggal', '') ~ '^\d{4}-\d{2}-\d{2}'
-          AND left(coalesce(s->>'date', s->>'tanggal', ''), 10)::date BETWEEN p_start_date AND p_end_date
-
-        UNION ALL
-
-        -- 4. Pengajuan Time Off yang disetujui (mendeteksi SDR - DL serta ITB/STD/CT)
-        SELECT
-          gs::date AS dt,
-          ''::text AS ev_code,
-          upper(btrim(coalesce(lv->>'kode', lv->>'kodeCuti', lv->>'kode_cuti', lv->>'time_off_code', lv->>'policy_code', ''))) AS ev_leave_code,
-          btrim(coalesce(lv->>'areaSakit', lv->>'area_sakit', lv->>'sick_outside_area', lv->>'area', '')) AS ev_area,
-          btrim(coalesce(lv->>'areaSakit', lv->>'area_sakit', lv->>'sick_outside_area', lv->>'area', '')) AS ev_sick_area,
-          (
-            lower(coalesce(lv->>'dinasLuarSakit', lv->>'dinas_luar_sakit', lv->>'sick_outside_leave', lv->>'sakit_dinas_luar', 'false')) = 'true'
-          ) AS ev_sakit_dl_flag,
-          ''::text AS ev_note,
-          ''::text AS ev_branch_target,
-          ''::text AS ev_tipe,
-          ''::text AS ev_punctuality,
-          NULL::boolean AS ev_outside_flag,
-          false AS ev_outside_eligible,
-          true AS ev_has_att
-        FROM jsonb_array_elements(v_leave_records) AS lv
-        CROSS JOIN LATERAL generate_series(
-          greatest(left(coalesce(lv->>'tanggalMulai', lv->>'tanggal_mulai', lv->>'start_date', lv->>'start', ''), 10)::date, p_start_date),
-          least(left(coalesce(lv->>'tanggalSelesai', lv->>'tanggal_selesai', lv->>'end_date', lv->>'end', lv->>'tanggalMulai', lv->>'tanggal_mulai', lv->>'start_date', ''), 10)::date, p_end_date),
-          interval '1 day'
-        ) AS gs
-        WHERE upper(btrim(coalesce(lv->>'nik', lv->>'employee_id', lv->>'employeeId', ''))) = upper(v_emp_id)
-          AND coalesce(lv->>'tanggalMulai', lv->>'tanggal_mulai', lv->>'start_date', lv->>'start', '') ~ '^\d{4}-\d{2}-\d{2}'
-          AND coalesce(lv->>'tanggalSelesai', lv->>'tanggal_selesai', lv->>'end_date', lv->>'end', lv->>'tanggalMulai', lv->>'tanggal_mulai', lv->>'start_date', '') ~ '^\d{4}-\d{2}-\d{2}'
-          AND upper(coalesce(lv->>'statusAtasan', lv->>'status_atasan', lv->>'statusHR', lv->>'status_hr', lv->>'status', '')) !~ '(DITOLAK|REJECT)'
-          AND upper(coalesce(nullif(btrim(coalesce(lv->>'statusAtasan', lv->>'status_atasan', lv->>'manager_status', '')), ''), 'APPROVED')) ~ '(DISETUJUI|APPROVED)'
-          AND upper(coalesce(nullif(btrim(coalesce(lv->>'statusHR', lv->>'status_hr', lv->>'hr_status', lv->>'superadmin_status', '')), ''), 'APPROVED')) ~ '(DISETUJUI|APPROVED)'
-      ),
-      classified_events AS (
-        SELECT
-          dt,
-          CASE
-            WHEN ev_leave_code NOT IN ('', '—', '-', '--', 'N/A', 'NULL') THEN ev_leave_code
-            ELSE ev_code
-          END AS eff_code,
-          ev_code,
-          ev_area,
-          ev_sick_area,
-          ev_sakit_dl_flag,
-          ev_note,
-          ev_branch_target,
-          ev_tipe,
-          ev_punctuality,
-          ev_outside_flag,
-          ev_outside_eligible,
-          ev_has_att
-        FROM raw_events
-      ),
-      typed_events AS (
-        SELECT
-          dt,
-          (
-            (eff_code ~* '^SDR[\s_-]*DL([1-4]|L)?$' OR ev_code ~* '^SDR[\s_-]*DL([1-4]|L)?$')
-            AND ev_area !~* '(area\s*sekitar|surabaya.*sekitar|^sby$)'
-            AND ev_sick_area !~* '(area\s*sekitar|surabaya.*sekitar|^sby$)'
-            AND (btrim(ev_sick_area) = '' OR ev_sick_area ~* '^area\s*(1|2|3|4|lain|lainnya|other)$')
-          ) OR (
-            (eff_code = 'SDR' OR ev_code = 'SDR')
-            AND (ev_sakit_dl_flag OR ev_sick_area ~* '^area\s*(1|2|3|4|lain|lainnya|other)$')
-            AND ev_sick_area ~* '^area\s*(1|2|3|4|lain|lainnya|other)$'
-            AND ev_sick_area !~* '(area\s*sekitar|surabaya.*sekitar|^sby$)'
-          ) AS is_sdr_dl,
-          (eff_code ~* '^DLKA[1-4L]$' OR ev_code ~* '^DLKA[1-4L]$') AS is_dlka,
-          (
-            eff_code ~* '^(ITB|I|IZ|IZIN|A|ALPA|ALPHA|ABSEN|TANPA\s*KETERANGAN|MANGKIR|CT|CS|CM|CL|CH|CBA|CIH|CIM|CK|CKA|CKM|CKTN|CMA|CRM|CTPDP|CTSPB|OTL|C|CUTI|STD)$'
-            OR ev_code ~* '^(ITB|I|IZ|IZIN|A|ALPA|ALPHA|ABSEN|TANPA\s*KETERANGAN|MANGKIR|CT|CS|CM|CL|CH|CBA|CIH|CIM|CK|CKA|CKM|CKTN|CMA|CRM|CTPDP|CTSPB|OTL|C|CUTI|STD)$'
-            OR ev_punctuality ~* '^(ALPA|ALPHA|ABSEN|TANPA\s*KETERANGAN)$'
-          ) AS is_hard_disq,
-          (
-            (eff_code = 'SDR' OR ev_code = 'SDR')
-            AND NOT (
-              (ev_sakit_dl_flag OR ev_sick_area ~* '^area\s*(1|2|3|4|lain|lainnya|other)$')
-              AND ev_sick_area ~* '^area\s*(1|2|3|4|lain|lainnya|other)$'
-              AND ev_sick_area !~* '(area\s*sekitar|surabaya.*sekitar|^sby$)'
-            )
-          ) AS is_plain_sdr,
-          (
-            eff_code ~* '^(OFF|LIBUR|DAYOFF|DAY_OFF|WEEKEND)$'
-            OR ev_code ~* '^(OFF|LIBUR|DAYOFF|DAY_OFF|WEEKEND)$'
-          ) AS is_plain_off,
-          ev_area,
-          ev_note,
-          ev_code,
-          ev_branch_target,
-          ev_tipe,
-          ev_outside_flag,
-          ev_outside_eligible,
-          ev_has_att
-        FROM classified_events
-      ),
-      flagged_events AS (
-        SELECT
-          dt,
-          is_sdr_dl,
-          is_hard_disq,
-          is_plain_sdr,
-          (
-            NOT is_plain_off
-            AND NOT is_hard_disq
-            AND NOT is_plain_sdr
-            AND (
-              is_sdr_dl
-              OR is_dlka
-              OR (
-                (
-                  ev_note ~* '\[\[RHAREA=(A[1-4]|AX)\]\]'
-                  OR ev_note ~* '\[\[RHATT=(DL([1-4]|L)|SDL([1-4]|L)|P([1-4]|L))\]\]'
-                  OR ev_code ~* '^(DL([1-4]|L)|SDL([1-4]|L)|P([1-4]|L))$'
-                  OR ev_area ~* '^area\s*(1|2|3|4|lain|lainnya|other)$'
-                  OR (ev_outside_eligible AND btrim(ev_area) = '' AND btrim(ev_code) = '')
-                )
-                AND ev_note !~* '\[\[RHAREA=SBY\]\]'
-                AND ev_area !~* '(dalam\s*kantor|^kantor$|area\s*sekitar|surabaya.*sekitar|^sby$)'
-                AND ev_code !~* '^(H|P)$'
-                AND (btrim(ev_area) = '' OR ev_area ~* '^area\s*(1|2|3|4|lain|lainnya|other)$')
-              )
-            )
-          ) AS is_qualifying_outside,
-          (
-            NOT is_plain_off
-            AND NOT is_sdr_dl
-            AND NOT is_dlka
-            AND (
-              is_hard_disq
-              OR ev_code ~* '^(H|P)$'
-              OR ev_note ~* '\[\[RHAREA=SBY\]\]'
-              OR ev_area ~* '(dalam\s*kantor|^kantor$|area\s*sekitar|surabaya.*sekitar|^sby$)'
-              OR (btrim(ev_area) <> '' AND ev_area !~* '^area\s*(1|2|3|4|lain|lainnya|other)$')
-              OR (
-                ev_has_att
-                AND NOT (
-                  ev_note ~* '\[\[RHAREA=(A[1-4]|AX)\]\]'
-                  OR ev_note ~* '\[\[RHATT=(DL([1-4]|L)|SDL([1-4]|L)|P([1-4]|L))\]\]'
-                  OR ev_code ~* '^(DL([1-4]|L)|SDL([1-4]|L)|P([1-4]|L))$'
-                  OR ev_area ~* '^area\s*(1|2|3|4|lain|lainnya|other)$'
-                  OR (ev_outside_eligible AND btrim(ev_area) = '' AND btrim(ev_code) = '')
-                )
-                AND ev_tipe !~* '^(PULANG|CLOCK\s*OUT|CHECK_OUT|OUT)$'
-                AND (btrim(ev_branch_target) <> '' OR ev_outside_flag IS NOT NULL)
-              )
-            )
-          ) AS is_disqualifying_work
-        FROM typed_events
-      ),
-      per_day AS (
-        SELECT
-          cal.dt,
-          coalesce(bool_or(fe.is_qualifying_outside), false) AS day_outside,
-          (
-            coalesce(bool_or(fe.is_hard_disq), false)
-            OR coalesce(bool_or(fe.is_disqualifying_work), false)
-            OR (coalesce(bool_or(fe.is_plain_sdr), false) AND NOT coalesce(bool_or(fe.is_sdr_dl), false))
-          ) AS day_disq
-        FROM generate_series(p_start_date, p_end_date, interval '1 day') AS cal(dt)
-        LEFT JOIN flagged_events fe ON fe.dt = cal.dt::date
-        GROUP BY cal.dt
-      )
-      SELECT
-        count(*) FILTER (WHERE day_outside AND NOT day_disq)::integer,
-        count(*) FILTER (WHERE day_disq)::integer,
-        count(*) FILTER (WHERE NOT day_outside AND NOT day_disq)::integer
-      INTO v_outside_days, v_non_outside_days, v_missing_days
-      FROM per_day;
-
-      v_att_days := coalesce(nullif(btrim(coalesce(v_row->>'attendance_days', '')), '')::integer, v_outside_days);
-
-      IF v_outside_days = v_expected_days
-         AND v_missing_days = 0
-         AND v_non_outside_days = 0
-         AND v_att_days <= v_outside_days
-         AND coalesce(nullif(btrim(coalesce(v_row->>'meal_days', '')), '')::integer, 0) = 0
-         AND coalesce(nullif(btrim(coalesce(v_row->>'transport_days', '')), '')::integer, 0) = 0
-         AND lower(coalesce(v_row->>'returned_home', 'false')) <> 'true'
-         AND lower(coalesce(v_row->>'pulang_keluarga', 'false')) <> 'true' THEN
-        v_computed_family := round(v_family_trip_rate);
-      ELSE
-        v_computed_family := 0;
-      END IF;
-
-      v_row := jsonb_set(v_row, '{family_trip_amount}', to_jsonb(v_computed_family), true);
-      v_row := jsonb_set(v_row, '{family_trip_eligible}', to_jsonb(v_computed_family > 0), true);
-      v_row := jsonb_set(v_row, '{family_trip_outside_days}', to_jsonb(v_outside_days), true);
-      v_row := jsonb_set(v_row, '{family_trip_non_outside_days}', to_jsonb(v_non_outside_days), true);
-      v_row := jsonb_set(v_row, '{family_trip_missing_days}', to_jsonb(v_missing_days), true);
-      v_row := jsonb_set(v_row, '{family_trip_expected_days}', to_jsonb(v_expected_days), true);
-    ELSE
-      v_computed_family := 0;
-      v_row := jsonb_set(v_row, '{family_trip_amount}', '0'::jsonb, true);
-      v_row := jsonb_set(v_row, '{family_trip_eligible}', 'false'::jsonb, true);
-    END IF;
-
-    -- D. Sinkronkan total_amount bila ada perubahan ekstra transport / kompensasi keluarga
-    IF (v_computed_extra <> v_existing_extra OR v_computed_family <> v_existing_family)
-       AND nullif(btrim(coalesce(v_row->>'total_amount', '')), '') IS NOT NULL THEN
-      v_total := (v_row->>'total_amount')::numeric
-        + (v_computed_extra - v_existing_extra)
-        + (v_computed_family - v_existing_family);
-      v_row := jsonb_set(v_row, '{total_amount}', to_jsonb(v_total), true);
-    END IF;
-
-    v_new_records := v_new_records || jsonb_build_array(v_row);
-  END LOOP;
-
-  IF v_key = '__array__' THEN
-    RETURN v_new_records;
-  END IF;
-
-  RETURN jsonb_set(v_base, ARRAY[v_key], v_new_records, true);
+  RETURN public.hris_incentive_calculate(p_start_date, p_end_date, nullif(btrim(coalesce(p_employee_id,'')), ''));
 END;
-$_$;
+$$;
 
 
 --
@@ -5963,23 +5483,28 @@ CREATE FUNCTION public.hr_reactivate_karyawan(p_token text, p_nik text) RETURNS 
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
-declare v_emp karyawan;
-begin
+DECLARE
+  v_emp public.karyawan;
+BEGIN
   v_emp := public.session_karyawan(p_token);
-  PERFORM set_config('app.employee_id',COALESCE(v_emp.employee_id::text, ''),true);
-  PERFORM set_config('app.hris_role',COALESCE(v_emp.role, ''),true);
-  PERFORM set_config('app.employee_id',COALESCE(v_emp.employee_id::text, ''),true);
-  PERFORM set_config('app.hris_role',COALESCE(v_emp.role, ''),true);
-  PERFORM set_config('app.employee_id',COALESCE(v_emp.employee_id::text, ''),true);
-  PERFORM set_config('app.hris_role',COALESCE(v_emp.role, ''),true);
-  PERFORM set_config('app.employee_id',COALESCE(v_emp.employee_id::text, ''),true);
-  PERFORM set_config('app.hris_role',COALESCE(v_emp.role, ''),true);
-  PERFORM set_config('app.employee_id',COALESCE(v_emp.employee_id::text, ''),true);
-  PERFORM set_config('app.hris_role',COALESCE(v_emp.role, ''),true);
-  IF UPPER(COALESCE(v_emp.role,'')) <> 'SUPERADMIN' THEN RAISE EXCEPTION 'Only Superadmin can perform this action.' USING ERRCODE = '42501'; END IF;
-  update public.karyawan set status_akun='AKTIF' where employee_id=p_nik;
-  return json_build_object('success',true,'message','Karyawan diaktifkan kembali.');
-end; $$;
+  PERFORM set_config('app.employee_id', COALESCE(v_emp.employee_id::text, ''), true);
+  PERFORM set_config('app.hris_role', COALESCE(v_emp.role, ''), true);
+
+  IF UPPER(COALESCE(v_emp.role,'')) <> 'SUPERADMIN' THEN
+    RAISE EXCEPTION 'Only Superadmin can perform this action.' USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.karyawan
+  SET status_akun = 'AKTIF',
+      deactivated_at = NULL,
+      deactivation_category = NULL,
+      deactivation_reason = NULL,
+      deactivation_note = NULL
+  WHERE employee_id = p_nik;
+
+  RETURN json_build_object('success', true, 'message', 'Karyawan diaktifkan kembali.');
+END;
+$$;
 
 
 --
@@ -6120,20 +5645,14 @@ DECLARE
   v_has_mode_col boolean := false;
   v_has_code_col boolean := false;
   v_log_detail text;
-  v_area_chk_def text := '';
-  v_area_db text := '';
 BEGIN
-  -- ===== AUTH =====
   v_actor := public.session_karyawan(p_token);
   IF upper(btrim(coalesce(v_actor.role, ''))) <> 'SUPERADMIN' THEN
-    RAISE EXCEPTION 'Hanya Superadmin yang dapat menyesuaikan data absensi.'
-      USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Hanya Superadmin yang dapat menyesuaikan data absensi.' USING ERRCODE = '42501';
   END IF;
 
-  -- ===== VALIDASI PARAMETER =====
   IF v_action NOT IN ('INSERT', 'UPDATE') THEN
-    RAISE EXCEPTION 'Aksi penyesuaian tidak valid (harus INSERT atau UPDATE).'
-      USING ERRCODE = '22023';
+    RAISE EXCEPTION 'Aksi penyesuaian tidak valid (harus INSERT atau UPDATE).' USING ERRCODE = '22023';
   END IF;
 
   v_type := CASE
@@ -6142,30 +5661,29 @@ BEGIN
     ELSE ''
   END;
   IF v_type = '' THEN
-    RAISE EXCEPTION 'Jenis absensi tidak valid (harus MASUK atau PULANG).'
-      USING ERRCODE = '22023';
+    RAISE EXCEPTION 'Jenis absensi tidak valid (harus MASUK atau PULANG).' USING ERRCODE = '22023';
   END IF;
 
   IF p_date IS NULL THEN
-    RAISE EXCEPTION 'Tanggal absensi wajib diisi.'
-      USING ERRCODE = '22023';
+    RAISE EXCEPTION 'Tanggal absensi wajib diisi.' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_date > v_today_wib THEN
+    RAISE EXCEPTION 'Penyesuaian data absensi hanya diperbolehkan sampai tanggal hari ini (%).', to_char(v_today_wib, 'YYYY-MM-DD') USING ERRCODE = '22023';
   END IF;
 
   IF v_time_raw !~ '^\d{1,2}:\d{2}(:\d{2})?$' THEN
-    RAISE EXCEPTION 'Format jam absensi tidak valid (%). Gunakan HH:MM.', coalesce(p_time, '')
-      USING ERRCODE = '22023';
+    RAISE EXCEPTION 'Format jam absensi tidak valid (%). Gunakan HH:MM.', coalesce(p_time, '') USING ERRCODE = '22023';
   END IF;
   v_time := v_time_raw::time;
   v_ts := ((p_date::text || ' ' || to_char(v_time, 'HH24:MI:SS'))::timestamp AT TIME ZONE 'Asia/Jakarta');
 
   IF char_length(v_reason) < 8 THEN
-    RAISE EXCEPTION 'Alasan penyesuaian minimal 8 karakter.'
-      USING ERRCODE = '22023';
+    RAISE EXCEPTION 'Alasan penyesuaian minimal 8 karakter.' USING ERRCODE = '22023';
   END IF;
 
   IF v_emp_id_clean = '' THEN
-    RAISE EXCEPTION 'NIK karyawan wajib diisi.'
-      USING ERRCODE = '22023';
+    RAISE EXCEPTION 'NIK karyawan wajib diisi.' USING ERRCODE = '22023';
   END IF;
 
   SELECT * INTO v_target_emp
@@ -6174,8 +5692,7 @@ BEGIN
   ORDER BY (k.employee_id = v_emp_id_clean) DESC
   LIMIT 1;
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Karyawan % tidak ditemukan.', v_emp_id_clean
-      USING ERRCODE = 'P0002';
+    RAISE EXCEPTION 'Karyawan % tidak ditemukan.', v_emp_id_clean USING ERRCODE = 'P0002';
   END IF;
 
   SELECT h.branch INTO v_branch
@@ -6187,13 +5704,12 @@ BEGIN
   LIMIT 1;
   v_branch := coalesce(nullif(btrim(v_branch), ''), nullif(btrim(v_target_emp.branch), ''), 'Pusat');
 
-  -- ===== NORMALISASI AREA, LOKASI, MODE & KODE KEHADIRAN =====
   IF v_area_raw <> '' THEN
     IF v_area_raw ~* 'surabaya.*sekitar|area\s*sekitar|^sby$' THEN
       v_area := 'Area Sekitar';
       v_area_code := 'SBY';
-    ELSIF v_area_raw ~* '^area\s*(lain|lainnya|other)\b|^ax$' THEN
-      v_area := 'Area lainnya';
+    ELSIF v_area_raw ~* '^area\s*(lain|lainnya|other|5)\b|^(ax|a5)$' THEN
+      v_area := 'Area Lain';
       v_area_code := 'AX';
     ELSIF v_area_raw ~* '^area\s*1\b|^a1$' THEN
       v_area := 'Area 1';
@@ -6211,7 +5727,7 @@ BEGIN
       v_area := '';
       v_area_code := '';
     ELSE
-      v_area := v_area_raw;
+      v_area := coalesce(public.rh_normalize_absensi_area(v_area_raw, NULL, NULL, p_is_outside), '');
     END IF;
   END IF;
 
@@ -6223,33 +5739,6 @@ BEGIN
   IF NOT v_is_outside THEN
     v_area := '';
     v_area_code := '';
-  END IF;
-
-  -- Selaraskan nilai area untuk kolom public.absensi.area dengan absensi_area_check yang aktif
-  SELECT coalesce(string_agg(pg_catalog.pg_get_constraintdef(c.oid), ' ; '), '')
-  INTO v_area_chk_def
-  FROM pg_catalog.pg_constraint c
-  WHERE c.conrelid = 'public.absensi'::regclass
-    AND c.contype = 'c'
-    AND c.conname ~* 'area';
-
-  v_area_db := v_area;
-  IF NOT v_is_outside OR v_area_db = '' THEN
-    v_area_db := '';
-  ELSIF v_area_code = 'SBY' THEN
-    IF v_area_chk_def <> '' AND v_area_chk_def ~* 'Surabaya' AND v_area_chk_def !~* 'Area Sekitar' THEN
-      v_area_db := 'Surabaya & sekitarnya';
-    ELSE
-      v_area_db := 'Area Sekitar';
-    END IF;
-  ELSIF v_area_code = 'AX' THEN
-    IF v_area_chk_def <> '' AND v_area_chk_def ~* 'Area Lain' AND v_area_chk_def !~* 'Area lainnya' THEN
-      v_area_db := 'Area Lain';
-    ELSE
-      v_area_db := 'Area lainnya';
-    END IF;
-  ELSIF v_area_code NOT IN ('A1', 'A2', 'A3', 'A4') AND v_area_chk_def <> '' THEN
-    v_area_db := '';
   END IF;
 
   IF v_mode = 'STANDBY' THEN
@@ -6269,6 +5758,7 @@ BEGIN
     v_att_code := CASE
       WHEN v_area_code IN ('A1', 'A2', 'A3', 'A4') THEN 'DL' || substr(v_area_code, 2, 1)
       WHEN v_area_code = 'AX' THEN 'DLL'
+      WHEN v_area_code = 'SBY' THEN 'H'
       ELSE ''
     END;
   ELSE
@@ -6296,18 +5786,9 @@ BEGIN
 
   v_final_catatan := btrim(trim(v_markers || ' ' || coalesce(v_clean_note, '')));
 
-  SELECT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'absensi' AND column_name = 'area'
-  ) INTO v_has_area_col;
-  SELECT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'absensi' AND column_name = 'attendance_mode'
-  ) INTO v_has_mode_col;
-  SELECT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'absensi' AND column_name = 'attendance_code'
-  ) INTO v_has_code_col;
+  SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='absensi' AND column_name='area') INTO v_has_area_col;
+  SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='absensi' AND column_name='attendance_mode') INTO v_has_mode_col;
+  SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='absensi' AND column_name='attendance_code') INTO v_has_code_col;
 
   PERFORM set_config('app.reholz_admin_adjustment', '1', true);
 
@@ -6331,8 +5812,7 @@ BEGIN
     END IF;
 
     IF NOT FOUND THEN
-      RAISE EXCEPTION 'Catatan presensi target tidak ditemukan untuk diperbarui.'
-        USING ERRCODE = 'P0002';
+      RAISE EXCEPTION 'Catatan presensi target tidak ditemukan untuk diperbarui.' USING ERRCODE = 'P0002';
     END IF;
 
     v_target_id := v_row.id;
@@ -6340,86 +5820,48 @@ BEGIN
     IF v_status IS NULL THEN
       v_status := coalesce(nullif(upper(btrim(v_row.status_approval)), ''), 'VALID');
     END IF;
-    IF v_status NOT IN ('VALID', 'PENDING_ATASAN', 'PENDING_HR', 'DITOLAK', 'DITOLAK_ATASAN', 'DITOLAK_HR') THEN
-      RAISE EXCEPTION 'Status validasi tidak valid: %.', v_status
-        USING ERRCODE = '22023';
+    IF v_status NOT IN ('VALID', 'DISETUJUI', 'PENDING_ATASAN', 'PENDING_HR', 'DITOLAK', 'DITOLAK_ATASAN', 'DITOLAK_HR') THEN
+      RAISE EXCEPTION 'Status validasi tidak valid: %.', v_status USING ERRCODE = '22023';
     END IF;
 
     v_approval_required := v_status IN ('PENDING_ATASAN', 'PENDING_HR');
-    v_distance := CASE
-      WHEN v_is_outside THEN greatest(coalesce(v_row.distance_m, 0), 500)
-      ELSE 0
-    END;
+    v_distance := CASE WHEN v_is_outside THEN greatest(coalesce(v_row.distance_m, 0), 500) ELSE 0 END;
 
-    -- Pertahankan catatan lama apabila pemanggil menggunakan signature 8-parameter tanpa p_catatan
     IF p_catatan IS NULL AND p_area IS NULL AND p_is_outside IS NULL AND p_attendance_mode IS NULL THEN
       v_final_catatan := v_row.catatan;
       v_is_outside := coalesce(v_row.outside_location, false);
       v_distance := coalesce(v_row.distance_m, 0);
-      v_area_db := nullif(btrim(coalesce(to_jsonb(v_row)->>'area', '')), '');
+      v_area := coalesce(public.rh_normalize_absensi_area(to_jsonb(v_row)->>'area', v_row.catatan, to_jsonb(v_row)->>'attendance_code', v_is_outside), '');
     END IF;
 
-    -- Eksekusi UPDATE atomik satu pernyataan agar outside_location dan area selalu sinkron
-    -- sekaligus (tidak memicu absensi_area_check antar-kolom).
     EXECUTE
       'UPDATE public.absensi SET ' ||
       'tanggal = $1, jam = $2, timestamp = $3, tipe = $4, catatan = $5, ' ||
       'outside_location = $6, branch_target = $7, distance_m = $8, ' ||
       'status_approval = $9, approval_required = $10, atasan_id = $11' ||
-      CASE
-        WHEN v_has_area_col AND (p_area IS NOT NULL OR p_is_outside IS NOT NULL)
-        THEN ', area = $12'
-        ELSE ''
-      END ||
-      CASE
-        WHEN v_has_mode_col AND p_attendance_mode IS NOT NULL
-        THEN ', attendance_mode = $13'
-        ELSE ''
-      END ||
-      CASE
-        WHEN v_has_code_col AND (p_area IS NOT NULL OR p_is_outside IS NOT NULL OR p_attendance_mode IS NOT NULL)
-        THEN ', attendance_code = $14'
-        ELSE ''
-      END ||
+      CASE WHEN v_has_area_col AND (p_area IS NOT NULL OR p_is_outside IS NOT NULL) THEN ', area = $12' ELSE '' END ||
+      CASE WHEN v_has_mode_col AND p_attendance_mode IS NOT NULL THEN ', attendance_mode = $13' ELSE '' END ||
+      CASE WHEN v_has_code_col AND (p_area IS NOT NULL OR p_is_outside IS NOT NULL OR p_attendance_mode IS NOT NULL) THEN ', attendance_code = $14' ELSE '' END ||
       ' WHERE id = $15'
     USING
-      p_date,
-      v_time,
-      v_ts,
-      v_type,
-      v_final_catatan,
-      v_is_outside,
-      coalesce(nullif(btrim(v_row.branch_target), ''), v_branch),
-      v_distance,
-      v_status,
-      v_approval_required,
-      CASE
-        WHEN v_approval_required THEN coalesce(v_row.atasan_id, v_target_emp.approval_line_id)
-        ELSE v_row.atasan_id
-      END,
-      CASE WHEN v_is_outside THEN nullif(v_area_db, '') ELSE NULL END,
+      p_date, v_time, v_ts, v_type, v_final_catatan,
+      v_is_outside, coalesce(nullif(btrim(v_row.branch_target), ''), v_branch), v_distance,
+      v_status, v_approval_required,
+      CASE WHEN v_approval_required THEN coalesce(v_row.atasan_id, v_target_emp.approval_line_id) ELSE v_row.atasan_id END,
+      CASE WHEN v_is_outside THEN nullif(v_area, '') ELSE NULL END,
       v_mode,
       nullif(v_att_code, ''),
       v_target_id;
-
   ELSE
-    -- INSERT historis
-    IF p_date >= v_today_wib THEN
-      RAISE EXCEPTION 'Penambahan absensi historis hanya untuk tanggal sebelum hari ini.'
-        USING ERRCODE = '22023';
-    END IF;
-
     v_status := coalesce(nullif(upper(btrim(coalesce(p_status_approval, ''))), ''), 'VALID');
-    IF v_status NOT IN ('VALID', 'PENDING_ATASAN', 'PENDING_HR', 'DITOLAK', 'DITOLAK_ATASAN', 'DITOLAK_HR') THEN
-      RAISE EXCEPTION 'Status validasi tidak valid: %.', v_status
-        USING ERRCODE = '22023';
+    IF v_status NOT IN ('VALID', 'DISETUJUI', 'PENDING_ATASAN', 'PENDING_HR', 'DITOLAK', 'DITOLAK_ATASAN', 'DITOLAK_HR') THEN
+      RAISE EXCEPTION 'Status validasi tidak valid: %.', v_status USING ERRCODE = '22023';
     END IF;
 
     v_approval_required := v_status IN ('PENDING_ATASAN', 'PENDING_HR');
     v_distance := CASE WHEN v_is_outside THEN 500 ELSE 0 END;
     v_target_id := 'ABS-ADJ-' || to_char(p_date, 'YYYYMMDD') || replace(to_char(v_time, 'HH24MISS'), ':', '') || '-' || v_target_emp.employee_id;
 
-    -- Eksekusi INSERT atomik satu pernyataan menyertakan area, attendance_mode, dan attendance_code
     EXECUTE
       'INSERT INTO public.absensi (' ||
       'id, employee_id, tanggal, jam, timestamp, tipe, catatan, branch_target, distance_m, outside_location, ' ||
@@ -6434,20 +5876,11 @@ BEGIN
       CASE WHEN v_has_code_col THEN ', $16' ELSE '' END ||
       ')'
     USING
-      v_target_id,
-      v_target_emp.employee_id,
-      p_date,
-      v_time,
-      v_ts,
-      v_type,
-      v_final_catatan,
-      v_branch,
-      v_distance,
-      v_is_outside,
-      v_status,
+      v_target_id, v_target_emp.employee_id, p_date, v_time, v_ts, v_type, v_final_catatan,
+      v_branch, v_distance, v_is_outside, v_status,
       CASE WHEN v_approval_required THEN v_target_emp.approval_line_id ELSE NULL END,
       v_approval_required,
-      CASE WHEN v_has_area_col THEN CASE WHEN v_is_outside THEN nullif(v_area_db, '') ELSE NULL END ELSE NULL END,
+      CASE WHEN v_has_area_col THEN CASE WHEN v_is_outside THEN nullif(v_area, '') ELSE NULL END ELSE NULL END,
       CASE WHEN v_has_mode_col THEN v_mode ELSE NULL END,
       nullif(v_att_code, '');
   END IF;
@@ -6456,21 +5889,14 @@ BEGIN
 
   v_log_detail := format(
     '%s %s %s %s jam=%s lokasi=%s mode=%s status=%s alasan=%s',
-    v_action,
-    v_target_emp.employee_id,
-    p_date,
-    v_type,
-    to_char(v_time, 'HH24:MI'),
+    v_action, v_target_emp.employee_id, p_date, v_type, to_char(v_time, 'HH24:MI'),
     CASE WHEN v_is_outside THEN coalesce(nullif(v_area, ''), 'Luar Kantor') ELSE 'Dalam Kantor' END,
-    v_mode,
-    v_status,
-    v_reason
+    v_mode, v_status, v_reason
   );
 
   BEGIN
     PERFORM public.log_activity(p_token, v_action, 'PENYESUAIAN_ABSENSI', v_target_id, left(v_log_detail, 480), 'OK');
-  EXCEPTION WHEN OTHERS THEN
-    NULL;
+  EXCEPTION WHEN OTHERS THEN NULL;
   END;
 
   RETURN jsonb_build_object(
@@ -6787,14 +6213,12 @@ BEGIN
      OR coalesce((p_config->>'phone_daily')::numeric, -1) < 0
      OR coalesce((p_config->>'phone_cap')::numeric, -1) < 0
      OR coalesce((p_config->>'phone_threshold')::integer, 0) < 1
-     OR coalesce((p_config->>'piket_hourly_rate')::numeric, -1) <> 15000
-     OR coalesce((p_config->>'piket_min_hours')::integer, 0) <> 4
-     OR coalesce((p_config->>'piket_max_hours')::integer, 0) <> 8
-     OR coalesce(p_config->>'piket_rounding','FLOOR_HOUR') <> 'FLOOR_HOUR' THEN
+     OR coalesce((p_config->>'piket_hourly_rate')::numeric, -1) < 0
+     OR coalesce((p_config->>'piket_min_hours')::integer, 0) < 1
+     OR coalesce((p_config->>'piket_max_hours')::integer, 0) < coalesce((p_config->>'piket_min_hours')::integer, 1) THEN
     RAISE EXCEPTION 'Nilai formula tidak valid. Periksa nominal, ambang hari, dan aturan Piket.' USING ERRCODE = '22023';
   END IF;
 
-  -- Validate all configured rates as non-negative numbers; no string or code injection.
   FOR v_pair IN
     SELECT kv.key AS area_key, rate.key AS job_key, rate.value AS rate_value
     FROM jsonb_each(p_config->'outside_rates') kv
@@ -6805,7 +6229,6 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- Serialize version allocation so two concurrent saves cannot reuse a version number.
   PERFORM pg_advisory_xact_lock(hashtext('public.incentive_formula_versions'));
   SELECT coalesce(max(version_no),0)+1 INTO v_version FROM public.incentive_formula_versions;
   INSERT INTO public.incentive_formula_versions
@@ -6813,7 +6236,7 @@ BEGIN
   VALUES
     (v_version, v_effective, p_config, 'Disimpan melalui Formula Insentif.', v_emp.employee_id);
   RETURN jsonb_build_object('ok', true, 'version', v_version, 'effective_from', v_effective,
-    'message', 'Formula berhasil disimpan sebagai versi baru. Versi sebelumnya tetap tersedia.');
+    'message', 'Formula berhasil disimpan sebagai versi baru.');
 END;
 $$;
 
@@ -7520,6 +6943,10 @@ CREATE TABLE public.karyawan (
     place_of_birth text,
     education text,
     religion text,
+    deactivated_at date,
+    deactivation_reason text,
+    deactivation_category text,
+    deactivation_note text,
     CONSTRAINT karyawan_role_allowed_v13_chk CHECK ((upper(COALESCE(role, ''::text)) = ANY (ARRAY['KARYAWAN'::text, 'HR'::text, 'ADMIN'::text, 'SUPERADMIN'::text]))),
     CONSTRAINT karyawan_role_check CHECK ((role = ANY (ARRAY['KARYAWAN'::text, 'HR'::text, 'ADMIN'::text, 'SUPERADMIN'::text]))),
     CONSTRAINT karyawan_status_akun_check CHECK ((status_akun = ANY (ARRAY['AKTIF'::text, 'NONAKTIF'::text])))
@@ -7608,18 +7035,24 @@ $$;
 CREATE FUNCTION public.hris_incentive_calculate(p_start_date date, p_end_date date, p_employee_id text DEFAULT NULL::text) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public'
-    AS $$
+    AS $_$
 DECLARE
   v_formula public.incentive_formula_versions%ROWTYPE;
   v_records jsonb;
   v_cfg jsonb;
-  v_reimbursement_entertain_limit numeric(14,2);
-  v_reimbursement_transport_limit numeric(14,2);
+  v_reimbursement_entertain_limit numeric(14,2) := 0;
+  v_reimbursement_transport_limit numeric(14,2) := 0;
+  v_pm_pasuruan_rate numeric := 0;
+  v_family_trip_rate numeric := 360000;
+  v_today_wib date := (timezone('Asia/Jakarta', now()))::date;
+  v_is_period_ended boolean := false;
 BEGIN
   IF p_start_date IS NULL OR p_end_date IS NULL OR p_start_date > p_end_date
      OR (p_end_date - p_start_date) > 62 THEN
     RAISE EXCEPTION 'Rentang periode insentif tidak valid (maksimal 63 hari inklusif).' USING ERRCODE = '22023';
   END IF;
+  v_is_period_ended := (v_today_wib >= p_end_date);
+
   SELECT * INTO v_formula
   FROM public.incentive_formula_versions
   WHERE effective_from <= p_end_date
@@ -7629,7 +7062,21 @@ BEGIN
     RAISE EXCEPTION 'Belum ada formula yang efektif untuk periode ini. Simpan formula backend terlebih dahulu.' USING ERRCODE = 'P0002';
   END IF;
   v_cfg := v_formula.config;
-  SELECT entertain_limit,transport_limit INTO v_reimbursement_entertain_limit,v_reimbursement_transport_limit
+
+  IF nullif(btrim(coalesce(v_cfg->>'extra_transport_pm_pasuruan', '')), '') IS NOT NULL THEN
+    v_pm_pasuruan_rate := greatest(0, (v_cfg->>'extra_transport_pm_pasuruan')::numeric);
+  ELSIF nullif(btrim(coalesce(v_cfg->'extras'->>'extra_transport', '')), '') IS NOT NULL THEN
+    v_pm_pasuruan_rate := greatest(0, (v_cfg->'extras'->>'extra_transport')::numeric);
+  END IF;
+
+  IF nullif(btrim(coalesce(v_cfg->>'family_trip_amount', '')), '') IS NOT NULL THEN
+    v_family_trip_rate := greatest(0, (v_cfg->>'family_trip_amount')::numeric);
+  ELSIF nullif(btrim(coalesce(v_cfg->'extras'->>'family_trip', '')), '') IS NOT NULL THEN
+    v_family_trip_rate := greatest(0, (v_cfg->'extras'->>'family_trip')::numeric);
+  END IF;
+
+  SELECT COALESCE(entertain_limit, 0), COALESCE(transport_limit, 0)
+  INTO v_reimbursement_entertain_limit, v_reimbursement_transport_limit
   FROM public.incentive_reimbursement_limits WHERE id=1;
 
   WITH employees AS (
@@ -7650,7 +7097,8 @@ BEGIN
     WHERE a.tanggal BETWEEN p_start_date AND p_end_date
   ), daily0 AS (
     SELECT
-      a.employee_id, a.tanggal,
+      a.employee_id,
+      a.tanggal,
       min(a.jam) FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')) AS clock_in,
       max(a.jam) FILTER (WHERE a.tipe='PULANG' AND a.status_approval IN ('VALID','DISETUJUI')) AS clock_out,
       max(a.status_approval) FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')) AS clock_in_status,
@@ -7659,19 +7107,51 @@ BEGIN
       bool_or(a.tipe='PULANG' AND a.status_approval IN ('VALID','DISETUJUI')) AS valid_clock_out,
       bool_or(a.status_approval IN ('VALID','DISETUJUI')) AS any_final,
       bool_or(a.status_approval IN ('PENDING_ATASAN','PENDING_HR')) AS has_pending,
-      bool_or(a.status_approval IN ('DITOLAK_ATASAN','DITOLAK_HR')) AS has_rejected,
+      bool_or(a.status_approval IN ('DITOLAK_ATASAN','DITOLAK_HR','DITOLAK')) AS has_rejected,
       bool_or(a.outside_location) FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')) AS clock_in_outside,
       bool_or(a.outside_location) FILTER (WHERE a.tipe='PULANG' AND a.status_approval IN ('VALID','DISETUJUI')) AS clock_out_outside,
-      COALESCE(
-        max(a.area) FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI') AND a.outside_location IS TRUE AND a.area IS NOT NULL),
-        max(a.area) FILTER (WHERE a.tipe='PULANG' AND a.status_approval IN ('VALID','DISETUJUI') AND a.outside_location IS TRUE AND a.area IS NOT NULL)
+      public.rh_normalize_absensi_area(
+        COALESCE(
+          max(a.area) FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI') AND a.outside_location IS TRUE AND a.area IS NOT NULL),
+          max(a.area) FILTER (WHERE a.tipe='PULANG' AND a.status_approval IN ('VALID','DISETUJUI') AND a.outside_location IS TRUE AND a.area IS NOT NULL)
+        ),
+        COALESCE(
+          max(a.catatan) FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')),
+          max(a.catatan) FILTER (WHERE a.tipe='PULANG' AND a.status_approval IN ('VALID','DISETUJUI'))
+        ),
+        NULL,
+        bool_or(a.outside_location) FILTER (WHERE a.status_approval IN ('VALID','DISETUJUI'))
       ) AS area,
-      count(DISTINCT a.area) FILTER (WHERE a.tipe IN ('MASUK','PULANG') AND a.status_approval IN ('VALID','DISETUJUI') AND a.outside_location IS TRUE AND a.area IS NOT NULL) AS area_count,
-      substring(max(a.catatan) FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI'))
-        FROM '\[\[RHATT=(P[1-5]?|SDL[1-5]|SDLL)\]\]') AS attendance_marker,
+      count(DISTINCT public.rh_normalize_absensi_area(a.area, a.catatan, NULL, a.outside_location))
+        FILTER (
+          WHERE a.tipe IN ('MASUK','PULANG')
+            AND a.status_approval IN ('VALID','DISETUJUI')
+            AND a.outside_location IS TRUE
+            AND public.rh_normalize_absensi_area(a.area, a.catatan, NULL, a.outside_location) IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')
+        ) AS area_count,
+      CASE
+        upper(coalesce(
+          max(substring(COALESCE(a.catatan,'') FROM '\[\[RHATT=(H|P[1-5]?|PL|SDL[1-5]|SDLL|DL[1-5]|DLL)\]\]'))
+            FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')),
+          max(substring(COALESCE(a.catatan,'') FROM '\[\[RHATT=(H|P[1-5]?|PL|SDL[1-5]|SDLL|DL[1-5]|DLL)\]\]'))
+            FILTER (WHERE a.tipe='PULANG' AND a.status_approval IN ('VALID','DISETUJUI')),
+          ''
+        ))
+        WHEN 'P5' THEN 'PL'
+        WHEN 'SDL5' THEN 'SDLL'
+        WHEN 'DL5' THEN 'DLL'
+        ELSE nullif(upper(coalesce(
+          max(substring(COALESCE(a.catatan,'') FROM '\[\[RHATT=(H|P[1-5]?|PL|SDL[1-5]|SDLL|DL[1-5]|DLL)\]\]'))
+            FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')),
+          max(substring(COALESCE(a.catatan,'') FROM '\[\[RHATT=(H|P[1-5]?|PL|SDL[1-5]|SDLL|DL[1-5]|DLL)\]\]'))
+            FILTER (WHERE a.tipe='PULANG' AND a.status_approval IN ('VALID','DISETUJUI')),
+          ''
+        )), '')
+      END AS attendance_marker,
       max(a.punctuality_status) FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')) AS punctuality_status,
       max(a.scheduled_check_in_snapshot) FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')) AS scheduled_check_in,
       max(a.late_tolerance_minutes_snapshot) FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')) AS late_tolerance_minutes,
+      max(a.branch_target) FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')) AS branch_target,
       count(*) AS event_count,
       string_agg(DISTINCT a.status_approval, ', ' ORDER BY a.status_approval) AS statuses
     FROM raw_events a
@@ -7710,9 +7190,11 @@ BEGIN
       FALSE AS valid_clock_in, FALSE AS valid_clock_out, FALSE AS any_final,
       FALSE AS has_pending, FALSE AS has_rejected,
       FALSE AS clock_in_outside, FALSE AS clock_out_outside,
-      c.area_sakit::text AS area, 1::bigint AS area_count,
+      public.rh_normalize_absensi_area(c.area_sakit, NULL, NULL, TRUE) AS area,
+      1::bigint AS area_count,
       NULL::text AS attendance_marker, NULL::text AS punctuality_status,
       NULL::time AS scheduled_check_in, NULL::integer AS late_tolerance_minutes,
+      NULL::text AS branch_target,
       0::bigint AS event_count, 'APPROVED_SDR_DL'::text AS statuses,
       TRUE AS sick_outside
     FROM public.pengajuan_cuti c
@@ -7739,26 +7221,21 @@ BEGIN
         AND (sr.effective_to IS NULL OR sr.effective_to>=g.dt::date)
         AND (
           dt_resolved.day_type NOT IN ('SUNDAY','NATIONAL_HOLIDAY','DAY_OFF')
-          OR (EXTRACT(ISODOW FROM g.dt::date)::integer=7
-              AND dt_resolved.day_type='WORKING_DAY')
+          OR (EXTRACT(ISODOW FROM g.dt::date)::integer=7 AND dt_resolved.day_type='WORKING_DAY')
         )
         AND (
           sr.day_of_week=EXTRACT(ISODOW FROM g.dt::date)::integer
-          OR (EXTRACT(ISODOW FROM g.dt::date)::integer=7
-              AND dt_resolved.day_type='WORKING_DAY'
-              AND sr.day_of_week BETWEEN 1 AND 6 AND sr.is_workday=TRUE)
+          OR (EXTRACT(ISODOW FROM g.dt::date)::integer=7 AND dt_resolved.day_type='WORKING_DAY' AND sr.day_of_week BETWEEN 1 AND 6 AND sr.is_workday=TRUE)
         )
         AND NOT (
-          EXTRACT(ISODOW FROM g.dt::date)::integer=7
-          AND dt_resolved.day_type='WORKING_DAY'
-          AND sr.day_of_week=7 AND sr.is_workday=FALSE
+          EXTRACT(ISODOW FROM g.dt::date)::integer=7 AND dt_resolved.day_type='WORKING_DAY' AND sr.day_of_week=7 AND sr.is_workday=FALSE
         )
       ORDER BY CASE WHEN sr.day_of_week=EXTRACT(ISODOW FROM g.dt::date)::integer THEN 0 ELSE 1 END,
                sr.effective_from DESC,sr.day_of_week
       LIMIT 1
     ) schedule_for_day ON schedule_for_day.is_workday=TRUE
     WHERE c.kode_cuti='SDR' AND c.dinas_luar_sakit IS TRUE
-      AND c.area_sakit IN ('Area 1','Area 2','Area 3','Area 4','Area lainnya')
+      AND public.rh_normalize_absensi_area(c.area_sakit, NULL, NULL, TRUE) IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')
       AND c.status_atasan='DISETUJUI' AND c.status_hr='DISETUJUI'
       AND g.dt::date BETWEEN p_start_date AND p_end_date
       AND NOT EXISTS (SELECT 1 FROM daily0 d WHERE d.employee_id=c.employee_id AND d.tanggal=g.dt::date)
@@ -7768,25 +7245,29 @@ BEGIN
         AND c.kode_cuti='SDR' AND c.dinas_luar_sakit IS TRUE AND c.area_sakit IS NOT NULL
         AND c.status_atasan='DISETUJUI' AND c.status_hr='DISETUJUI'
         AND c.tanggal_mulai<=d.tanggal AND c.tanggal_selesai>=d.tanggal) AS sick_outside,
-      COALESCE((SELECT c.area_sakit FROM public.pengajuan_cuti c WHERE c.employee_id=d.employee_id
-        AND c.kode_cuti='SDR' AND c.dinas_luar_sakit IS TRUE AND c.area_sakit IS NOT NULL
-        AND c.status_atasan='DISETUJUI' AND c.status_hr='DISETUJUI'
-        AND c.tanggal_mulai<=d.tanggal AND c.tanggal_selesai>=d.tanggal
-        ORDER BY c.tanggal_mulai DESC, c."timestamp" DESC LIMIT 1),d.area) AS effective_area
+      COALESCE(
+        (SELECT public.rh_normalize_absensi_area(c.area_sakit, NULL, NULL, TRUE)
+         FROM public.pengajuan_cuti c WHERE c.employee_id=d.employee_id
+           AND c.kode_cuti='SDR' AND c.dinas_luar_sakit IS TRUE AND c.area_sakit IS NOT NULL
+           AND c.status_atasan='DISETUJUI' AND c.status_hr='DISETUJUI'
+           AND c.tanggal_mulai<=d.tanggal AND c.tanggal_selesai>=d.tanggal
+         ORDER BY c.tanggal_mulai DESC, c."timestamp" DESC LIMIT 1),
+        d.area
+      ) AS effective_area
     FROM daily0 d
     UNION ALL
     SELECT sd.*, sd.area AS effective_area FROM sick_outside_days sd
   ), day0 AS (
     SELECT d.*,
       CASE WHEN d.sick_outside THEN TRUE
-           WHEN d.effective_area='Surabaya & Sekitarnya' THEN FALSE
+           WHEN d.effective_area = 'Area Sekitar' THEN FALSE
            ELSE (coalesce(d.clock_in_outside,false) OR coalesce(d.clock_out_outside,false)) END AS outside_flag,
       EXISTS (
         SELECT 1 FROM public.pengajuan_cuti c
         WHERE c.employee_id=d.employee_id
           AND c.status_atasan='DISETUJUI' AND c.status_hr='DISETUJUI'
           AND c.tanggal_mulai <= d.tanggal AND c.tanggal_selesai >= d.tanggal
-          AND NOT (d.sick_outside AND c.kode_cuti='SDR' AND c.dinas_luar_sakit IS TRUE AND c.area_sakit=d.effective_area)
+          AND NOT (d.sick_outside AND c.kode_cuti='SDR' AND c.dinas_luar_sakit IS TRUE)
       ) AS timeoff_conflict
     FROM daily_seed d
   ), classified AS (
@@ -7796,20 +7277,21 @@ BEGIN
         WHEN d.sick_outside AND d.effective_area='Area 2' THEN 'SDR-DL2'
         WHEN d.sick_outside AND d.effective_area='Area 3' THEN 'SDR-DL3'
         WHEN d.sick_outside AND d.effective_area='Area 4' THEN 'SDR-DL4'
-        WHEN d.sick_outside AND d.effective_area='Area lainnya' THEN 'SDR-DLL'
-        WHEN d.attendance_marker IS NOT NULL THEN d.attendance_marker
+        WHEN d.sick_outside AND d.effective_area='Area Lain' THEN 'SDR-DLL'
+        WHEN d.attendance_marker IS NOT NULL AND d.attendance_marker <> 'H' THEN d.attendance_marker
+        WHEN d.effective_area = 'Area Sekitar' AND d.any_final THEN 'H'
         WHEN d.outside_flag AND d.effective_area='Area 1' THEN 'DL1'
         WHEN d.outside_flag AND d.effective_area='Area 2' THEN 'DL2'
         WHEN d.outside_flag AND d.effective_area='Area 3' THEN 'DL3'
         WHEN d.outside_flag AND d.effective_area='Area 4' THEN 'DL4'
-        WHEN d.outside_flag AND d.effective_area='Area lainnya' THEN 'DL5'
+        WHEN d.outside_flag AND d.effective_area='Area Lain' THEN 'DLL'
         WHEN d.any_final THEN 'H'
         ELSE '—'
       END AS attendance_code,
       CASE d.effective_area
         WHEN 'Area 1' THEN 'AREA 1' WHEN 'Area 2' THEN 'AREA 2'
         WHEN 'Area 3' THEN 'AREA 3' WHEN 'Area 4' THEN 'AREA 4'
-        WHEN 'Area lainnya' THEN 'AREA LAIN' ELSE NULL END AS area_rate_key,
+        WHEN 'Area Lain' THEN 'AREA LAIN' ELSE NULL END AS area_rate_key,
       CASE
         WHEN d.punctuality_status IN ('EARLY','ON_TIME') THEN TRUE
         WHEN d.punctuality_status='LATE' THEN FALSE
@@ -7821,30 +7303,35 @@ BEGIN
     FROM day0 d
   ), rated AS (
     SELECT c.*,
-      CASE WHEN c.sick_outside OR (c.attendance_code IN ('SDL1','SDL2','SDL3','SDL4','SDL5','SDLL')
-                 AND coalesce((v_cfg->'eligibility'->>'standby_as_outside')::boolean,true))
-          OR (c.outside_flag AND c.attendance_code IN ('DL1','DL2','DL3','DL4','DL5'))
+      UPPER(COALESCE(e.job_code,'')) AS emp_job_code,
+      (UPPER(COALESCE(e.job_code,'')) IN ('HYBRID','WFA')) AS is_flexible_no_allowance,
+      CASE WHEN c.sick_outside
+           OR (c.attendance_code IN ('SDL1','SDL2','SDL3','SDL4','SDLL')
+               AND coalesce((v_cfg->'eligibility'->>'standby_as_outside')::boolean,true))
+           OR (c.outside_flag AND c.attendance_code IN ('DL1','DL2','DL3','DL4','DLL'))
         THEN NULLIF(v_cfg->'outside_rates'->c.area_rate_key->>upper(coalesce(e.job_code,'')),'')::numeric
         ELSE NULL END AS outside_rate,
-      (NOT c.sick_outside AND (c.attendance_marker = 'P' OR c.attendance_marker IN ('P1','P2','P3','P4','P5'))) AS is_picket,
-      (NOT c.sick_outside AND c.attendance_marker IN ('SDL1','SDL2','SDL3','SDL4','SDL5','SDLL')) AS is_standby,
+      (NOT c.sick_outside AND (c.attendance_marker = 'P' OR c.attendance_marker IN ('P1','P2','P3','P4','PL'))) AS is_picket,
+      (NOT c.sick_outside AND c.attendance_marker IN ('SDL1','SDL2','SDL3','SDL4','SDLL')) AS is_standby,
       (c.any_final AND NOT c.timeoff_conflict AND NOT c.sick_outside) AS attendance_eligible,
       (c.any_final AND NOT c.timeoff_conflict AND NOT c.sick_outside AND NOT c.outside_flag
-        AND coalesce(c.attendance_marker,'') NOT IN ('P1','P2','P3','P4','P5','SDL1','SDL2','SDL3','SDL4','SDL5','SDLL')) AS transport_eligible,
+        AND UPPER(COALESCE(e.job_code,'')) NOT IN ('HYBRID','WFA')
+        AND coalesce(c.attendance_marker,'') NOT IN ('P1','P2','P3','P4','PL','SDL1','SDL2','SDL3','SDL4','SDLL')) AS transport_eligible,
       (c.any_final AND NOT c.timeoff_conflict AND NOT c.sick_outside) AS phone_eligible,
       (c.valid_clock_in AND NOT c.timeoff_conflict AND NOT c.sick_outside AND NOT c.outside_flag
+        AND UPPER(COALESCE(e.job_code,'')) NOT IN ('HYBRID','WFA')
         AND c.on_time_by_snapshot) AS meal_eligible,
       ((c.sick_outside OR c.any_final) AND NOT c.timeoff_conflict AND (c.sick_outside OR c.area_count <= 1)
         AND (c.sick_outside OR c.outside_flag) AND c.area_rate_key IS NOT NULL
-        AND (c.sick_outside OR c.attendance_code IN ('DL1','DL2','DL3','DL4','DL5')
-          OR (c.attendance_code IN ('SDL1','SDL2','SDL3','SDL4','SDL5','SDLL')
+        AND (c.sick_outside OR c.attendance_code IN ('DL1','DL2','DL3','DL4','DLL')
+          OR (c.attendance_code IN ('SDL1','SDL2','SDL3','SDL4','SDLL')
             AND coalesce((v_cfg->'eligibility'->>'standby_as_outside')::boolean,true)))) AS outside_eligible,
       CASE
         WHEN NOT c.sick_outside AND c.clock_in IS NOT NULL AND c.clock_out IS NOT NULL AND c.clock_out > c.clock_in
-         AND c.clock_in_status='DISETUJUI' AND c.clock_out_status IN ('VALID','DISETUJUI')
+         AND c.clock_in_status IN ('VALID','DISETUJUI') AND c.clock_out_status IN ('VALID','DISETUJUI')
          AND NOT c.timeoff_conflict AND c.area_count <= 1
-         AND ((c.attendance_marker='P' AND (NOT coalesce(c.clock_in_outside,false) OR c.effective_area='Surabaya & Sekitarnya'))
-           OR (c.attendance_marker IN ('P1','P2','P3','P4','P5') AND coalesce(c.clock_in_outside,false)))
+         AND ((c.attendance_marker='P' AND (NOT coalesce(c.clock_in_outside,false) OR c.effective_area='Area Sekitar'))
+           OR (c.attendance_marker IN ('P1','P2','P3','P4','PL') AND coalesce(c.clock_in_outside,false)))
         THEN CASE
           WHEN floor(extract(epoch FROM (c.clock_out-c.clock_in))/3600)::integer >= coalesce((v_cfg->>'piket_min_hours')::integer,4)
           THEN least(coalesce((v_cfg->>'piket_max_hours')::integer,8),
@@ -7865,20 +7352,27 @@ BEGIN
       CASE WHEN r.is_picket AND r.picket_paid_hours >= coalesce((v_cfg->>'piket_min_hours')::integer,4)
         THEN r.picket_paid_hours * coalesce((v_cfg->>'piket_hourly_rate')::numeric,15000) ELSE 0 END AS picket_amount_day,
       (r.is_picket AND r.picket_paid_hours >= coalesce((v_cfg->>'piket_min_hours')::integer,4)) AS picket_eligible,
+      (UPPER(COALESCE(e.job_code,''))='PM'
+        AND regexp_replace(upper(btrim(coalesce(e.branch,''))), '\s+', ' ', 'g') <> 'PASURUAN'
+        AND regexp_replace(upper(btrim(coalesce(r.branch_target,''))), '\s+', ' ', 'g') = 'PASURUAN'
+        AND NOT r.outside_flag
+        AND r.any_final) AS pasuruan_visit_flag,
       array_remove(ARRAY[
         CASE WHEN r.timeoff_conflict THEN 'Konflik: ada absensi pada tanggal Time Off final; hari dikecualikan.' END,
         CASE WHEN r.area_count > 1 AND NOT r.sick_outside THEN 'Konflik area: lebih dari satu Area pada tanggal yang sama; tarif area dan Piket dikecualikan.' END,
         CASE WHEN r.has_pending THEN 'Ada event absensi yang masih menunggu approval; event pending tidak dihitung.' END,
         CASE WHEN r.has_rejected THEN 'Ada event absensi yang ditolak; event tersebut tidak dihitung.' END,
+        CASE WHEN r.is_flexible_no_allowance AND NOT r.outside_flag AND NOT r.sick_outside AND r.any_final
+          THEN 'Job Code ' || UPPER(COALESCE(e.job_code,'')) || ': tidak menerima uang makan & transport (jam kerja fleksibel).' END,
         CASE WHEN r.outside_flag AND NOT r.sick_outside AND r.area IS NULL THEN 'Dinas luar tanpa Area tervalidasi pada Clock In/Clock Out; tarif DL tidak dihitung.' END,
         CASE WHEN r.sick_outside AND (r.outside_rate IS NULL OR r.outside_rate <= 0) THEN 'Tarif SDR-DL belum aktif: periksa kombinasi Area dan Kode Jabatan pada Formula Insentif.' END,
         CASE WHEN r.outside_eligible AND (r.outside_rate IS NULL OR r.outside_rate <= 0) THEN 'Tarif DL untuk kombinasi Area/Job Code kosong atau nol; nominal tidak dibayarkan.' END,
-        CASE WHEN r.valid_clock_in AND r.clock_in IS NOT NULL AND r.punctuality_status IS NULL AND r.scheduled_check_in IS NULL THEN 'Uang makan tidak dihitung: snapshot jadwal masuk tidak tersedia.' END,
+        CASE WHEN r.valid_clock_in AND NOT r.is_flexible_no_allowance AND r.clock_in IS NOT NULL AND r.punctuality_status IS NULL AND r.scheduled_check_in IS NULL THEN 'Uang makan tidak dihitung: snapshot jadwal masuk tidak tersedia.' END,
         CASE WHEN r.is_picket AND (r.clock_in IS NULL OR r.clock_out IS NULL) THEN 'Piket belum memiliki pasangan Clock In dan Clock Out; jam Piket belum dapat dihitung.' END,
         CASE WHEN r.is_picket AND r.clock_in IS NOT NULL AND r.clock_out IS NOT NULL AND r.clock_out <= r.clock_in THEN 'Durasi Piket tidak valid: Clock Out tidak setelah Clock In.' END,
         CASE WHEN r.is_picket AND r.clock_in IS NOT NULL AND r.clock_out IS NOT NULL AND r.clock_out > r.clock_in
           AND r.picket_paid_hours < coalesce((v_cfg->>'piket_min_hours')::integer,4) THEN 'Durasi Piket di bawah 4 jam; nominal Piket Rp0.' END,
-        CASE WHEN r.is_picket AND r.clock_in_status IS DISTINCT FROM 'DISETUJUI' THEN 'Piket belum mendapat persetujuan final; nominal Piket tidak dihitung.' END,
+        CASE WHEN r.is_picket AND r.clock_in_status NOT IN ('VALID','DISETUJUI') THEN 'Piket belum mendapat persetujuan final; nominal Piket tidak dihitung.' END,
         CASE WHEN nullif(btrim(e.job_code),'') IS NULL AND r.outside_flag THEN 'Job Code kosong; tarif dinas luar tidak dihitung.' END
       ], NULL) AS day_warnings
     FROM rated r JOIN employees e ON e.employee_id=r.employee_id
@@ -7899,19 +7393,14 @@ BEGIN
         AND (sr.effective_to IS NULL OR sr.effective_to>=b.tanggal)
         AND (
           rdt.day_type NOT IN ('SUNDAY','NATIONAL_HOLIDAY','DAY_OFF')
-          OR (EXTRACT(ISODOW FROM b.tanggal)::integer=7
-              AND rdt.day_type='WORKING_DAY')
+          OR (EXTRACT(ISODOW FROM b.tanggal)::integer=7 AND rdt.day_type='WORKING_DAY')
         )
         AND (
           sr.day_of_week=EXTRACT(ISODOW FROM b.tanggal)::integer
-          OR (EXTRACT(ISODOW FROM b.tanggal)::integer=7
-              AND rdt.day_type='WORKING_DAY'
-              AND sr.day_of_week BETWEEN 1 AND 6 AND sr.is_workday=TRUE)
+          OR (EXTRACT(ISODOW FROM b.tanggal)::integer=7 AND rdt.day_type='WORKING_DAY' AND sr.day_of_week BETWEEN 1 AND 6 AND sr.is_workday=TRUE)
         )
         AND NOT (
-          EXTRACT(ISODOW FROM b.tanggal)::integer=7
-          AND rdt.day_type='WORKING_DAY'
-          AND sr.day_of_week=7 AND sr.is_workday=FALSE
+          EXTRACT(ISODOW FROM b.tanggal)::integer=7 AND rdt.day_type='WORKING_DAY' AND sr.day_of_week=7 AND sr.is_workday=FALSE
         )
       ORDER BY CASE WHEN sr.day_of_week=EXTRACT(ISODOW FROM b.tanggal)::integer THEN 0 ELSE 1 END,
                sr.effective_from DESC,sr.day_of_week
@@ -7927,13 +7416,14 @@ BEGIN
     LEFT JOIN LATERAL (
       SELECT
         BOOL_OR(a.status_approval IN ('VALID','DISETUJUI') AND a.outside_location IS TRUE
-          AND a.area IN ('Area 1','Area 2','Area 3','Area 4','Area lainnya')) AS outside_attendance,
+          AND public.rh_normalize_absensi_area(a.area, a.catatan, NULL, a.outside_location) IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')) AS outside_attendance,
         BOOL_OR(a.status_approval IN ('VALID','DISETUJUI')
-          AND NULLIF(BTRIM(a.branch_target),'') IS NOT NULL
-          AND LOWER(BTRIM(a.branch_target))=LOWER(BTRIM(pc.day_branch))
-          AND COALESCE(a.outside_location,FALSE)=FALSE) AS home_branch_attendance,
+          AND (
+            COALESCE(a.outside_location,FALSE)=FALSE
+            OR public.rh_normalize_absensi_area(a.area, a.catatan, NULL, a.outside_location) = 'Area Sekitar'
+          )) AS home_branch_attendance,
         BOOL_OR(a.status_approval IN ('VALID','DISETUJUI')
-          AND substring(COALESCE(a.catatan,'') FROM '\[\[RHATT=(P[1-5]?|SDL[1-5]|SDLL)\]\]') IS NOT NULL) AS special_dayoff_marker
+          AND upper(coalesce(substring(COALESCE(a.catatan,'') FROM '\[\[RHATT=(P[1-5]?|PL|SDL[1-5]|SDLL)\]\]'),'')) ~ '^(P[1-4]|PL|P5|SDL[1-5]|SDLL)$') AS special_dayoff_marker
       FROM raw_events a
       WHERE a.employee_id=pc.employee_id AND a.tanggal=pc.tanggal
     ) att ON TRUE
@@ -7942,7 +7432,7 @@ BEGIN
         SELECT 1 FROM public.pengajuan_cuti c
         WHERE c.employee_id=pc.employee_id AND c.kode_cuti='SDR'
           AND c.dinas_luar_sakit IS TRUE
-          AND c.area_sakit IN ('Area 1','Area 2','Area 3','Area 4','Area lainnya')
+          AND public.rh_normalize_absensi_area(c.area_sakit, NULL, NULL, TRUE) IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')
           AND c.status_atasan='DISETUJUI' AND c.status_hr='DISETUJUI'
           AND c.tanggal_mulai<=pc.tanggal AND c.tanggal_selesai>=pc.tanggal
       ) AS sick_outside
@@ -7959,8 +7449,7 @@ BEGIN
         'home_return',f.home_return_day,
         'standby_or_picket',f.special_dayoff_marker
       ) ORDER BY f.tanggal) FILTER (
-        WHERE f.is_workday
-           OR (NOT f.is_workday AND (f.special_dayoff_marker OR f.sick_outside_day))
+        WHERE f.is_workday OR (NOT f.is_workday AND (f.special_dayoff_marker OR f.sick_outside_day))
       ),'[]'::jsonb) AS family_trip_dates,
       COUNT(*) FILTER (WHERE NOT f.is_workday AND (f.special_dayoff_marker OR f.sick_outside_day)) AS special_off_days,
       COUNT(*) FILTER (WHERE f.day_type NOT IN ('SUNDAY','NATIONAL_HOLIDAY','DAY_OFF') AND NOT f.schedule_known) AS schedule_unknown_days
@@ -7972,9 +7461,13 @@ BEGIN
     FROM raw_events a
     JOIN employees e ON e.employee_id=a.employee_id
     WHERE UPPER(COALESCE(e.job_code,''))='PM'
-      AND LOWER(BTRIM(COALESCE(a.branch_target,'')))='pasuruan'
+      AND regexp_replace(upper(btrim(coalesce(e.branch,''))), '\s+', ' ', 'g') <> 'PASURUAN'
+      AND (
+        regexp_replace(upper(btrim(coalesce(a.branch_target,''))), '\s+', ' ', 'g') = 'PASURUAN'
+        OR coalesce(a.catatan,'') ~* '\bpasuruan\b'
+      )
       AND a.status_approval IN ('VALID','DISETUJUI')
-      AND COALESCE(a.outside_location,FALSE)=FALSE
+      AND COALESCE(public.rh_normalize_absensi_area(a.area, a.catatan, NULL, a.outside_location), '') !~* '^area\s*[1-4]'
       AND a.tipe IN ('MASUK','PULANG')
     GROUP BY a.employee_id,a.tanggal
   ), pm_pasuruan_period AS (
@@ -8022,13 +7515,18 @@ BEGIN
       count(*) FILTER (WHERE d.picket_eligible) AS picket_days,
       coalesce(sum(d.picket_paid_hours),0) AS picket_hours,
       coalesce(sum(d.picket_amount_day),0)::numeric(18,0) AS picket_amount,
-      CASE WHEN COALESCE(epf.scheduled_work_days,0)>0
+      CASE WHEN v_is_period_ended
+        AND v_family_trip_rate > 0
+        AND COALESCE(epf.scheduled_work_days,0)>0
         AND epf.outside_work_days=epf.scheduled_work_days
         AND COALESCE(epf.schedule_unknown_days,0)=0
         AND COALESCE(epf.returned_home,FALSE)=FALSE
-        THEN 360000 ELSE 0 END::numeric(18,0) AS family_trip_amount,
-      CASE WHEN UPPER(COALESCE(e.job_code,''))='PM' AND COALESCE(pp.pasuruan_days,0)>4
-        THEN pp.pasuruan_days*80000 ELSE 0 END::numeric(18,0) AS extra_transport_amount,
+        THEN round(v_family_trip_rate) ELSE 0 END::numeric(18,0) AS family_trip_amount,
+      CASE WHEN UPPER(COALESCE(e.job_code,''))='PM'
+        AND regexp_replace(upper(btrim(coalesce(e.branch,''))), '\s+', ' ', 'g') <> 'PASURUAN'
+        AND COALESCE(pp.pasuruan_days,0)>0
+        AND v_pm_pasuruan_rate > 0
+        THEN round(pp.pasuruan_days * v_pm_pasuruan_rate) ELSE 0 END::numeric(18,0) AS extra_transport_amount,
       COALESCE(epf.scheduled_work_days,0) AS family_trip_scheduled_work_days,
       COALESCE(epf.outside_work_days,0) AS family_trip_outside_work_days,
       COALESCE(epf.returned_home,FALSE) AS returned_home,
@@ -8048,7 +7546,10 @@ BEGIN
         'clock_in_status', d.clock_in_status,
         'clock_out_status', d.clock_out_status,
         'area', d.effective_area,
-        'outside_location', (coalesce(d.clock_in_outside,false) OR coalesce(d.clock_out_outside,false)),
+        'office_branch', d.branch_target,
+        'pasuruan_visit', d.pasuruan_visit_flag,
+        'extra_transport_eligible', d.pasuruan_visit_flag,
+        'outside_location', d.outside_flag,
         'punctuality_status', d.punctuality_status,
         'scheduled_check_in', d.scheduled_check_in,
         'late_tolerance_minutes', d.late_tolerance_minutes,
@@ -8083,6 +7584,7 @@ BEGIN
     'employee_id', x.employee_id,
     'nama', x.nama,
     'branch', x.branch,
+    'home_branch', x.branch,
     'organization', x.organization,
     'job_position', x.job_position,
     'job_code', x.job_code,
@@ -8104,6 +7606,7 @@ BEGIN
     'area_4_amount', x.area_4_amount,
     'area_lain_amount', x.area_lain_amount,
     'family_trip_amount', x.family_trip_amount,
+    'family_trip_eligible', (x.family_trip_amount > 0),
     'extra_transport_amount', x.extra_transport_amount,
     'underpayment_last_month_amount', x.underpayment_amount,
     'reimbursement_entertain_amount', x.reimbursement_entertain_amount,
@@ -8141,7 +7644,7 @@ BEGIN
     'records', v_records
   );
 END;
-$$;
+$_$;
 
 
 --
@@ -8219,6 +7722,7 @@ DECLARE
   v_approver text;
   v_area_no integer;
   v_code text;
+  v_norm_area text;
 BEGIN
   IF NEW.tipe = 'MASUK' AND EXISTS (
     SELECT 1 FROM public.pengajuan_cuti c
@@ -8231,8 +7735,6 @@ BEGIN
     RAISE EXCEPTION 'Selamat Menjalankan Time Off Anda' USING ERRCODE = 'P0001';
   END IF;
 
-  -- Marker RHATT dari browser tidak dipercaya. Marker lama maupun baru dibuang
-  -- sebelum server menambahkan marker kanonis yang dihitung sendiri.
   NEW.catatan := btrim(regexp_replace(coalesce(NEW.catatan,''),
     '[[:space:]]*\[\[RHATT=(P[1-5]?|PL|SDL[1-5]|SDLL|DL[1-5]|DLL)\]\][[:space:]]*', ' ', 'gi'));
 
@@ -8256,13 +7758,14 @@ BEGIN
     RAISE EXCEPTION 'Kalender tidak memvalidasi hari ini sebagai hari libur. Clock In Piket/Standby dibatalkan.' USING ERRCODE = '22023';
   END IF;
 
-  v_area_no := CASE NEW.area
+  v_norm_area := public.rh_normalize_absensi_area(NEW.area, NEW.catatan, NULL, NEW.outside_location);
+  v_area_no := CASE v_norm_area
     WHEN 'Area 1' THEN 1
     WHEN 'Area 2' THEN 2
     WHEN 'Area 3' THEN 3
     WHEN 'Area 4' THEN 4
-    WHEN 'Area lainnya' THEN 5
-    WHEN 'Surabaya & Sekitarnya' THEN 0
+    WHEN 'Area Lain' THEN 5
+    WHEN 'Area Sekitar' THEN 0
     ELSE NULL
   END;
 
@@ -8274,7 +7777,7 @@ BEGIN
   ELSIF v_mode = 'PIKET' THEN
     IF coalesce(NEW.outside_location,false) THEN
       IF v_area_no IS NULL THEN
-        RAISE EXCEPTION 'Piket dinas luar wajib memiliki Area 1–4 atau Area Lain.' USING ERRCODE = '22023';
+        RAISE EXCEPTION 'Piket dinas luar wajib memiliki Area 1–4, Area Lain, atau Area Sekitar.' USING ERRCODE = '22023';
       END IF;
       v_code := CASE WHEN v_area_no = 0 THEN 'P' WHEN v_area_no = 5 THEN 'PL' ELSE 'P' || v_area_no::text END;
     ELSE
@@ -8318,7 +7821,7 @@ DECLARE
   v_outside boolean;
   v_distance_is_verifiable boolean := false;
 BEGIN
-  v_area_code := substring(COALESCE(NEW.catatan,'') from '\[\[RHAREA=(A1|A2|A3|A4|AX|SBY)\]\]');
+  v_area_code := upper(substring(COALESCE(NEW.catatan,'') from '\[\[RHAREA=(A[1-5]|AX|SBY)\]\]'));
 
   IF v_area_code IS NOT NULL THEN
     NEW.area := CASE v_area_code
@@ -8326,19 +7829,17 @@ BEGIN
       WHEN 'A2' THEN 'Area 2'
       WHEN 'A3' THEN 'Area 3'
       WHEN 'A4' THEN 'Area 4'
-      WHEN 'AX' THEN 'Area lainnya'
-      WHEN 'SBY' THEN 'Surabaya & Sekitarnya'
-      ELSE 'Area lainnya'
+      WHEN 'AX' THEN 'Area Lain'
+      WHEN 'A5' THEN 'Area Lain'
+      WHEN 'SBY' THEN 'Area Sekitar'
+      ELSE 'Area Lain'
     END;
     NEW.catatan := BTRIM(regexp_replace(COALESCE(NEW.catatan,''),
-      '[[:space:]]*\[\[RHAREA=(A1|A2|A3|A4|AX|SBY)\]\][[:space:]]*',' ','g'));
+      '[[:space:]]*\[\[RHAREA=(A[1-5]|AX|SBY)\]\][[:space:]]*',' ','gi'));
+  ELSIF NEW.area IS NOT NULL THEN
+    NEW.area := public.rh_normalize_absensi_area(NEW.area, NEW.catatan, NULL, NEW.outside_location);
   END IF;
 
-  -- Cabang snapshot diprioritaskan agar riwayat tidak berubah mengikuti cabang
-  -- karyawan yang mungkin sudah dipindahkan setelah tanggal presensi.
-  -- submit_attendance menghitung distance_m terhadap lokasi branch_target.
-  -- Karena itu radius validasi harus berasal dari branch_target yang sama,
-  -- bukan cabang historis yang dapat berbeda setelah mutasi karyawan.
   SELECT COALESCE(
            NULLIF(BTRIM(NEW.branch_target),''),
            NULLIF(BTRIM(NEW.employee_branch_snapshot),''),
@@ -8372,7 +7873,6 @@ BEGIN
     RAISE EXCEPTION 'Jarak GPS hasil perhitungan server tidak tersedia; presensi dibatalkan.'
       USING ERRCODE='23514';
   ELSE
-    -- Update historis tanpa distance_m tidak boleh mengubah hasil geofence.
     v_outside := COALESCE(NEW.outside_location,FALSE);
   END IF;
 
@@ -8387,7 +7887,7 @@ BEGIN
     IF NULLIF(BTRIM(COALESCE(NEW.catatan,'')),'') IS NULL THEN
       RAISE EXCEPTION 'Keterangan wajib diisi untuk presensi di luar kantor.' USING ERRCODE='23514';
     END IF;
-    IF NEW.area IS NULL OR NEW.area NOT IN ('Area 1','Area 2','Area 3','Area 4','Area lainnya','Surabaya & Sekitarnya') THEN
+    IF NEW.area IS NULL OR NEW.area NOT IN ('Area 1','Area 2','Area 3','Area 4','Area Lain','Area Sekitar') THEN
       RAISE EXCEPTION 'Pilih Pengaturan Lokasi yang sesuai untuk presensi di luar kantor.' USING ERRCODE='23514';
     END IF;
   END IF;
@@ -9281,6 +8781,340 @@ $$;
 
 
 --
+-- Name: rh_admin_delete_sales_checkpoint(text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_admin_delete_sales_checkpoint(p_token text, p_id text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_admin public.karyawan;
+  v_target_id text := btrim(coalesce(p_id, ''));
+  v_deleted integer := 0;
+BEGIN
+  v_admin := public.session_karyawan(p_token);
+  IF UPPER(COALESCE(v_admin.role, '')) <> 'SUPERADMIN' THEN
+    RAISE EXCEPTION 'Only Superadmin can delete sales checkpoints.' USING ERRCODE = '42501';
+  END IF;
+  IF v_target_id = '' THEN
+    RAISE EXCEPTION 'ID checkpoint tidak valid.' USING ERRCODE = '22023';
+  END IF;
+
+  DELETE FROM public.sales_checkpoints
+  WHERE id::text = v_target_id;
+  GET DIAGNOSTICS v_deleted = ROW_COUNT;
+
+  IF v_deleted = 0 THEN
+    RAISE EXCEPTION 'Data checkpoint tidak ditemukan.' USING ERRCODE = 'P0002';
+  END IF;
+
+  BEGIN
+    PERFORM public.log_activity(p_token, 'DELETE', 'SALES_CHECKPOINT', v_target_id, 'Superadmin menghapus checkpoint sales.', 'SUCCESS');
+  EXCEPTION WHEN OTHERS THEN NULL;
+  END;
+
+  RETURN jsonb_build_object('ok', true, 'success', true, 'deletedCount', v_deleted, 'message', 'Checkpoint sales berhasil dihapus.');
+END;
+$$;
+
+
+--
+-- Name: rh_admin_delete_sales_checkpoints_range(text, date, date, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_admin_delete_sales_checkpoints_range(p_token text, p_start_date date, p_end_date date, p_employee_id text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_admin public.karyawan;
+  v_emp_filter text := nullif(upper(btrim(coalesce(p_employee_id, ''))), '');
+  v_deleted integer := 0;
+BEGIN
+  v_admin := public.session_karyawan(p_token);
+  IF UPPER(COALESCE(v_admin.role, '')) <> 'SUPERADMIN' THEN
+    RAISE EXCEPTION 'Only Superadmin can delete sales checkpoints.' USING ERRCODE = '42501';
+  END IF;
+  IF p_start_date IS NULL OR p_end_date IS NULL OR p_end_date < p_start_date THEN
+    RAISE EXCEPTION 'Rentang tanggal tidak valid.' USING ERRCODE = '22023';
+  END IF;
+
+  DELETE FROM public.sales_checkpoints sc
+  WHERE sc.checkpoint_date BETWEEN p_start_date AND p_end_date
+    AND (v_emp_filter IS NULL OR upper(btrim(sc.employee_id)) = v_emp_filter);
+  GET DIAGNOSTICS v_deleted = ROW_COUNT;
+
+  BEGIN
+    PERFORM public.log_activity(
+      p_token, 'DELETE', 'SALES_CHECKPOINT',
+      coalesce(v_emp_filter, 'ALL'),
+      format('Hapus checkpoint rentang %s..%s (%s data)', p_start_date, p_end_date, v_deleted),
+      'SUCCESS'
+    );
+  EXCEPTION WHEN OTHERS THEN NULL;
+  END;
+
+  RETURN jsonb_build_object('ok', true, 'success', true, 'deletedCount', v_deleted, 'message', format('%s checkpoint sales dihapus.', v_deleted));
+END;
+$$;
+
+
+--
+-- Name: rh_admin_get_attendance_range(text, date, date, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_admin_get_attendance_range(p_token text, p_start_date date, p_end_date date, p_employee_id text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_actor public.karyawan;
+  v_emp_filter text := nullif(upper(btrim(coalesce(p_employee_id, ''))), '');
+  v_from date := coalesce(p_start_date, ((now() AT TIME ZONE 'Asia/Jakarta')::date - interval '30 day')::date);
+  v_to date := coalesce(p_end_date, (now() AT TIME ZONE 'Asia/Jakarta')::date);
+  v_records jsonb;
+BEGIN
+  v_actor := public.session_karyawan(p_token);
+  IF upper(btrim(coalesce(v_actor.role, ''))) NOT IN ('ADMIN', 'SUPERADMIN') THEN
+    RAISE EXCEPTION 'Akses ditolak.' USING ERRCODE = '42501';
+  END IF;
+  IF v_to < v_from OR (v_to - v_from) > 400 THEN
+    RAISE EXCEPTION 'Rentang tanggal tidak valid (maksimal 401 hari).' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT coalesce(jsonb_agg(row_json ORDER BY sort_date DESC, sort_time DESC, sort_ts DESC), '[]'::jsonb)
+  INTO v_records
+  FROM (
+    SELECT
+      a.tanggal AS sort_date,
+      coalesce(a.jam, (timezone('Asia/Jakarta', a.timestamp))::time) AS sort_time,
+      a.timestamp AS sort_ts,
+      jsonb_build_object(
+        'id', a.id,
+        'employee_id', a.employee_id,
+        'employee_name', coalesce(nullif(btrim(k.nama), ''), a.employee_id),
+        'tanggal', to_char(a.tanggal, 'YYYY-MM-DD'),
+        'jam', to_char(coalesce(a.jam, (timezone('Asia/Jakarta', a.timestamp))::time), 'HH24:MI:SS'),
+        'tipe', a.tipe,
+        'statusApproval', a.status_approval,
+        'status_approval', a.status_approval,
+        'catatan', coalesce(a.catatan, ''),
+        'outside_location', coalesce(a.outside_location, false),
+        'branch_target', coalesce(a.branch_target, ''),
+        'location_gps_name', coalesce(a.branch_target, ''),
+        'distance_m', a.distance_m,
+        'approval_required', coalesce(a.approval_required, false),
+        'area', coalesce(
+          public.rh_normalize_absensi_area(to_jsonb(a)->>'area', a.catatan, to_jsonb(a)->>'attendance_code', a.outside_location),
+          ''
+        ),
+        'attendance_mode', coalesce(
+          nullif(upper(btrim(to_jsonb(a)->>'attendance_mode')), ''),
+          nullif(upper(substring(coalesce(a.catatan, '') FROM '\[\[RHMODE=([^\]]+)\]\]')), ''),
+          CASE
+            WHEN coalesce(a.catatan, '') ~* '\[\[RHATT=SDL' THEN 'STANDBY'
+            WHEN coalesce(a.catatan, '') ~* '\[\[RHATT=P([1-5]|L)?\]\]' THEN 'PIKET'
+            ELSE 'REGULER'
+          END
+        ),
+        'attendance_code', coalesce(
+          nullif(upper(btrim(to_jsonb(a)->>'attendance_code')), ''),
+          upper(substring(coalesce(a.catatan, '') FROM '\[\[RHATT=([^\]]+)\]\]')),
+          ''
+        )
+      ) AS row_json
+    FROM public.absensi a
+    LEFT JOIN public.karyawan k ON upper(btrim(k.employee_id)) = upper(btrim(a.employee_id))
+    WHERE a.tanggal BETWEEN v_from AND v_to
+      AND (v_emp_filter IS NULL OR upper(btrim(a.employee_id)) = v_emp_filter)
+    ORDER BY a.tanggal DESC, a.timestamp DESC
+    LIMIT 1500
+  ) sub;
+
+  RETURN jsonb_build_object('ok', true, 'from', v_from, 'to', v_to, 'records', v_records);
+END;
+$$;
+
+
+--
+-- Name: rh_admin_get_reimbursement_range(text, date, date, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_admin_get_reimbursement_range(p_token text, p_start_date date, p_end_date date, p_employee_id text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_admin public.karyawan;
+  v_emp_filter text := nullif(upper(btrim(coalesce(p_employee_id, ''))), '');
+  v_from date := coalesce(p_start_date, ((now() AT TIME ZONE 'Asia/Jakarta')::date - interval '30 day')::date);
+  v_to date := coalesce(p_end_date, (now() AT TIME ZONE 'Asia/Jakarta')::date);
+  v_records jsonb;
+BEGIN
+  v_admin := public.session_karyawan(p_token);
+  IF UPPER(COALESCE(v_admin.role, '')) NOT IN ('ADMIN', 'SUPERADMIN') THEN
+    RAISE EXCEPTION 'Only Admin and Superadmin can view Reimbursement records.' USING ERRCODE = '42501';
+  END IF;
+  IF v_to < v_from OR (v_to - v_from) > 400 THEN
+    RAISE EXCEPTION 'Rentang tanggal tidak valid (maksimal 401 hari).' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT COALESCE(jsonb_agg(to_jsonb(q) ORDER BY q.request_date DESC, q.created_at DESC), '[]'::jsonb)
+  INTO v_records
+  FROM (
+    SELECT
+      r.id,
+      r.employee_id,
+      coalesce(nullif(btrim(k.nama), ''), r.employee_id) AS employee_name,
+      r.category,
+      r.request_date,
+      r.period_start,
+      r.period_end,
+      r.amount,
+      r.note,
+      r.status,
+      r.manager_approval_at,
+      r.manager_approval_by,
+      r.manager_note,
+      r.hr_approval_at,
+      r.hr_approval_by,
+      r.hr_note,
+      r.created_at,
+      r.updated_at,
+      (NULLIF(TRIM(COALESCE(r.attachment_path, '')), '') IS NOT NULL) AS has_attachment
+    FROM public.hr_reimbursement_requests r
+    LEFT JOIN public.karyawan k ON upper(btrim(k.employee_id)) = upper(btrim(r.employee_id))
+    WHERE r.request_date BETWEEN v_from AND v_to
+      AND (v_emp_filter IS NULL OR upper(btrim(r.employee_id)) = v_emp_filter)
+    ORDER BY r.request_date DESC, r.created_at DESC
+    LIMIT 1000
+  ) q;
+
+  RETURN jsonb_build_object('ok', true, 'success', true, 'from', v_from, 'to', v_to, 'records', v_records);
+END;
+$$;
+
+
+--
+-- Name: rh_admin_get_timeoff_range(text, date, date, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_admin_get_timeoff_range(p_token text, p_start_date date, p_end_date date, p_employee_id text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_admin public.karyawan;
+  v_emp_filter text := nullif(upper(btrim(coalesce(p_employee_id, ''))), '');
+  v_from date := coalesce(p_start_date, ((now() AT TIME ZONE 'Asia/Jakarta')::date - interval '30 day')::date);
+  v_to date := coalesce(p_end_date, (now() AT TIME ZONE 'Asia/Jakarta')::date);
+  v_records jsonb;
+BEGIN
+  v_admin := public.session_karyawan(p_token);
+  IF UPPER(COALESCE(v_admin.role, '')) NOT IN ('ADMIN', 'SUPERADMIN') THEN
+    RAISE EXCEPTION 'Only Admin and Superadmin can view Time Off records.' USING ERRCODE = '42501';
+  END IF;
+  IF v_to < v_from OR (v_to - v_from) > 400 THEN
+    RAISE EXCEPTION 'Rentang tanggal tidak valid (maksimal 401 hari).' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT COALESCE(jsonb_agg(to_jsonb(q) ORDER BY q.requested_at DESC), '[]'::jsonb)
+  INTO v_records
+  FROM (
+    SELECT
+      p.id,
+      p."timestamp" AS requested_at,
+      p.employee_id,
+      coalesce(nullif(btrim(p.nama), ''), k.nama, p.employee_id) AS nama,
+      p.kode_cuti,
+      p.keterangan_cuti,
+      p.tanggal_mulai,
+      p.tanggal_selesai,
+      p.total_hari,
+      p.alasan,
+      p.status_atasan,
+      p.status_hr,
+      p.alasan_atasan,
+      p.alasan_hr,
+      p.timestamp_atasan,
+      p.timestamp_hr,
+      p.delegate_to,
+      p.dinas_luar_sakit,
+      public.rh_normalize_absensi_area(p.area_sakit, NULL, NULL, p.dinas_luar_sakit) AS area_sakit
+    FROM public.pengajuan_cuti p
+    LEFT JOIN public.karyawan k ON upper(btrim(k.employee_id)) = upper(btrim(p.employee_id))
+    WHERE (
+      (p.tanggal_mulai <= v_to AND p.tanggal_selesai >= v_from)
+      OR (p."timestamp" AT TIME ZONE 'Asia/Jakarta')::date BETWEEN v_from AND v_to
+    )
+      AND (v_emp_filter IS NULL OR upper(btrim(p.employee_id)) = v_emp_filter)
+    ORDER BY p."timestamp" DESC
+    LIMIT 1000
+  ) q;
+
+  RETURN jsonb_build_object('ok', true, 'success', true, 'from', v_from, 'to', v_to, 'records', v_records);
+END;
+$$;
+
+
+--
+-- Name: rh_cancel_checkpoint_request(text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_cancel_checkpoint_request(p_token text, p_id text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_emp public.karyawan;
+  v_row public.sales_checkpoints%ROWTYPE;
+BEGIN
+  v_emp := public.session_karyawan(p_token);
+  PERFORM set_config('app.employee_id', COALESCE(v_emp.employee_id::text, ''), true);
+  PERFORM set_config('app.hris_role', COALESCE(v_emp.role, ''), true);
+
+  SELECT * INTO v_row
+  FROM public.sales_checkpoints
+  WHERE id::text = btrim(coalesce(p_id, ''))
+  LIMIT 1;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Data checkpoint tidak ditemukan.' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF upper(btrim(v_row.employee_id)) <> upper(btrim(v_emp.employee_id)) THEN
+    RAISE EXCEPTION 'Anda hanya dapat membatalkan checkpoint milik sendiri.' USING ERRCODE = '42501';
+  END IF;
+
+  IF upper(coalesce(v_row.status, '')) IN ('DIBATALKAN', 'CANCELLED')
+     OR upper(coalesce(v_row.cancel_status, '')) = 'DISETUJUI' THEN
+    RAISE EXCEPTION 'Checkpoint sudah dibatalkan.' USING ERRCODE = '22023';
+  END IF;
+
+  IF upper(coalesce(v_row.status, '')) = 'DISETUJUI'
+     OR (upper(coalesce(v_row.status_atasan, '')) = 'DISETUJUI' AND upper(coalesce(v_row.status_hr, '')) = 'DISETUJUI') THEN
+    RAISE EXCEPTION 'Checkpoint yang sudah disetujui hanya dapat diajukan pembatalannya ke atasan dan Superadmin.' USING ERRCODE = '22023';
+  END IF;
+
+  IF upper(coalesce(v_row.status, '')) LIKE 'DITOLAK%' THEN
+    RAISE EXCEPTION 'Checkpoint yang sudah ditolak tidak dapat dibatalkan.' USING ERRCODE = '22023';
+  END IF;
+
+  UPDATE public.sales_checkpoints
+  SET
+    status = 'DIBATALKAN',
+    status_atasan = 'DIBATALKAN',
+    status_hr = 'DIBATALKAN',
+    cancelled_at = now()
+  WHERE id = v_row.id;
+
+  RETURN jsonb_build_object('ok', true, 'id', v_row.id, 'message', 'Checkpoint berhasil dibatalkan.');
+END;
+$$;
+
+
+--
 -- Name: rh_cancel_cuti_request(text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -9307,9 +9141,6 @@ DECLARE
   v_set_parts text[] := ARRAY[]::text[];
 BEGIN
   v_emp := public.session_karyawan(p_token);
-  IF upper(coalesce(v_emp.role, '')) = 'ADMIN' THEN
-    RAISE EXCEPTION 'Akses ubah data tidak tersedia untuk akun ini.' USING ERRCODE = '42501';
-  END IF;
   IF v_tbl = '' THEN
     RAISE EXCEPTION 'Tabel Time Off tidak ditemukan.' USING ERRCODE = 'P0002';
   END IF;
@@ -9383,9 +9214,6 @@ DECLARE
   v_owner text;
 BEGIN
   v_emp := public.session_karyawan(p_token);
-  IF upper(coalesce(v_emp.role, '')) = 'ADMIN' THEN
-    RAISE EXCEPTION 'Akses ubah data tidak tersedia untuk akun ini.' USING ERRCODE = '42501';
-  END IF;
   IF v_tbl = '' THEN
     RAISE EXCEPTION 'Tabel reimbursement tidak ditemukan.' USING ERRCODE = 'P0002';
   END IF;
@@ -9412,6 +9240,64 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'id', p_id, 'status', 'DIBATALKAN', 'message', 'Pengajuan Reimbursement berhasil dibatalkan.');
 END;
 $_$;
+
+
+--
+-- Name: rh_cp_is_actor_delegate_or_mgr(text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_cp_is_actor_delegate_or_mgr(p_actor text, p_target_mgr text) RETURNS boolean
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_actor text := upper(btrim(coalesce(p_actor, '')));
+  v_mgr text := upper(btrim(coalesce(p_target_mgr, '')));
+  v_today date := (timezone('Asia/Jakarta', now()))::date;
+  v_rules jsonb;
+  v_dels jsonb;
+  v_item jsonb;
+  v_from text;
+  v_to text;
+  v_start text;
+  v_end text;
+BEGIN
+  IF v_actor = '' OR v_mgr = '' THEN RETURN false; END IF;
+  IF v_actor = v_mgr THEN RETURN true; END IF;
+
+  IF to_regclass('public.app_settings') IS NOT NULL THEN
+    BEGIN
+      SELECT value INTO v_rules FROM public.app_settings WHERE key = 'work_rules' LIMIT 1;
+    EXCEPTION WHEN OTHERS THEN
+      v_rules := NULL;
+    END;
+  END IF;
+  IF v_rules IS NULL AND to_regclass('public.hris_settings') IS NOT NULL THEN
+    BEGIN
+      SELECT value INTO v_rules FROM public.hris_settings WHERE key = 'work_rules' LIMIT 1;
+    EXCEPTION WHEN OTHERS THEN
+      v_rules := NULL;
+    END;
+  END IF;
+
+  v_dels := coalesce(v_rules->'approvalDelegations', '[]'::jsonb);
+  IF jsonb_typeof(v_dels) = 'array' THEN
+    FOR v_item IN SELECT value FROM jsonb_array_elements(v_dels) LOOP
+      IF coalesce((v_item->>'active')::boolean, true) = false THEN CONTINUE; END IF;
+      v_from := upper(btrim(coalesce(v_item->>'fromNik', v_item->>'from_nik', '')));
+      v_to := upper(btrim(coalesce(v_item->>'toNik', v_item->>'to_nik', '')));
+      IF v_from = v_mgr AND v_to = v_actor THEN
+        v_start := left(btrim(coalesce(v_item->>'startDate', v_item->>'start_date', '')), 10);
+        v_end := left(btrim(coalesce(v_item->>'endDate', v_item->>'end_date', '')), 10);
+        IF (v_start = '' OR v_today::text >= v_start) AND (v_end = '' OR v_today::text <= v_end) THEN
+          RETURN true;
+        END IF;
+      END IF;
+    END LOOP;
+  END IF;
+  RETURN false;
+END;
+$$;
 
 
 --
@@ -9757,6 +9643,91 @@ $$;
 
 
 --
+-- Name: rh_get_my_checkpoints(text, date, date); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_get_my_checkpoints(p_token text, p_start_date date DEFAULT NULL::date, p_end_date date DEFAULT NULL::date) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_emp public.karyawan;
+  v_today date := (now() AT TIME ZONE 'Asia/Jakarta')::date;
+  v_from date := coalesce(p_start_date, v_today);
+  v_to date := coalesce(p_end_date, coalesce(p_start_date, v_today));
+  v_rows jsonb := '[]'::jsonb;
+BEGIN
+  v_emp := public.session_karyawan(p_token);
+
+  SELECT coalesce(jsonb_agg(item ORDER BY item_date DESC, item_at DESC, item_seq DESC), '[]'::jsonb)
+  INTO v_rows
+  FROM (
+    SELECT
+      sc.checkpoint_date AS item_date,
+      sc.daily_seq AS item_seq,
+      sc.checkpoint_at AS item_at,
+      jsonb_build_object(
+        'id', sc.id,
+        'nomor', CASE WHEN sc.is_cancelled THEN '—' ELSE lpad(sc.daily_seq::text, 4, '0') END,
+        'sequence_no', sc.daily_seq,
+        'checkpoint_at', sc.checkpoint_at,
+        'checkpoint_date', sc.checkpoint_date,
+        'employee_id', sc.employee_id,
+        'employee_name', sc.employee_name,
+        'start_from', sc.start_from,
+        'latitude', sc.latitude,
+        'longitude', sc.longitude,
+        'accuracy', sc.accuracy,
+        'arrived_coord', sc.arrived_coord,
+        'transport_mode', sc.transport_mode,
+        'remarks', sc.remarks,
+        'note', sc.note,
+        'company_firm', sc.company_firm,
+        'pic_client', sc.pic_client,
+        'phone', sc.phone,
+        'status', sc.status,
+        'status_atasan', sc.status_atasan,
+        'status_hr', sc.status_hr,
+        'atasan_id', sc.atasan_id,
+        'approval_line_id', sc.atasan_id,
+        'atasan_note', sc.atasan_note,
+        'hr_note', sc.hr_note,
+        'cancel_status', sc.cancel_status,
+        'cancel_reason', sc.cancel_reason,
+        'cancel_requested_at', sc.cancel_requested_at,
+        'cancel_atasan_note', sc.cancel_atasan_note,
+        'cancel_hr_note', sc.cancel_hr_note,
+        'cancelled_at', sc.cancelled_at
+      ) AS item
+    FROM (
+      SELECT
+        s.*,
+        (upper(coalesce(s.status, '')) IN ('DIBATALKAN', 'CANCELLED') OR upper(coalesce(s.cancel_status, '')) = 'DISETUJUI') AS is_cancelled,
+        CASE
+          WHEN upper(coalesce(s.status, '')) IN ('DIBATALKAN', 'CANCELLED') OR upper(coalesce(s.cancel_status, '')) = 'DISETUJUI' THEN 0
+          ELSE ROW_NUMBER() OVER (
+            PARTITION BY upper(btrim(s.employee_id)), s.checkpoint_date,
+              (upper(coalesce(s.status, '')) IN ('DIBATALKAN', 'CANCELLED') OR upper(coalesce(s.cancel_status, '')) = 'DISETUJUI')
+            ORDER BY s.checkpoint_at ASC, s.sequence_no ASC, s.id ASC
+          )
+        END AS daily_seq
+      FROM public.sales_checkpoints s
+      WHERE upper(btrim(s.employee_id)) = upper(btrim(v_emp.employee_id))
+        AND s.checkpoint_date BETWEEN v_from AND v_to
+    ) sc
+  ) q;
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'from', v_from,
+    'to', v_to,
+    'records', v_rows
+  );
+END;
+$$;
+
+
+--
 -- Name: rh_get_pending_cancellation_approvals(text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -9870,6 +9841,182 @@ $_$;
 
 
 --
+-- Name: rh_get_pending_checkpoint_approvals(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_get_pending_checkpoint_approvals(p_token text) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_emp public.karyawan;
+  v_actor text;
+  v_role text;
+  v_is_super boolean;
+  v_rows jsonb := '[]'::jsonb;
+BEGIN
+  v_emp := public.session_karyawan(p_token);
+  v_actor := upper(btrim(v_emp.employee_id));
+  v_role := upper(btrim(coalesce(v_emp.role, '')));
+  v_is_super := (v_role = 'SUPERADMIN');
+
+  SELECT coalesce(jsonb_agg(item ORDER BY checkpoint_at DESC), '[]'::jsonb)
+  INTO v_rows
+  FROM (
+    SELECT
+      sc.checkpoint_at,
+      jsonb_build_object(
+        'id', sc.id,
+        'nomor', lpad(coalesce(sc.sequence_no, 1)::text, 4, '0'),
+        'sequence_no', sc.sequence_no,
+        'checkpoint_at', sc.checkpoint_at,
+        'checkpoint_date', sc.checkpoint_date,
+        'employee_id', sc.employee_id,
+        'employee_name', coalesce(nullif(btrim(k.nama), ''), sc.employee_name, sc.employee_id),
+        'approval_line_id', COALESCE(NULLIF(BTRIM(sc.atasan_id), ''), NULLIF(BTRIM(k.approval_line_id), '')),
+        'atasan_id', COALESCE(NULLIF(BTRIM(sc.atasan_id), ''), NULLIF(BTRIM(k.approval_line_id), '')),
+        'start_from', sc.start_from,
+        'latitude', sc.latitude,
+        'longitude', sc.longitude,
+        'accuracy', sc.accuracy,
+        'arrived_coord', sc.arrived_coord,
+        'transport_mode', sc.transport_mode,
+        'remarks', sc.remarks,
+        'note', sc.note,
+        'company_firm', sc.company_firm,
+        'pic_client', sc.pic_client,
+        'phone', sc.phone,
+        'status', sc.status,
+        'status_atasan', sc.status_atasan,
+        'status_hr', sc.status_hr,
+        'cancel_status', sc.cancel_status,
+        'cancel_reason', sc.cancel_reason,
+        'cancel_requested_at', sc.cancel_requested_at
+      ) AS item
+    FROM public.sales_checkpoints sc
+    LEFT JOIN public.karyawan k ON upper(btrim(k.employee_id)) = upper(btrim(sc.employee_id))
+    WHERE upper(btrim(sc.employee_id)) <> v_actor
+      AND (
+        (upper(coalesce(sc.cancel_status, '')) = 'PENDING_ATASAN'
+          AND public.rh_cp_is_actor_delegate_or_mgr(v_actor, COALESCE(NULLIF(BTRIM(sc.atasan_id), ''), NULLIF(BTRIM(k.approval_line_id), ''))))
+        OR (upper(coalesce(sc.cancel_status, '')) = 'PENDING_HR' AND v_is_super)
+        OR (coalesce(sc.cancel_status, '') = '' AND upper(coalesce(sc.status, '')) = 'PENDING_ATASAN'
+          AND public.rh_cp_is_actor_delegate_or_mgr(v_actor, COALESCE(NULLIF(BTRIM(sc.atasan_id), ''), NULLIF(BTRIM(k.approval_line_id), ''))))
+        OR (coalesce(sc.cancel_status, '') = '' AND upper(coalesce(sc.status, '')) = 'PENDING_HR' AND v_is_super)
+      )
+  ) q;
+
+  RETURN jsonb_build_object('ok', true, 'records', v_rows);
+END;
+$$;
+
+
+--
+-- Name: rh_get_sales_checkpoints(text, date, date, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_get_sales_checkpoints(p_token text, p_start_date date DEFAULT NULL::date, p_end_date date DEFAULT NULL::date, p_employee_id text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_emp public.karyawan;
+  v_role text;
+  v_today date := (now() AT TIME ZONE 'Asia/Jakarta')::date;
+  v_from date := coalesce(p_start_date, v_today);
+  v_to date := coalesce(p_end_date, coalesce(p_start_date, v_today));
+  v_filter_emp text := nullif(upper(btrim(coalesce(p_employee_id, ''))), '');
+  v_can_view boolean := false;
+  v_rows jsonb := '[]'::jsonb;
+BEGIN
+  v_emp := public.session_karyawan(p_token);
+  v_role := upper(btrim(coalesce(v_emp.role, '')));
+
+  v_can_view := v_role IN ('SUPERADMIN', 'ADMIN', 'HR');
+  IF NOT v_can_view THEN
+    SELECT EXISTS (
+      SELECT 1 FROM public.karyawan k
+      WHERE upper(btrim(coalesce(k.approval_line_id, ''))) = upper(btrim(v_emp.employee_id))
+        AND upper(coalesce(k.status_akun, 'AKTIF')) = 'AKTIF'
+    ) INTO v_can_view;
+  END IF;
+
+  IF NOT v_can_view THEN
+    v_filter_emp := upper(btrim(v_emp.employee_id));
+  END IF;
+
+  SELECT coalesce(jsonb_agg(item ORDER BY item_at ASC, item_seq ASC), '[]'::jsonb)
+  INTO v_rows
+  FROM (
+    SELECT
+      sc.daily_seq AS item_seq,
+      sc.checkpoint_at AS item_at,
+      jsonb_build_object(
+        'id', sc.id,
+        'nomor', CASE WHEN sc.is_cancelled THEN '—' ELSE lpad(sc.daily_seq::text, 4, '0') END,
+        'sequence_no', sc.daily_seq,
+        'checkpoint_at', sc.checkpoint_at,
+        'checkpoint_date', sc.checkpoint_date,
+        'employee_id', sc.employee_id,
+        'employee_name', coalesce(nullif(btrim(k.nama), ''), sc.employee_name, sc.employee_id),
+        'branch', k.branch,
+        'job_position', k.job_position,
+        'approval_line_id', COALESCE(NULLIF(BTRIM(sc.atasan_id), ''), NULLIF(BTRIM(k.approval_line_id), '')),
+        'atasan_id', COALESCE(NULLIF(BTRIM(sc.atasan_id), ''), NULLIF(BTRIM(k.approval_line_id), '')),
+        'start_from', sc.start_from,
+        'latitude', sc.latitude,
+        'longitude', sc.longitude,
+        'accuracy', sc.accuracy,
+        'arrived_coord', sc.arrived_coord,
+        'transport_mode', sc.transport_mode,
+        'remarks', sc.remarks,
+        'note', sc.note,
+        'company_firm', sc.company_firm,
+        'pic_client', sc.pic_client,
+        'phone', sc.phone,
+        'status', sc.status,
+        'status_atasan', sc.status_atasan,
+        'status_hr', sc.status_hr,
+        'atasan_note', sc.atasan_note,
+        'hr_note', sc.hr_note,
+        'cancel_status', sc.cancel_status,
+        'cancel_reason', sc.cancel_reason,
+        'cancel_requested_at', sc.cancel_requested_at,
+        'cancel_atasan_note', sc.cancel_atasan_note,
+        'cancel_hr_note', sc.cancel_hr_note,
+        'cancelled_at', sc.cancelled_at
+      ) AS item
+    FROM (
+      SELECT
+        s.*,
+        (upper(coalesce(s.status, '')) IN ('DIBATALKAN', 'CANCELLED') OR upper(coalesce(s.cancel_status, '')) = 'DISETUJUI') AS is_cancelled,
+        CASE
+          WHEN upper(coalesce(s.status, '')) IN ('DIBATALKAN', 'CANCELLED') OR upper(coalesce(s.cancel_status, '')) = 'DISETUJUI' THEN 0
+          ELSE ROW_NUMBER() OVER (
+            PARTITION BY upper(btrim(s.employee_id)), s.checkpoint_date,
+              (upper(coalesce(s.status, '')) IN ('DIBATALKAN', 'CANCELLED') OR upper(coalesce(s.cancel_status, '')) = 'DISETUJUI')
+            ORDER BY s.checkpoint_at ASC, s.sequence_no ASC, s.id ASC
+          )
+        END AS daily_seq
+      FROM public.sales_checkpoints s
+      WHERE s.checkpoint_date BETWEEN v_from AND v_to
+        AND (v_filter_emp IS NULL OR upper(btrim(s.employee_id)) = v_filter_emp)
+    ) sc
+    LEFT JOIN public.karyawan k
+      ON upper(btrim(k.employee_id)) = upper(btrim(sc.employee_id))
+  ) q;
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'from', v_from,
+    'to', v_to,
+    'records', v_rows
+  );
+END;
+$$;
+
+
+--
 -- Name: rh_get_secondary_branches(text, text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -9961,7 +10108,6 @@ DECLARE
   v_marker text := '';
   v_match text[];
 BEGIN
-  -- Jika area kosong / strip / OFFICE, coba baca marker [[RHAREA=...]] di catatan
   IF v_raw = '' OR v_raw IN ('-', '—', '–') OR upper(v_raw) = 'OFFICE' THEN
     v_match := regexp_match(v_note, '\[\[RHAREA=([A-Za-z0-9 _&-]+)\]\]', 'i');
     IF v_match IS NOT NULL AND array_length(v_match, 1) >= 1 THEN
@@ -9971,40 +10117,32 @@ BEGIN
     END IF;
   END IF;
 
-  -- Jika masih kosong, coba turunkan dari attendance_code (DL1..4/SDL1..4/P1..4/DLL/SDLL/PL)
   IF v_raw = '' THEN
     CASE v_code
       WHEN 'DL1', 'SDL1', 'P1' THEN RETURN 'Area 1';
       WHEN 'DL2', 'SDL2', 'P2' THEN RETURN 'Area 2';
       WHEN 'DL3', 'SDL3', 'P3' THEN RETURN 'Area 3';
       WHEN 'DL4', 'SDL4', 'P4' THEN RETURN 'Area 4';
-      WHEN 'DLL', 'SDLL', 'PL', 'DL', 'SDL' THEN RETURN 'Area lainnya';
+      WHEN 'DLL', 'SDLL', 'PL', 'DL5', 'SDL5', 'P5', 'DL', 'SDL' THEN RETURN 'Area Lain';
       ELSE NULL;
     END CASE;
     IF p_outside_location IS TRUE THEN
-      RETURN 'Area lainnya';
+      RETURN 'Area Lain';
     END IF;
     RETURN NULL;
   END IF;
 
-  -- Pertahankan nilai yang sudah kanonik persis
-  IF v_raw IN (
-    'Area 1', 'Area 2', 'Area 3', 'Area 4',
-    'Area lainnya', 'Area Lain', 'Area Sekitar',
-    'Surabaya & sekitarnya', 'Surabaya dan sekitarnya',
-    'Dalam Kantor', 'Kantor'
-  ) THEN
+  IF v_raw IN ('Area 1', 'Area 2', 'Area 3', 'Area 4', 'Area Lain', 'Area Sekitar', 'Dalam Kantor', 'Kantor') THEN
     RETURN v_raw;
   END IF;
 
-  -- Normalisasi variasi huruf/spasi/kode internal
   CASE upper(regexp_replace(v_raw, '\s+', ' ', 'g'))
     WHEN 'A1', 'DL1', 'SDL1', 'P1', 'AREA 1', 'AREA1' THEN RETURN 'Area 1';
     WHEN 'A2', 'DL2', 'SDL2', 'P2', 'AREA 2', 'AREA2' THEN RETURN 'Area 2';
     WHEN 'A3', 'DL3', 'SDL3', 'P3', 'AREA 3', 'AREA3' THEN RETURN 'Area 3';
     WHEN 'A4', 'DL4', 'SDL4', 'P4', 'AREA 4', 'AREA4' THEN RETURN 'Area 4';
-    WHEN 'AX', 'DLL', 'SDLL', 'PL', 'AREA LAINNYA', 'AREA LAIN', 'AREA 5', 'AREA5', 'AREA OTHER', 'OTHER' THEN
-      RETURN 'Area lainnya';
+    WHEN 'AX', 'A5', 'DLL', 'SDLL', 'PL', 'DL5', 'SDL5', 'P5', 'AREA LAINNYA', 'AREA LAIN', 'AREA 5', 'AREA5', 'AREA OTHER', 'OTHER' THEN
+      RETURN 'Area Lain';
     WHEN 'SBY', 'AREA SEKITAR', 'SURABAYA & SEKITARNYA', 'SURABAYA DAN SEKITARNYA', 'SURABAYA SEKITAR' THEN
       RETURN 'Area Sekitar';
     WHEN 'DALAM KANTOR', 'IN OFFICE', 'INSIDE' THEN
@@ -10013,27 +10151,24 @@ BEGIN
       RETURN 'Kantor';
     WHEN 'OFFICE' THEN
       IF p_outside_location IS TRUE THEN
-        RETURN 'Area lainnya';
+        RETURN 'Area Lain';
       END IF;
       RETURN NULL;
-    ELSE
-      NULL;
+    ELSE NULL;
   END CASE;
 
-  -- Pola regex fleksibel
-  IF v_raw ~* 'surabaya.*sekitar|^area\s*sekitar$' THEN
+  IF v_raw ~* 'surabaya.*sekitar|^area\s*sekitar$|^sby$' THEN
     RETURN 'Area Sekitar';
   END IF;
-  IF v_raw ~* '^area\s*(lainnya|lain|other|5)$' THEN
-    RETURN 'Area lainnya';
+  IF v_raw ~* '^area\s*(lainnya|lain|other|5)$|^(ax|a5)$' THEN
+    RETURN 'Area Lain';
   END IF;
   v_match := regexp_match(v_raw, '^area\s*([1-4])$', 'i');
   IF v_match IS NOT NULL AND array_length(v_match, 1) >= 1 THEN
     RETURN 'Area ' || v_match[1];
   END IF;
 
-  -- Fallback 1: periksa marker [[RHAREA=...]] pada catatan apabila p_area tidak dikenali
-  v_match := regexp_match(v_note, '\[\[RHAREA=(A[1-4]|AX|SBY|OFFICE)\]\]', 'i');
+  v_match := regexp_match(v_note, '\[\[RHAREA=(A[1-5]|AX|SBY|OFFICE)\]\]', 'i');
   IF v_match IS NOT NULL AND array_length(v_match, 1) >= 1 THEN
     v_marker := upper(btrim(v_match[1]));
     CASE v_marker
@@ -10041,33 +10176,27 @@ BEGIN
       WHEN 'A2' THEN RETURN 'Area 2';
       WHEN 'A3' THEN RETURN 'Area 3';
       WHEN 'A4' THEN RETURN 'Area 4';
-      WHEN 'AX' THEN RETURN 'Area lainnya';
+      WHEN 'AX', 'A5' THEN RETURN 'Area Lain';
       WHEN 'SBY' THEN RETURN 'Area Sekitar';
       WHEN 'OFFICE' THEN
-        IF p_outside_location IS TRUE THEN
-          RETURN 'Area lainnya';
-        END IF;
+        IF p_outside_location IS TRUE THEN RETURN 'Area Lain'; END IF;
         RETURN NULL;
       ELSE NULL;
     END CASE;
   END IF;
 
-  -- Fallback 2: periksa attendance_code apabila p_area tidak dikenali
   CASE v_code
     WHEN 'DL1', 'SDL1', 'P1' THEN RETURN 'Area 1';
     WHEN 'DL2', 'SDL2', 'P2' THEN RETURN 'Area 2';
     WHEN 'DL3', 'SDL3', 'P3' THEN RETURN 'Area 3';
     WHEN 'DL4', 'SDL4', 'P4' THEN RETURN 'Area 4';
-    WHEN 'DLL', 'SDLL', 'PL', 'DL', 'SDL' THEN RETURN 'Area lainnya';
+    WHEN 'DLL', 'SDLL', 'PL', 'DL5', 'SDL5', 'P5', 'DL', 'SDL' THEN RETURN 'Area Lain';
     ELSE NULL;
   END CASE;
 
-  -- Untuk presensi di luar kantor, jangan pernah mengembalikan NULL agar trigger luar-kantor tetap valid
   IF p_outside_location IS TRUE THEN
-    RETURN 'Area lainnya';
+    RETURN 'Area Lain';
   END IF;
-
-  -- Nilai asing dalam kantor yang tidak terpetakan dinormalkan ke NULL agar tidak memblokir CHECK constraint
   RETURN NULL;
 END;
 $_$;
@@ -10164,6 +10293,186 @@ BEGIN
   RETURN NEW;
 END;
 $_$;
+
+
+--
+-- Name: rh_process_checkpoint_approval(text, text, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_process_checkpoint_approval(p_token text, p_id text, p_action text, p_alasan text DEFAULT ''::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_emp public.karyawan;
+  v_row public.sales_checkpoints%ROWTYPE;
+  v_act text := upper(btrim(coalesce(p_action, '')));
+  v_note text := btrim(coalesce(p_alasan, ''));
+  v_actor text;
+  v_role text;
+  v_mgr text;
+BEGIN
+  v_emp := public.session_karyawan(p_token);
+  v_actor := upper(btrim(v_emp.employee_id));
+  v_role := upper(btrim(coalesce(v_emp.role, '')));
+  PERFORM set_config('app.employee_id', COALESCE(v_emp.employee_id::text, ''), true);
+  PERFORM set_config('app.hris_role', COALESCE(v_emp.role, ''), true);
+
+  IF v_act NOT IN ('APPROVE', 'REJECT') THEN
+    RAISE EXCEPTION 'Aksi persetujuan harus APPROVE atau REJECT.' USING ERRCODE = '22023';
+  END IF;
+  IF v_act = 'REJECT' AND v_note = '' THEN
+    RAISE EXCEPTION 'Alasan penolakan wajib diisi.' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO v_row
+  FROM public.sales_checkpoints
+  WHERE id::text = btrim(coalesce(p_id, ''))
+  LIMIT 1;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Checkpoint tidak ditemukan.' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF upper(btrim(v_row.employee_id)) = v_actor THEN
+    RAISE EXCEPTION 'Tidak dapat memproses pengajuan checkpoint milik sendiri.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT COALESCE(NULLIF(BTRIM(v_row.atasan_id), ''), NULLIF(BTRIM(k.approval_line_id), ''))
+  INTO v_mgr
+  FROM public.karyawan k
+  WHERE upper(btrim(k.employee_id)) = upper(btrim(v_row.employee_id))
+  LIMIT 1;
+
+  IF upper(coalesce(v_row.status, '')) = 'PENDING_ATASAN' THEN
+    IF NOT public.rh_cp_is_actor_delegate_or_mgr(v_actor, v_mgr) THEN
+      RAISE EXCEPTION 'Anda bukan atasan langsung yang ditugaskan untuk checkpoint ini.' USING ERRCODE = '42501';
+    END IF;
+    IF v_act = 'APPROVE' THEN
+      UPDATE public.sales_checkpoints
+      SET status = 'PENDING_HR', status_atasan = 'DISETUJUI', atasan_by = v_emp.employee_id, atasan_at = now(), atasan_note = NULLIF(v_note, '')
+      WHERE id = v_row.id;
+      RETURN jsonb_build_object('ok', true, 'id', v_row.id, 'message', 'Checkpoint disetujui atasan dan diteruskan ke Superadmin.');
+    ELSE
+      UPDATE public.sales_checkpoints
+      SET status = 'DITOLAK_ATASAN', status_atasan = 'DITOLAK', atasan_by = v_emp.employee_id, atasan_at = now(), atasan_note = v_note
+      WHERE id = v_row.id;
+      RETURN jsonb_build_object('ok', true, 'id', v_row.id, 'message', 'Checkpoint ditolak oleh atasan.');
+    END IF;
+  ELSIF upper(coalesce(v_row.status, '')) = 'PENDING_HR' THEN
+    IF v_role <> 'SUPERADMIN' THEN
+      RAISE EXCEPTION 'Tahap akhir checkpoint hanya dapat diproses oleh Superadmin.' USING ERRCODE = '42501';
+    END IF;
+    IF v_act = 'APPROVE' THEN
+      UPDATE public.sales_checkpoints
+      SET status = 'DISETUJUI', status_hr = 'DISETUJUI', hr_by = v_emp.employee_id, hr_at = now(), hr_note = NULLIF(v_note, '')
+      WHERE id = v_row.id;
+      RETURN jsonb_build_object('ok', true, 'id', v_row.id, 'message', 'Checkpoint berhasil disetujui.');
+    ELSE
+      UPDATE public.sales_checkpoints
+      SET status = 'DITOLAK_HR', status_hr = 'DITOLAK', hr_by = v_emp.employee_id, hr_at = now(), hr_note = v_note
+      WHERE id = v_row.id;
+      RETURN jsonb_build_object('ok', true, 'id', v_row.id, 'message', 'Checkpoint ditolak oleh Superadmin.');
+    END IF;
+  ELSE
+    RAISE EXCEPTION 'Status checkpoint saat ini tidak menunggu persetujuan.' USING ERRCODE = '22023';
+  END IF;
+END;
+$$;
+
+
+--
+-- Name: rh_process_checkpoint_cancellation(text, text, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_process_checkpoint_cancellation(p_token text, p_id text, p_action text, p_alasan text DEFAULT ''::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_emp public.karyawan;
+  v_row public.sales_checkpoints%ROWTYPE;
+  v_act text := upper(btrim(coalesce(p_action, '')));
+  v_note text := btrim(coalesce(p_alasan, ''));
+  v_actor text;
+  v_role text;
+  v_mgr text;
+BEGIN
+  v_emp := public.session_karyawan(p_token);
+  v_actor := upper(btrim(v_emp.employee_id));
+  v_role := upper(btrim(coalesce(v_emp.role, '')));
+  PERFORM set_config('app.employee_id', COALESCE(v_emp.employee_id::text, ''), true);
+  PERFORM set_config('app.hris_role', COALESCE(v_emp.role, ''), true);
+
+  IF v_act NOT IN ('APPROVE', 'REJECT') THEN
+    RAISE EXCEPTION 'Aksi persetujuan harus APPROVE atau REJECT.' USING ERRCODE = '22023';
+  END IF;
+  IF v_act = 'REJECT' AND v_note = '' THEN
+    RAISE EXCEPTION 'Alasan penolakan pembatalan wajib diisi.' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO v_row
+  FROM public.sales_checkpoints
+  WHERE id::text = btrim(coalesce(p_id, ''))
+  LIMIT 1;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Checkpoint tidak ditemukan.' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF upper(btrim(v_row.employee_id)) = v_actor THEN
+    RAISE EXCEPTION 'Tidak dapat memproses pembatalan checkpoint milik sendiri.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT COALESCE(NULLIF(BTRIM(v_row.atasan_id), ''), NULLIF(BTRIM(k.approval_line_id), ''))
+  INTO v_mgr
+  FROM public.karyawan k
+  WHERE upper(btrim(k.employee_id)) = upper(btrim(v_row.employee_id))
+  LIMIT 1;
+
+  IF upper(coalesce(v_row.cancel_status, '')) = 'PENDING_ATASAN' THEN
+    IF NOT public.rh_cp_is_actor_delegate_or_mgr(v_actor, v_mgr) THEN
+      RAISE EXCEPTION 'Anda bukan atasan langsung yang ditugaskan untuk pembatalan checkpoint ini.' USING ERRCODE = '42501';
+    END IF;
+    IF v_act = 'APPROVE' THEN
+      UPDATE public.sales_checkpoints
+      SET cancel_status = 'PENDING_HR', cancel_atasan_by = v_emp.employee_id, cancel_atasan_at = now(), cancel_atasan_note = NULLIF(v_note, '')
+      WHERE id = v_row.id;
+      RETURN jsonb_build_object('ok', true, 'id', v_row.id, 'message', 'Pembatalan checkpoint disetujui atasan dan diteruskan ke Superadmin.');
+    ELSE
+      UPDATE public.sales_checkpoints
+      SET cancel_status = 'DITOLAK', cancel_atasan_by = v_emp.employee_id, cancel_atasan_at = now(), cancel_atasan_note = v_note
+      WHERE id = v_row.id;
+      RETURN jsonb_build_object('ok', true, 'id', v_row.id, 'message', 'Permintaan pembatalan checkpoint ditolak atasan.');
+    END IF;
+  ELSIF upper(coalesce(v_row.cancel_status, '')) = 'PENDING_HR' THEN
+    IF v_role <> 'SUPERADMIN' THEN
+      RAISE EXCEPTION 'Persetujuan akhir pembatalan checkpoint hanya dapat dilakukan Superadmin.' USING ERRCODE = '42501';
+    END IF;
+    IF v_act = 'APPROVE' THEN
+      UPDATE public.sales_checkpoints
+      SET
+        cancel_status = 'DISETUJUI',
+        cancel_hr_by = v_emp.employee_id,
+        cancel_hr_at = now(),
+        cancel_hr_note = NULLIF(v_note, ''),
+        status = 'DIBATALKAN',
+        status_atasan = 'DIBATALKAN',
+        status_hr = 'DIBATALKAN',
+        cancelled_at = now()
+      WHERE id = v_row.id;
+      RETURN jsonb_build_object('ok', true, 'id', v_row.id, 'message', 'Pembatalan checkpoint disetujui.');
+    ELSE
+      UPDATE public.sales_checkpoints
+      SET cancel_status = 'DITOLAK', cancel_hr_by = v_emp.employee_id, cancel_hr_at = now(), cancel_hr_note = v_note
+      WHERE id = v_row.id;
+      RETURN jsonb_build_object('ok', true, 'id', v_row.id, 'message', 'Permintaan pembatalan checkpoint ditolak Superadmin.');
+    END IF;
+  ELSE
+    RAISE EXCEPTION 'Checkpoint tidak sedang dalam pengajuan pembatalan.' USING ERRCODE = '22023';
+  END IF;
+END;
+$$;
 
 
 --
@@ -10591,6 +10900,83 @@ $$;
 
 
 --
+-- Name: rh_request_checkpoint_cancellation(text, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_request_checkpoint_cancellation(p_token text, p_id text, p_reason text DEFAULT ''::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_emp public.karyawan;
+  v_row public.sales_checkpoints%ROWTYPE;
+  v_reason text := btrim(coalesce(p_reason, ''));
+  v_mgr text;
+  v_next_cancel text;
+BEGIN
+  v_emp := public.session_karyawan(p_token);
+  PERFORM set_config('app.employee_id', COALESCE(v_emp.employee_id::text, ''), true);
+  PERFORM set_config('app.hris_role', COALESCE(v_emp.role, ''), true);
+
+  IF length(v_reason) < 3 THEN
+    RAISE EXCEPTION 'Alasan pembatalan wajib diisi minimal 3 karakter.' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO v_row
+  FROM public.sales_checkpoints
+  WHERE id::text = btrim(coalesce(p_id, ''))
+  LIMIT 1;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Data checkpoint tidak ditemukan.' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF upper(btrim(v_row.employee_id)) <> upper(btrim(v_emp.employee_id)) THEN
+    RAISE EXCEPTION 'Anda hanya dapat mengajukan pembatalan untuk checkpoint milik sendiri.' USING ERRCODE = '42501';
+  END IF;
+
+  IF upper(coalesce(v_row.status, '')) IN ('DIBATALKAN', 'CANCELLED')
+     OR upper(coalesce(v_row.cancel_status, '')) IN ('PENDING_ATASAN', 'PENDING_HR', 'DISETUJUI') THEN
+    RAISE EXCEPTION 'Pembatalan checkpoint sedang diproses atau sudah selesai.' USING ERRCODE = '22023';
+  END IF;
+
+  IF upper(coalesce(v_row.status, '')) <> 'DISETUJUI' THEN
+    RAISE EXCEPTION 'Hanya checkpoint yang sudah disetujui yang perlu pengajuan pembatalan.' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT COALESCE(NULLIF(BTRIM(v_row.atasan_id), ''), NULLIF(BTRIM(k.approval_line_id), ''))
+  INTO v_mgr
+  FROM public.karyawan k
+  WHERE upper(btrim(k.employee_id)) = upper(btrim(v_row.employee_id))
+  LIMIT 1;
+
+  v_next_cancel := CASE WHEN v_mgr IS NULL THEN 'PENDING_HR' ELSE 'PENDING_ATASAN' END;
+
+  UPDATE public.sales_checkpoints
+  SET
+    atasan_id = COALESCE(v_row.atasan_id, v_mgr),
+    cancel_status = v_next_cancel,
+    cancel_reason = v_reason,
+    cancel_requested_at = now(),
+    cancel_atasan_by = NULL,
+    cancel_atasan_at = NULL,
+    cancel_atasan_note = NULL,
+    cancel_hr_by = NULL,
+    cancel_hr_at = NULL,
+    cancel_hr_note = NULL
+  WHERE id = v_row.id;
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'id', v_row.id,
+    'cancel_status', v_next_cancel,
+    'message', CASE WHEN v_next_cancel = 'PENDING_HR' THEN 'Pengajuan pembatalan diteruskan ke Superadmin.' ELSE 'Pengajuan pembatalan dikirim ke atasan langsung.' END
+  );
+END;
+$$;
+
+
+--
 -- Name: rh_request_cuti_cancellation(text, text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -10619,9 +11005,6 @@ DECLARE
   v_next_stage text := 'PENDING_ATASAN';
 BEGIN
   v_emp := public.session_karyawan(p_token);
-  IF upper(coalesce(v_emp.role, '')) = 'ADMIN' THEN
-    RAISE EXCEPTION 'Akses ubah data tidak tersedia untuk akun ini.' USING ERRCODE = '42501';
-  END IF;
   IF char_length(v_reason) < 3 THEN
     RAISE EXCEPTION 'Alasan pembatalan minimal 3 karakter.' USING ERRCODE = '22023';
   END IF;
@@ -10705,9 +11088,6 @@ DECLARE
   v_next_stage text := 'PENDING_ATASAN';
 BEGIN
   v_emp := public.session_karyawan(p_token);
-  IF upper(coalesce(v_emp.role, '')) = 'ADMIN' THEN
-    RAISE EXCEPTION 'Akses ubah data tidak tersedia untuk akun ini.' USING ERRCODE = '42501';
-  END IF;
   IF char_length(v_reason) < 3 THEN
     RAISE EXCEPTION 'Alasan pembatalan minimal 3 karakter.' USING ERRCODE = '22023';
   END IF;
@@ -10763,6 +11143,262 @@ BEGIN
   );
 END;
 $_$;
+
+
+--
+-- Name: rh_save_employee_profile(text, text, text, text, text, text, text, text, text, text, text, text, text, date, date, date, date, text, text, text, date, text, text, text, text, text, text, text, text, text, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_save_employee_profile(p_token text, p_nik text, p_nama text, p_role text DEFAULT NULL::text, p_department text DEFAULT NULL::text, p_branch text DEFAULT NULL::text, p_job_level text DEFAULT NULL::text, p_job_position text DEFAULT NULL::text, p_job_code text DEFAULT NULL::text, p_grade text DEFAULT NULL::text, p_class text DEFAULT NULL::text, p_employment_status text DEFAULT NULL::text, p_approval_line_id text DEFAULT NULL::text, p_join_date date DEFAULT NULL::date, p_transfer_date date DEFAULT NULL::date, p_contract_start_date date DEFAULT NULL::date, p_contract_end_date date DEFAULT NULL::date, p_address text DEFAULT NULL::text, p_ktp_number text DEFAULT NULL::text, p_place_of_birth text DEFAULT NULL::text, p_birth_date date DEFAULT NULL::date, p_phone text DEFAULT NULL::text, p_email text DEFAULT NULL::text, p_education text DEFAULT NULL::text, p_gender text DEFAULT NULL::text, p_religion text DEFAULT NULL::text, p_marital_status text DEFAULT NULL::text, p_npwp text DEFAULT NULL::text, p_bpjs_kesehatan text DEFAULT NULL::text, p_bpjs_ketenagakerjaan text DEFAULT NULL::text, p_bank_name text DEFAULT NULL::text, p_bank_account text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_emp public.karyawan;
+  v_nik text := NULLIF(BTRIM(coalesce(p_nik, '')), '');
+  v_nama text := NULLIF(BTRIM(coalesce(p_nama, '')), '');
+  v_role text := UPPER(BTRIM(coalesce(p_role, '')));
+  v_mgr_id text := NULLIF(BTRIM(coalesce(p_approval_line_id, '')), '');
+  v_mgr_name text := NULL;
+  v_existing public.karyawan;
+BEGIN
+  v_emp := public.session_karyawan(p_token);
+  PERFORM set_config('app.employee_id', COALESCE(v_emp.employee_id::text, ''), true);
+  PERFORM set_config('app.hris_role', COALESCE(v_emp.role, ''), true);
+
+  IF UPPER(COALESCE(v_emp.role, '')) <> 'SUPERADMIN' THEN
+    RAISE EXCEPTION 'Hanya Superadmin yang dapat memperbarui profil lengkap karyawan.' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_nik IS NULL OR v_nama IS NULL THEN
+    RAISE EXCEPTION 'ID Karyawan dan Nama Lengkap wajib diisi.' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO v_existing
+  FROM public.karyawan AS k
+  WHERE upper(btrim(k.employee_id)) = upper(v_nik)
+  LIMIT 1;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Data karyawan tidak ditemukan.' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF v_role = '' THEN
+    v_role := UPPER(COALESCE(v_existing.role, 'KARYAWAN'));
+  END IF;
+  IF v_role = 'APPROVER' THEN
+    v_role := 'KARYAWAN';
+  END IF;
+  IF v_role NOT IN ('KARYAWAN', 'HR', 'ADMIN', 'SUPERADMIN') THEN
+    RAISE EXCEPTION 'Peran sistem tidak valid.' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_mgr_id IS NOT NULL THEN
+    IF upper(v_mgr_id) = upper(v_existing.employee_id) THEN
+      RAISE EXCEPTION 'Karyawan tidak dapat menjadi atasan langsung dirinya sendiri.' USING ERRCODE = '22023';
+    END IF;
+    SELECT k.employee_id, k.nama INTO v_mgr_id, v_mgr_name
+    FROM public.karyawan AS k
+    WHERE upper(btrim(k.employee_id)) = upper(v_mgr_id)
+    LIMIT 1;
+    IF v_mgr_id IS NULL THEN
+      RAISE EXCEPTION 'Atasan langsung yang dipilih tidak ditemukan.' USING ERRCODE = '22023';
+    END IF;
+  END IF;
+
+  UPDATE public.karyawan AS k
+  SET
+    nama = v_nama,
+    role = v_role,
+    organization = NULLIF(BTRIM(p_department), ''),
+    branch = NULLIF(BTRIM(p_branch), ''),
+    job_level = NULLIF(BTRIM(p_job_level), ''),
+    job_position = NULLIF(BTRIM(p_job_position), ''),
+    job_code = NULLIF(BTRIM(p_job_code), ''),
+    grade = NULLIF(BTRIM(p_grade), ''),
+    class = NULLIF(BTRIM(p_class), ''),
+    employment_status = NULLIF(BTRIM(p_employment_status), ''),
+    approval_line_id = v_mgr_id,
+    approval_line_name = v_mgr_name,
+    join_date = p_join_date,
+    transfer_date = p_transfer_date,
+    contract_start_date = p_contract_start_date,
+    contract_end_date = p_contract_end_date,
+    address = NULLIF(BTRIM(p_address), ''),
+    ktp_number = NULLIF(BTRIM(p_ktp_number), ''),
+    place_of_birth = NULLIF(BTRIM(p_place_of_birth), ''),
+    birth_date = p_birth_date,
+    phone = NULLIF(BTRIM(p_phone), ''),
+    email = NULLIF(BTRIM(p_email), ''),
+    education = NULLIF(BTRIM(p_education), ''),
+    gender = NULLIF(BTRIM(p_gender), ''),
+    religion = NULLIF(BTRIM(p_religion), ''),
+    marital_status = NULLIF(BTRIM(p_marital_status), ''),
+    npwp = NULLIF(BTRIM(p_npwp), ''),
+    bpjs_kesehatan = NULLIF(BTRIM(p_bpjs_kesehatan), ''),
+    bpjs_ketenagakerjaan = NULLIF(BTRIM(p_bpjs_ketenagakerjaan), ''),
+    bank_name = NULLIF(BTRIM(p_bank_name), ''),
+    bank_account = NULLIF(BTRIM(p_bank_account), ''),
+    updated_at = now()
+  WHERE k.employee_id = v_existing.employee_id;
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'message', 'Profil lengkap karyawan berhasil diperbarui.',
+    'employee_id', v_existing.employee_id
+  );
+END;
+$$;
+
+
+--
+-- Name: rh_submit_checkpoint(text, text, double precision, double precision, double precision, text, text, text, text, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rh_submit_checkpoint(p_token text, p_start_from text, p_lat double precision, p_lon double precision, p_accuracy double precision DEFAULT NULL::double precision, p_transport_mode text DEFAULT NULL::text, p_remarks text DEFAULT ''::text, p_note text DEFAULT ''::text, p_company_firm text DEFAULT ''::text, p_pic_client text DEFAULT ''::text, p_phone text DEFAULT ''::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+DECLARE
+  v_emp public.karyawan;
+  v_now timestamptz := now();
+  v_today date := (v_now AT TIME ZONE 'Asia/Jakarta')::date;
+  v_emp_key text;
+  v_next_seq bigint;
+  v_start text := btrim(coalesce(p_start_from, ''));
+  v_mode text := btrim(coalesce(p_transport_mode, ''));
+  v_remarks text := btrim(coalesce(p_remarks, ''));
+  v_note text := btrim(coalesce(p_note, ''));
+  v_firm text := btrim(coalesce(p_company_firm, ''));
+  v_pic text := btrim(coalesce(p_pic_client, ''));
+  v_phone text := btrim(coalesce(p_phone, ''));
+  v_mgr text;
+  v_status_atasan text;
+  v_status text;
+  v_coord text;
+  v_row public.sales_checkpoints%ROWTYPE;
+BEGIN
+  v_emp := public.session_karyawan(p_token);
+  v_emp_key := upper(btrim(v_emp.employee_id));
+
+  IF v_start = '' THEN
+    RAISE EXCEPTION 'Kolom Start dari wajib diisi.' USING ERRCODE = '22023';
+  END IF;
+  IF p_lat IS NULL OR p_lon IS NULL OR abs(p_lat) > 90 OR abs(p_lon) > 180 OR (p_lat = 0 AND p_lon = 0) THEN
+    RAISE EXCEPTION 'Koordinat GPS Tiba di wajib valid.' USING ERRCODE = '22023';
+  END IF;
+  IF v_mode = '' OR lower(v_mode) IN ('pilih', 'pilih...') THEN
+    RAISE EXCEPTION 'Pilih Mode Transport terlebih dahulu.' USING ERRCODE = '22023';
+  END IF;
+  IF v_mode NOT IN ('Mobil', 'Motor', 'Umum') THEN
+    RAISE EXCEPTION 'Mode Transport harus Mobil, Motor, atau Umum.' USING ERRCODE = '22023';
+  END IF;
+  IF v_remarks = '' THEN
+    RAISE EXCEPTION 'Kolom Remarks wajib diisi.' USING ERRCODE = '22023';
+  END IF;
+
+  v_mgr := NULLIF(BTRIM(coalesce(v_emp.approval_line_id, '')), '');
+  IF v_mgr IS NULL THEN
+    v_status_atasan := 'DISETUJUI';
+    v_status := 'PENDING_HR';
+  ELSE
+    v_status_atasan := 'PENDING';
+    v_status := 'PENDING_ATASAN';
+  END IF;
+
+  v_coord := trim(to_char(p_lat, 'FM990.000000')) || ', ' || trim(to_char(p_lon, 'FM990.000000'));
+
+  PERFORM pg_advisory_xact_lock(hashtext('sales_checkpoint_daily:' || v_emp_key || ':' || v_today::text));
+
+  SELECT COALESCE(MAX(sc.sequence_no), 0) + 1
+  INTO v_next_seq
+  FROM public.sales_checkpoints sc
+  WHERE upper(btrim(sc.employee_id)) = v_emp_key
+    AND sc.checkpoint_date = v_today
+    AND upper(coalesce(sc.status, '')) <> 'DIBATALKAN'
+    AND upper(coalesce(sc.cancel_status, '')) <> 'DISETUJUI';
+
+  INSERT INTO public.sales_checkpoints (
+    sequence_no,
+    checkpoint_at,
+    checkpoint_date,
+    employee_id,
+    employee_name,
+    start_from,
+    latitude,
+    longitude,
+    accuracy,
+    arrived_coord,
+    transport_mode,
+    remarks,
+    note,
+    company_firm,
+    pic_client,
+    phone,
+    status,
+    status_atasan,
+    status_hr,
+    atasan_id
+  )
+  VALUES (
+    v_next_seq,
+    v_now,
+    v_today,
+    v_emp.employee_id,
+    coalesce(nullif(btrim(v_emp.nama), ''), v_emp.employee_id),
+    v_start,
+    p_lat,
+    p_lon,
+    p_accuracy,
+    v_coord,
+    v_mode,
+    v_remarks,
+    v_note,
+    v_firm,
+    v_pic,
+    v_phone,
+    v_status,
+    v_status_atasan,
+    'PENDING',
+    v_mgr
+  )
+  RETURNING * INTO v_row;
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'id', v_row.id,
+    'nomor', lpad(v_row.sequence_no::text, 4, '0'),
+    'sequence_no', v_row.sequence_no,
+    'message', 'Checkpoint berhasil dicatat.',
+    'checkpoint', jsonb_build_object(
+      'id', v_row.id,
+      'nomor', lpad(v_row.sequence_no::text, 4, '0'),
+      'sequence_no', v_row.sequence_no,
+      'checkpoint_at', v_row.checkpoint_at,
+      'checkpoint_date', v_row.checkpoint_date,
+      'employee_id', v_row.employee_id,
+      'employee_name', v_row.employee_name,
+      'start_from', v_row.start_from,
+      'latitude', v_row.latitude,
+      'longitude', v_row.longitude,
+      'accuracy', v_row.accuracy,
+      'arrived_coord', v_row.arrived_coord,
+      'transport_mode', v_row.transport_mode,
+      'remarks', v_row.remarks,
+      'note', v_row.note,
+      'company_firm', v_row.company_firm,
+      'pic_client', v_row.pic_client,
+      'phone', v_row.phone,
+      'status', v_row.status,
+      'status_atasan', v_row.status_atasan,
+      'status_hr', v_row.status_hr,
+      'atasan_id', v_row.atasan_id,
+      'approval_line_id', v_row.atasan_id,
+      'cancel_status', v_row.cancel_status
+    )
+  );
+END;
+$$;
 
 
 --
@@ -11439,19 +12075,23 @@ DECLARE
   v_delegate text := NULLIF(BTRIM(COALESCE(p_delegate_to, '')), '');
   v_sick_outside boolean := COALESCE(p_sakit_dinas_luar,false);
   v_sick_area text := NULLIF(BTRIM(COALESCE(p_sakit_area,'')), '');
+  v_rules jsonb := '{}'::jsonb;
+  v_attach_rules jsonb := '{}'::jsonb;
+  v_attach_mode text := 'CUSTOM';
+  v_attach_required boolean := false;
 BEGIN
   v_emp := public.session_karyawan(p_token);
   IF UPPER(COALESCE(v_emp.role, '')) = 'ADMIN' THEN
-    RAISE EXCEPTION 'Administrator role is view-only. Contact Superadmin for changes.' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Role Admin hanya dapat melihat data.' USING ERRCODE = '42501';
   END IF;
   IF p_mulai IS NULL OR p_selesai IS NULL THEN
-    RAISE EXCEPTION 'Please select the start and end dates.' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'Silakan pilih tanggal mulai dan selesai.' USING ERRCODE = '22023';
   END IF;
   IF p_selesai < p_mulai THEN
-    RAISE EXCEPTION 'The end date cannot be earlier than the start date.' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.' USING ERRCODE = '22023';
   END IF;
   IF NULLIF(BTRIM(COALESCE(p_alasan, '')), '') IS NULL THEN
-    RAISE EXCEPTION 'A reason is required.' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'Alasan wajib diisi.' USING ERRCODE = '22023';
   END IF;
 
   SELECT * INTO v_master
@@ -11459,17 +12099,52 @@ BEGIN
   WHERE kode = UPPER(BTRIM(COALESCE(p_kode, '')))
     AND status = 'AKTIF';
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'The selected time-off type is not active.' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'Jenis Time Off yang dipilih tidak aktif.' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_sick_area IS NOT NULL AND lower(btrim(v_sick_area)) IN ('area lainnya', 'area 5', 'area5', 'ax', 'other', 'area other') THEN
+    v_sick_area := 'Area Lain';
   END IF;
 
   IF v_master.kode <> 'SDR' AND (v_sick_outside OR v_sick_area IS NOT NULL) THEN
-    RAISE EXCEPTION 'Sick overseas-duty fields are only valid for SDR.' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'Area dinas luar sakit hanya berlaku untuk SDR.' USING ERRCODE = '22023';
   END IF;
-  IF v_master.kode = 'SDR' AND v_sick_outside AND (v_sick_area IS NULL OR v_sick_area NOT IN ('Area 1','Area 2','Area 3','Area 4','Area lainnya')) THEN
-    RAISE EXCEPTION 'Choose a valid outside-duty area for SDR.' USING ERRCODE = '22023';
+  IF v_master.kode = 'SDR' AND v_sick_outside AND (v_sick_area IS NULL OR v_sick_area NOT IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')) THEN
+    RAISE EXCEPTION 'Pilih area dinas luar yang valid (Area 1–4 atau Area Lain) untuk SDR.' USING ERRCODE = '22023';
   END IF;
   IF v_master.kode = 'SDR' AND NOT v_sick_outside THEN
     v_sick_area := NULL;
+  END IF;
+
+  -- Validasi kewajiban lampiran dari rh_app_rules.rules.timeoffAttachmentRules
+  BEGIN
+    SELECT r.rules INTO v_rules
+    FROM public.rh_app_rules r
+    WHERE r.id = 'default'
+    LIMIT 1;
+  EXCEPTION WHEN OTHERS THEN
+    v_rules := '{}'::jsonb;
+  END;
+  v_attach_rules := COALESCE(v_rules->'timeoffAttachmentRules', '{}'::jsonb);
+  v_attach_mode := UPPER(COALESCE(NULLIF(BTRIM(v_attach_rules->>'mode'), ''), 'CUSTOM'));
+
+  IF v_attach_mode = 'ALL_REQUIRED' THEN
+    v_attach_required := true;
+  ELSIF v_attach_mode = 'ALL_OPTIONAL' THEN
+    v_attach_required := false;
+  ELSE
+    IF jsonb_typeof(v_attach_rules->'byCode'->v_master.kode) = 'boolean' THEN
+      v_attach_required := (v_attach_rules->'byCode'->>v_master.kode)::boolean;
+    ELSE
+      v_attach_required := COALESCE(
+        (to_jsonb(v_master)->>'wajib_dokumen')::boolean,
+        v_master.kode IN ('SDR','CKM','CRM','CMA','CKA','CBA','CL','CK','CIH','CIM','CTPDP','CTSPB')
+      );
+    END IF;
+  END IF;
+
+  IF v_attach_required AND NULLIF(BTRIM(COALESCE(p_dokumen, '')), '') IS NULL THEN
+    RAISE EXCEPTION 'Lampiran dokumen wajib diunggah untuk jenis Time Off %.', v_master.kode USING ERRCODE = '22023';
   END IF;
 
   v_days := p_selesai - p_mulai + 1;
@@ -11477,12 +12152,12 @@ BEGIN
 
   IF v_delegate IS NOT NULL THEN
     IF v_delegate = v_emp.employee_id THEN
-      RAISE EXCEPTION 'Choose another employee as delegate, or select No delegate.' USING ERRCODE = '22023';
+      RAISE EXCEPTION 'Pilih karyawan lain sebagai delegasi, atau kosongkan delegasi.' USING ERRCODE = '22023';
     END IF;
     PERFORM 1 FROM public.karyawan k
     WHERE k.employee_id = v_delegate AND k.status_akun = 'AKTIF';
     IF NOT FOUND THEN
-      RAISE EXCEPTION 'The selected delegate is not an active ReHolz employee.' USING ERRCODE = '22023';
+      RAISE EXCEPTION 'Delegasi yang dipilih bukan karyawan aktif ReHolz.' USING ERRCODE = '22023';
     END IF;
   END IF;
 
@@ -11496,7 +12171,7 @@ BEGIN
       v_sisa := COALESCE(public.hris_calculate_remaining_leave(v_emp.employee_id, v_year, 'CT'), 0);
     END IF;
     IF v_sisa < v_days THEN
-      RAISE EXCEPTION 'Insufficient annual time-off balance (remaining: % days).', v_sisa USING ERRCODE = '22023';
+      RAISE EXCEPTION 'Sisa cuti tahunan tidak mencukupi (tersisa: % hari).', v_sisa USING ERRCODE = '22023';
     END IF;
   END IF;
 
@@ -11515,7 +12190,7 @@ BEGIN
     CASE WHEN v_master.kode='SDR' AND v_sick_outside THEN v_sick_area ELSE NULL END
   );
 
-  RETURN json_build_object('success', true, 'message', 'Time-off request submitted successfully.', 'id', v_id);
+  RETURN json_build_object('success', true, 'message', 'Pengajuan Time Off berhasil dikirim.', 'id', v_id);
 END;
 $$;
 
@@ -11547,7 +12222,7 @@ BEGIN
   v_emp := public.session_karyawan(p_token);
 
   IF substring(coalesce(p_catatan,'') FROM '\[\[RHAREA=SBY\]\]') IS NOT NULL AND v_mode <> 'PIKET' THEN
-    RAISE EXCEPTION 'Surabaya & Sekitarnya is not a Standby / Dinas Luar category.' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'Area Sekitar bukan kategori Standby / Dinas Luar.' USING ERRCODE = '22023';
   END IF;
   IF upper(coalesce(p_tipe,'')) <> 'MASUK' THEN
     RAISE EXCEPTION 'Mode Piket/Standby hanya berlaku untuk Clock In.' USING ERRCODE = '22023';
@@ -11580,7 +12255,6 @@ BEGIN
   v_distance := public.haversine_m(p_lat, p_lon, v_office.latitude, v_office.longitude);
   v_outside := v_distance > v_office.radius_m;
 
-  -- Home Base Kedua (dari rh_app_rules atau default PM -> Pasuruan) juga dianggap kantor pada mode hari libur.
   FOR v_sec_branch IN
     SELECT b
     FROM unnest(public.rh_get_secondary_branches(v_emp.employee_id, v_branch, v_emp.job_code)) AS b
@@ -11609,21 +12283,21 @@ BEGIN
     RAISE EXCEPTION 'Akurasi GPS terlalu rendah (% m). Maksimal % m.', round(p_acc), v_office.max_accuracy_m USING ERRCODE = '22023';
   END IF;
 
-  v_area_marker := substring(coalesce(p_catatan,'') FROM '\[\[RHAREA=(A1|A2|A3|A4|AX|SBY)\]\]');
+  v_area_marker := substring(coalesce(p_catatan,'') FROM '\[\[RHAREA=(A[1-5]|AX|SBY)\]\]');
   IF v_mode = 'STANDBY' AND NOT v_outside THEN
-    RAISE EXCEPTION 'Standby hanya berlaku untuk karyawan yang dinas luar Area 1–5.' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'Standby hanya berlaku untuk karyawan yang dinas luar Area 1–4 atau Area Lain.' USING ERRCODE = '22023';
   END IF;
   IF v_mode = 'PIKET' AND v_outside AND v_area_marker IS NULL THEN
-    RAISE EXCEPTION 'Piket dinas luar wajib memilih Area 1–5.' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'Piket dinas luar wajib memilih Area 1–4, Area Lain, atau Area Sekitar.' USING ERRCODE = '22023';
   END IF;
   IF v_mode = 'PIKET' AND NOT v_outside AND v_area_marker IS NOT NULL THEN
     RAISE EXCEPTION 'Piket kantor tidak boleh memilih area dinas luar.' USING ERRCODE = '22023';
   END IF;
 
   v_submit_note := btrim(regexp_replace(coalesce(p_catatan,''),
-    '[[:space:]]*\[\[RHATT=(P[1-5]?|SDL[1-5]|SDLL|DL[1-5])\]\][[:space:]]*', ' ', 'gi'));
+    '[[:space:]]*\[\[RHATT=(P[1-5]?|PL|SDL[1-5]|SDLL|DL[1-5]|DLL)\]\][[:space:]]*', ' ', 'gi'));
   v_clean_note := btrim(regexp_replace(coalesce(v_submit_note,''),
-    '[[:space:]]*\[\[RHAREA=(A1|A2|A3|A4|AX|SBY)\]\][[:space:]]*', ' ', 'gi'));
+    '[[:space:]]*\[\[RHAREA=(A[1-5]|AX|SBY)\]\][[:space:]]*', ' ', 'gi'));
   IF v_outside AND nullif(v_clean_note,'') IS NULL THEN
     RAISE EXCEPTION 'Keterangan wajib diisi untuk Piket/Standby di luar kantor.' USING ERRCODE = '22023';
   END IF;
@@ -16105,6 +16779,65 @@ CREATE TABLE public.rh_app_rules (
 
 
 --
+-- Name: sales_checkpoints_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.sales_checkpoints_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: sales_checkpoints; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sales_checkpoints (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    sequence_no bigint DEFAULT nextval('public.sales_checkpoints_seq'::regclass) NOT NULL,
+    checkpoint_at timestamp with time zone DEFAULT now() NOT NULL,
+    checkpoint_date date DEFAULT ((now() AT TIME ZONE 'Asia/Jakarta'::text))::date NOT NULL,
+    employee_id text NOT NULL,
+    employee_name text NOT NULL,
+    start_from text NOT NULL,
+    latitude double precision NOT NULL,
+    longitude double precision NOT NULL,
+    accuracy double precision,
+    arrived_coord text NOT NULL,
+    transport_mode text NOT NULL,
+    remarks text DEFAULT ''::text NOT NULL,
+    note text DEFAULT ''::text NOT NULL,
+    company_firm text DEFAULT ''::text NOT NULL,
+    pic_client text DEFAULT ''::text NOT NULL,
+    phone text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    status text DEFAULT 'PENDING_ATASAN'::text NOT NULL,
+    status_atasan text DEFAULT 'PENDING'::text NOT NULL,
+    status_hr text DEFAULT 'PENDING'::text NOT NULL,
+    atasan_id text,
+    atasan_by text,
+    atasan_at timestamp with time zone,
+    atasan_note text,
+    hr_by text,
+    hr_at timestamp with time zone,
+    hr_note text,
+    cancel_status text,
+    cancel_reason text,
+    cancel_requested_at timestamp with time zone,
+    cancel_atasan_by text,
+    cancel_atasan_at timestamp with time zone,
+    cancel_atasan_note text,
+    cancel_hr_by text,
+    cancel_hr_at timestamp with time zone,
+    cancel_hr_note text,
+    cancelled_at timestamp with time zone,
+    CONSTRAINT sales_checkpoints_transport_mode_check CHECK ((transport_mode = ANY (ARRAY['Mobil'::text, 'Motor'::text, 'Umum'::text])))
+);
+
+
+--
 -- Name: settings; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -17044,6 +17777,14 @@ ALTER TABLE ONLY public.photo_retention_config
 
 ALTER TABLE ONLY public.rh_app_rules
     ADD CONSTRAINT rh_app_rules_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: sales_checkpoints sales_checkpoints_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sales_checkpoints
+    ADD CONSTRAINT sales_checkpoints_pkey PRIMARY KEY (id);
 
 
 --
@@ -18079,6 +18820,27 @@ CREATE INDEX idx_pengajuan_cuti_approved_emp_dates ON public.pengajuan_cuti USIN
 
 
 --
+-- Name: idx_sales_checkpoints_date_emp; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_sales_checkpoints_date_emp ON public.sales_checkpoints USING btree (checkpoint_date, employee_id, checkpoint_at);
+
+
+--
+-- Name: idx_sales_checkpoints_emp_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_sales_checkpoints_emp_at ON public.sales_checkpoints USING btree (employee_id, checkpoint_at DESC);
+
+
+--
+-- Name: idx_sales_checkpoints_emp_date_seq; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_sales_checkpoints_emp_date_seq ON public.sales_checkpoints USING btree (upper(btrim(employee_id)), checkpoint_date, checkpoint_at, sequence_no);
+
+
+--
 -- Name: incentive_employee_exclusions_active_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -18223,13 +18985,6 @@ CREATE UNIQUE INDEX objects_bucket_id_name_version_key ON storage.objects USING 
 --
 
 CREATE UNIQUE INDEX vector_indexes_name_bucket_id_idx ON storage.vector_indexes USING btree (name, bucket_id);
-
-
---
--- Name: absensi aaa_rh_normalize_absensi_area_trg; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE TRIGGER aaa_rh_normalize_absensi_area_trg BEFORE INSERT OR UPDATE ON public.absensi FOR EACH ROW EXECUTE FUNCTION public.rh_trg_normalize_absensi_area();
 
 
 --
@@ -19169,6 +19924,12 @@ ALTER TABLE public.photo_retention_config ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.rh_app_rules ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: sales_checkpoints; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.sales_checkpoints ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: settings; Type: ROW SECURITY; Schema: public; Owner: -
@@ -26342,12 +27103,13 @@ GRANT ALL ON FUNCTION public.hr_contract_expiring(p_token text, p_days integer) 
 
 
 --
--- Name: FUNCTION hr_deactivate_karyawan(p_token text, p_nik text); Type: ACL; Schema: public; Owner: -
+-- Name: FUNCTION hr_deactivate_karyawan(p_token text, p_nik text, p_reason text, p_deactivated_at date, p_reason_category text, p_note text); Type: ACL; Schema: public; Owner: -
 --
 
-GRANT ALL ON FUNCTION public.hr_deactivate_karyawan(p_token text, p_nik text) TO anon;
-GRANT ALL ON FUNCTION public.hr_deactivate_karyawan(p_token text, p_nik text) TO authenticated;
-GRANT ALL ON FUNCTION public.hr_deactivate_karyawan(p_token text, p_nik text) TO service_role;
+REVOKE ALL ON FUNCTION public.hr_deactivate_karyawan(p_token text, p_nik text, p_reason text, p_deactivated_at date, p_reason_category text, p_note text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.hr_deactivate_karyawan(p_token text, p_nik text, p_reason text, p_deactivated_at date, p_reason_category text, p_note text) TO anon;
+GRANT ALL ON FUNCTION public.hr_deactivate_karyawan(p_token text, p_nik text, p_reason text, p_deactivated_at date, p_reason_category text, p_note text) TO authenticated;
+GRANT ALL ON FUNCTION public.hr_deactivate_karyawan(p_token text, p_nik text, p_reason text, p_deactivated_at date, p_reason_category text, p_note text) TO service_role;
 
 
 --
@@ -26418,6 +27180,7 @@ GRANT ALL ON FUNCTION public.hr_get_attendance_summary(p_token text, p_start_dat
 -- Name: FUNCTION hr_get_dashboard_panels(p_token text); Type: ACL; Schema: public; Owner: -
 --
 
+REVOKE ALL ON FUNCTION public.hr_get_dashboard_panels(p_token text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.hr_get_dashboard_panels(p_token text) TO anon;
 GRANT ALL ON FUNCTION public.hr_get_dashboard_panels(p_token text) TO authenticated;
 GRANT ALL ON FUNCTION public.hr_get_dashboard_panels(p_token text) TO service_role;
@@ -27284,6 +28047,66 @@ GRANT ALL ON FUNCTION public.rh_actor_has_superadmin_delegation(p_actor_nik text
 
 
 --
+-- Name: FUNCTION rh_admin_delete_sales_checkpoint(p_token text, p_id text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.rh_admin_delete_sales_checkpoint(p_token text, p_id text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.rh_admin_delete_sales_checkpoint(p_token text, p_id text) TO anon;
+GRANT ALL ON FUNCTION public.rh_admin_delete_sales_checkpoint(p_token text, p_id text) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_admin_delete_sales_checkpoint(p_token text, p_id text) TO service_role;
+
+
+--
+-- Name: FUNCTION rh_admin_delete_sales_checkpoints_range(p_token text, p_start_date date, p_end_date date, p_employee_id text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.rh_admin_delete_sales_checkpoints_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.rh_admin_delete_sales_checkpoints_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO anon;
+GRANT ALL ON FUNCTION public.rh_admin_delete_sales_checkpoints_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_admin_delete_sales_checkpoints_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO service_role;
+
+
+--
+-- Name: FUNCTION rh_admin_get_attendance_range(p_token text, p_start_date date, p_end_date date, p_employee_id text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.rh_admin_get_attendance_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.rh_admin_get_attendance_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO anon;
+GRANT ALL ON FUNCTION public.rh_admin_get_attendance_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_admin_get_attendance_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO service_role;
+
+
+--
+-- Name: FUNCTION rh_admin_get_reimbursement_range(p_token text, p_start_date date, p_end_date date, p_employee_id text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.rh_admin_get_reimbursement_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.rh_admin_get_reimbursement_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO anon;
+GRANT ALL ON FUNCTION public.rh_admin_get_reimbursement_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_admin_get_reimbursement_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO service_role;
+
+
+--
+-- Name: FUNCTION rh_admin_get_timeoff_range(p_token text, p_start_date date, p_end_date date, p_employee_id text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.rh_admin_get_timeoff_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.rh_admin_get_timeoff_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO anon;
+GRANT ALL ON FUNCTION public.rh_admin_get_timeoff_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_admin_get_timeoff_range(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO service_role;
+
+
+--
+-- Name: FUNCTION rh_cancel_checkpoint_request(p_token text, p_id text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.rh_cancel_checkpoint_request(p_token text, p_id text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.rh_cancel_checkpoint_request(p_token text, p_id text) TO anon;
+GRANT ALL ON FUNCTION public.rh_cancel_checkpoint_request(p_token text, p_id text) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_cancel_checkpoint_request(p_token text, p_id text) TO service_role;
+
+
+--
 -- Name: FUNCTION rh_cancel_cuti_request(p_token text, p_id text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -27301,6 +28124,15 @@ REVOKE ALL ON FUNCTION public.rh_cancel_reimbursement_request(p_token text, p_id
 GRANT ALL ON FUNCTION public.rh_cancel_reimbursement_request(p_token text, p_id text) TO anon;
 GRANT ALL ON FUNCTION public.rh_cancel_reimbursement_request(p_token text, p_id text) TO authenticated;
 GRANT ALL ON FUNCTION public.rh_cancel_reimbursement_request(p_token text, p_id text) TO service_role;
+
+
+--
+-- Name: FUNCTION rh_cp_is_actor_delegate_or_mgr(p_actor text, p_target_mgr text); Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON FUNCTION public.rh_cp_is_actor_delegate_or_mgr(p_actor text, p_target_mgr text) TO anon;
+GRANT ALL ON FUNCTION public.rh_cp_is_actor_delegate_or_mgr(p_actor text, p_target_mgr text) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_cp_is_actor_delegate_or_mgr(p_actor text, p_target_mgr text) TO service_role;
 
 
 --
@@ -27353,6 +28185,16 @@ GRANT ALL ON FUNCTION public.rh_employee_manager_id(p_employee_id text) TO servi
 
 
 --
+-- Name: FUNCTION rh_get_my_checkpoints(p_token text, p_start_date date, p_end_date date); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.rh_get_my_checkpoints(p_token text, p_start_date date, p_end_date date) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.rh_get_my_checkpoints(p_token text, p_start_date date, p_end_date date) TO anon;
+GRANT ALL ON FUNCTION public.rh_get_my_checkpoints(p_token text, p_start_date date, p_end_date date) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_get_my_checkpoints(p_token text, p_start_date date, p_end_date date) TO service_role;
+
+
+--
 -- Name: FUNCTION rh_get_pending_cancellation_approvals(p_token text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -27360,6 +28202,26 @@ REVOKE ALL ON FUNCTION public.rh_get_pending_cancellation_approvals(p_token text
 GRANT ALL ON FUNCTION public.rh_get_pending_cancellation_approvals(p_token text) TO anon;
 GRANT ALL ON FUNCTION public.rh_get_pending_cancellation_approvals(p_token text) TO authenticated;
 GRANT ALL ON FUNCTION public.rh_get_pending_cancellation_approvals(p_token text) TO service_role;
+
+
+--
+-- Name: FUNCTION rh_get_pending_checkpoint_approvals(p_token text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.rh_get_pending_checkpoint_approvals(p_token text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.rh_get_pending_checkpoint_approvals(p_token text) TO anon;
+GRANT ALL ON FUNCTION public.rh_get_pending_checkpoint_approvals(p_token text) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_get_pending_checkpoint_approvals(p_token text) TO service_role;
+
+
+--
+-- Name: FUNCTION rh_get_sales_checkpoints(p_token text, p_start_date date, p_end_date date, p_employee_id text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.rh_get_sales_checkpoints(p_token text, p_start_date date, p_end_date date, p_employee_id text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.rh_get_sales_checkpoints(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO anon;
+GRANT ALL ON FUNCTION public.rh_get_sales_checkpoints(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_get_sales_checkpoints(p_token text, p_start_date date, p_end_date date, p_employee_id text) TO service_role;
 
 
 --
@@ -27400,6 +28262,26 @@ GRANT ALL ON FUNCTION public.rh_prevent_cuti_overlap() TO service_role;
 
 
 --
+-- Name: FUNCTION rh_process_checkpoint_approval(p_token text, p_id text, p_action text, p_alasan text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.rh_process_checkpoint_approval(p_token text, p_id text, p_action text, p_alasan text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.rh_process_checkpoint_approval(p_token text, p_id text, p_action text, p_alasan text) TO anon;
+GRANT ALL ON FUNCTION public.rh_process_checkpoint_approval(p_token text, p_id text, p_action text, p_alasan text) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_process_checkpoint_approval(p_token text, p_id text, p_action text, p_alasan text) TO service_role;
+
+
+--
+-- Name: FUNCTION rh_process_checkpoint_cancellation(p_token text, p_id text, p_action text, p_alasan text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.rh_process_checkpoint_cancellation(p_token text, p_id text, p_action text, p_alasan text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.rh_process_checkpoint_cancellation(p_token text, p_id text, p_action text, p_alasan text) TO anon;
+GRANT ALL ON FUNCTION public.rh_process_checkpoint_cancellation(p_token text, p_id text, p_action text, p_alasan text) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_process_checkpoint_cancellation(p_token text, p_id text, p_action text, p_alasan text) TO service_role;
+
+
+--
 -- Name: FUNCTION rh_process_cuti_cancellation(p_token text, p_id text, p_action text, p_alasan text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -27430,6 +28312,16 @@ GRANT ALL ON FUNCTION public.rh_reimbursement_table_name() TO service_role;
 
 
 --
+-- Name: FUNCTION rh_request_checkpoint_cancellation(p_token text, p_id text, p_reason text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.rh_request_checkpoint_cancellation(p_token text, p_id text, p_reason text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.rh_request_checkpoint_cancellation(p_token text, p_id text, p_reason text) TO anon;
+GRANT ALL ON FUNCTION public.rh_request_checkpoint_cancellation(p_token text, p_id text, p_reason text) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_request_checkpoint_cancellation(p_token text, p_id text, p_reason text) TO service_role;
+
+
+--
 -- Name: FUNCTION rh_request_cuti_cancellation(p_token text, p_id text, p_reason text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -27447,6 +28339,26 @@ REVOKE ALL ON FUNCTION public.rh_request_reimbursement_cancellation(p_token text
 GRANT ALL ON FUNCTION public.rh_request_reimbursement_cancellation(p_token text, p_id text, p_reason text) TO anon;
 GRANT ALL ON FUNCTION public.rh_request_reimbursement_cancellation(p_token text, p_id text, p_reason text) TO authenticated;
 GRANT ALL ON FUNCTION public.rh_request_reimbursement_cancellation(p_token text, p_id text, p_reason text) TO service_role;
+
+
+--
+-- Name: FUNCTION rh_save_employee_profile(p_token text, p_nik text, p_nama text, p_role text, p_department text, p_branch text, p_job_level text, p_job_position text, p_job_code text, p_grade text, p_class text, p_employment_status text, p_approval_line_id text, p_join_date date, p_transfer_date date, p_contract_start_date date, p_contract_end_date date, p_address text, p_ktp_number text, p_place_of_birth text, p_birth_date date, p_phone text, p_email text, p_education text, p_gender text, p_religion text, p_marital_status text, p_npwp text, p_bpjs_kesehatan text, p_bpjs_ketenagakerjaan text, p_bank_name text, p_bank_account text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.rh_save_employee_profile(p_token text, p_nik text, p_nama text, p_role text, p_department text, p_branch text, p_job_level text, p_job_position text, p_job_code text, p_grade text, p_class text, p_employment_status text, p_approval_line_id text, p_join_date date, p_transfer_date date, p_contract_start_date date, p_contract_end_date date, p_address text, p_ktp_number text, p_place_of_birth text, p_birth_date date, p_phone text, p_email text, p_education text, p_gender text, p_religion text, p_marital_status text, p_npwp text, p_bpjs_kesehatan text, p_bpjs_ketenagakerjaan text, p_bank_name text, p_bank_account text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.rh_save_employee_profile(p_token text, p_nik text, p_nama text, p_role text, p_department text, p_branch text, p_job_level text, p_job_position text, p_job_code text, p_grade text, p_class text, p_employment_status text, p_approval_line_id text, p_join_date date, p_transfer_date date, p_contract_start_date date, p_contract_end_date date, p_address text, p_ktp_number text, p_place_of_birth text, p_birth_date date, p_phone text, p_email text, p_education text, p_gender text, p_religion text, p_marital_status text, p_npwp text, p_bpjs_kesehatan text, p_bpjs_ketenagakerjaan text, p_bank_name text, p_bank_account text) TO anon;
+GRANT ALL ON FUNCTION public.rh_save_employee_profile(p_token text, p_nik text, p_nama text, p_role text, p_department text, p_branch text, p_job_level text, p_job_position text, p_job_code text, p_grade text, p_class text, p_employment_status text, p_approval_line_id text, p_join_date date, p_transfer_date date, p_contract_start_date date, p_contract_end_date date, p_address text, p_ktp_number text, p_place_of_birth text, p_birth_date date, p_phone text, p_email text, p_education text, p_gender text, p_religion text, p_marital_status text, p_npwp text, p_bpjs_kesehatan text, p_bpjs_ketenagakerjaan text, p_bank_name text, p_bank_account text) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_save_employee_profile(p_token text, p_nik text, p_nama text, p_role text, p_department text, p_branch text, p_job_level text, p_job_position text, p_job_code text, p_grade text, p_class text, p_employment_status text, p_approval_line_id text, p_join_date date, p_transfer_date date, p_contract_start_date date, p_contract_end_date date, p_address text, p_ktp_number text, p_place_of_birth text, p_birth_date date, p_phone text, p_email text, p_education text, p_gender text, p_religion text, p_marital_status text, p_npwp text, p_bpjs_kesehatan text, p_bpjs_ketenagakerjaan text, p_bank_name text, p_bank_account text) TO service_role;
+
+
+--
+-- Name: FUNCTION rh_submit_checkpoint(p_token text, p_start_from text, p_lat double precision, p_lon double precision, p_accuracy double precision, p_transport_mode text, p_remarks text, p_note text, p_company_firm text, p_pic_client text, p_phone text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.rh_submit_checkpoint(p_token text, p_start_from text, p_lat double precision, p_lon double precision, p_accuracy double precision, p_transport_mode text, p_remarks text, p_note text, p_company_firm text, p_pic_client text, p_phone text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.rh_submit_checkpoint(p_token text, p_start_from text, p_lat double precision, p_lon double precision, p_accuracy double precision, p_transport_mode text, p_remarks text, p_note text, p_company_firm text, p_pic_client text, p_phone text) TO anon;
+GRANT ALL ON FUNCTION public.rh_submit_checkpoint(p_token text, p_start_from text, p_lat double precision, p_lon double precision, p_accuracy double precision, p_transport_mode text, p_remarks text, p_note text, p_company_firm text, p_pic_client text, p_phone text) TO authenticated;
+GRANT ALL ON FUNCTION public.rh_submit_checkpoint(p_token text, p_start_from text, p_lat double precision, p_lon double precision, p_accuracy double precision, p_transport_mode text, p_remarks text, p_note text, p_company_firm text, p_pic_client text, p_phone text) TO service_role;
 
 
 --
@@ -28874,6 +29786,24 @@ GRANT ALL ON TABLE public.rh_app_rules TO service_role;
 
 
 --
+-- Name: SEQUENCE sales_checkpoints_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON SEQUENCE public.sales_checkpoints_seq TO anon;
+GRANT ALL ON SEQUENCE public.sales_checkpoints_seq TO authenticated;
+GRANT ALL ON SEQUENCE public.sales_checkpoints_seq TO service_role;
+
+
+--
+-- Name: TABLE sales_checkpoints; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.sales_checkpoints TO anon;
+GRANT ALL ON TABLE public.sales_checkpoints TO authenticated;
+GRANT ALL ON TABLE public.sales_checkpoints TO service_role;
+
+
+--
 -- Name: TABLE settings; Type: ACL; Schema: public; Owner: -
 --
 
@@ -29332,5 +30262,5 @@ CREATE EVENT TRIGGER pgrst_drop_watch ON sql_drop
 -- PostgreSQL database dump complete
 --
 
-\unrestrict hpy1aKC2veMcJsLISPnwa4gdf8cpctWup09JoDpUp8VUTrnln1j5FeKjxJcftAd
+\unrestrict 5vhvaMgqaP1U6wqNUEAomEh5qW3zURg5gHufNz21LhRxUgmBlaKogBYNdO2NXhc
 

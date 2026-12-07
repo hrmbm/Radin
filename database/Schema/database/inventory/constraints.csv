@@ -114,7 +114,7 @@ cron,job,jobname_username_uniq,UNIQUE,"UNIQUE (jobname, username)",,,True
 cron,job_run_details,job_run_details_pkey,PRIMARY KEY,PRIMARY KEY (runid),,,True
 extensions,spatial_ref_sys,spatial_ref_sys_pkey,PRIMARY KEY,PRIMARY KEY (srid),,,True
 extensions,spatial_ref_sys,spatial_ref_sys_srid_check,CHECK,CHECK (srid > 0 AND srid <= 998999),,,True
-public,absensi,absensi_area_check,CHECK,"CHECK (area IS NULL OR (area = ANY (ARRAY['Area 1'::text, 'Area 2'::text, 'Area 3'::text, 'Area 4'::text, 'Area lainnya'::text, 'Area Lain'::text, 'Area Sekitar'::text, 'Surabaya & sekitarnya'::text, 'Surabaya dan sekitarnya'::text, 'Dalam Kantor'::text, 'Kantor'::text])))",,,True
+public,absensi,absensi_area_check,CHECK,"CHECK (area IS NULL OR (area = ANY (ARRAY['Area 1'::text, 'Area 2'::text, 'Area 3'::text, 'Area 4'::text, 'Area Lain'::text, 'Area Sekitar'::text, 'Dalam Kantor'::text, 'Kantor'::text])))",,,True
 public,absensi,absensi_employee_id_fkey,FOREIGN KEY,FOREIGN KEY (employee_id) REFERENCES karyawan(employee_id),public,karyawan,True
 public,absensi,absensi_pkey,PRIMARY KEY,PRIMARY KEY (id),,,True
 public,absensi,absensi_status_approval_check,CHECK,"CHECK (status_approval = ANY (ARRAY['VALID'::text, 'PENDING_ATASAN'::text, 'PENDING_HR'::text, 'DISETUJUI'::text, 'DITOLAK_ATASAN'::text, 'DITOLAK_HR'::text]))",,,True
@@ -202,11 +202,13 @@ public,pengajuan_cuti,pengajuan_cuti_delegate_to_fkey,FOREIGN KEY,FOREIGN KEY (d
 public,pengajuan_cuti,pengajuan_cuti_employee_id_fkey,FOREIGN KEY,FOREIGN KEY (employee_id) REFERENCES karyawan(employee_id),public,karyawan,True
 public,pengajuan_cuti,pengajuan_cuti_kode_cuti_fkey,FOREIGN KEY,FOREIGN KEY (kode_cuti) REFERENCES master_cuti(kode),public,master_cuti,True
 public,pengajuan_cuti,pengajuan_cuti_pkey,PRIMARY KEY,PRIMARY KEY (id),,,True
-public,pengajuan_cuti,pengajuan_cuti_sakit_dinas_luar_check,CHECK,"CHECK (COALESCE(dinas_luar_sakit, false) = false AND area_sakit IS NULL OR kode_cuti = 'SDR'::text AND COALESCE(dinas_luar_sakit, false) = true AND (area_sakit = ANY (ARRAY['Area 1'::text, 'Area 2'::text, 'Area 3'::text, 'Area 4'::text, 'Area lainnya'::text])))",,,True
+public,pengajuan_cuti,pengajuan_cuti_sakit_dinas_luar_check,CHECK,"CHECK (COALESCE(dinas_luar_sakit, false) = false AND area_sakit IS NULL OR kode_cuti = 'SDR'::text AND COALESCE(dinas_luar_sakit, false) = true AND (area_sakit = ANY (ARRAY['Area 1'::text, 'Area 2'::text, 'Area 3'::text, 'Area 4'::text, 'Area Lain'::text])))",,,True
 public,pengajuan_cuti,pengajuan_cuti_status_atasan_check,CHECK,"CHECK (upper(COALESCE(NULLIF(btrim(status_atasan), ''::text), 'PENDING'::text)) = ANY (ARRAY['PENDING'::text, 'PENDING_ATASAN'::text, 'PENDING_HR'::text, 'DISETUJUI'::text, 'DITOLAK'::text, 'DITOLAK_ATASAN'::text, 'DITOLAK_HR'::text, 'APPROVED'::text, 'REJECTED'::text, 'DIBATALKAN'::text, 'CANCELLED'::text])) NOT VALID",,,False
 public,pengajuan_cuti,pengajuan_cuti_status_hr_check,CHECK,"CHECK (upper(COALESCE(NULLIF(btrim(status_hr), ''::text), 'PENDING'::text)) = ANY (ARRAY['PENDING'::text, 'PENDING_ATASAN'::text, 'PENDING_HR'::text, 'DISETUJUI'::text, 'DITOLAK'::text, 'DITOLAK_ATASAN'::text, 'DITOLAK_HR'::text, 'APPROVED'::text, 'REJECTED'::text, 'DIBATALKAN'::text, 'CANCELLED'::text])) NOT VALID",,,False
 public,photo_retention_config,photo_retention_config_pkey,PRIMARY KEY,PRIMARY KEY (config_key),,,True
 public,rh_app_rules,rh_app_rules_pkey,PRIMARY KEY,PRIMARY KEY (id),,,True
+public,sales_checkpoints,sales_checkpoints_pkey,PRIMARY KEY,PRIMARY KEY (id),,,True
+public,sales_checkpoints,sales_checkpoints_transport_mode_check,CHECK,"CHECK (transport_mode = ANY (ARRAY['Mobil'::text, 'Motor'::text, 'Umum'::text]))",,,True
 public,settings,settings_pkey,PRIMARY KEY,PRIMARY KEY (key),,,True
 public,sisa_cuti,sisa_cuti_employee_id_fkey,FOREIGN KEY,FOREIGN KEY (employee_id) REFERENCES karyawan(employee_id),public,karyawan,True
 public,sisa_cuti,sisa_cuti_kode_cuti_fkey,FOREIGN KEY,FOREIGN KEY (kode_cuti) REFERENCES master_cuti(kode),public,master_cuti,True

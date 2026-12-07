@@ -1,6 +1,5 @@
 ﻿schema_name,table_name,trigger_name,function_schema,function_name,trigger_definition,enabled_state
 cron,job,cron_job_cache_invalidate,cron,job_cache_invalidate,CREATE TRIGGER cron_job_cache_invalidate AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON cron.job FOR EACH STATEMENT EXECUTE FUNCTION cron.job_cache_invalidate(),O
-public,absensi,aaa_rh_normalize_absensi_area_trg,public,rh_trg_normalize_absensi_area,CREATE TRIGGER aaa_rh_normalize_absensi_area_trg BEFORE INSERT OR UPDATE ON absensi FOR EACH ROW EXECUTE FUNCTION rh_trg_normalize_absensi_area(),O
 public,absensi,trg_attendance_capture_schedule_snapshot,public,attendance_capture_schedule_snapshot,CREATE TRIGGER trg_attendance_capture_schedule_snapshot BEFORE INSERT ON absensi FOR EACH ROW EXECUTE FUNCTION attendance_capture_schedule_snapshot(),O
 public,absensi,trg_hris_activity_absensi,public,hris_activity_row_audit,CREATE TRIGGER trg_hris_activity_absensi AFTER INSERT OR UPDATE OF status_approval ON absensi FOR EACH ROW EXECUTE FUNCTION hris_activity_row_audit(),O
 public,absensi,trg_hris_log_attendance_approval_change,public,hris_log_attendance_approval_change,CREATE TRIGGER trg_hris_log_attendance_approval_change AFTER UPDATE OF status_approval ON absensi FOR EACH ROW EXECUTE FUNCTION hris_log_attendance_approval_change(),O

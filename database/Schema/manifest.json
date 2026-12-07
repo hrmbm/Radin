@@ -1,8 +1,8 @@
 {
   "project_ref": "qfnlnaaamgbdfpapalvc",
   "project_url": "https://qfnlnaaamgbdfpapalvc.supabase.co",
-  "backup_timestamp_utc": "20261204_010649_UTC",
-  "backup_directory": "/content/drive/MyDrive/Supabase_Backups/qfnlnaaamgbdfpapalvc_20261204_010649_UTC",
+  "backup_timestamp_utc": "20261206_151338_UTC",
+  "backup_directory": "/content/drive/MyDrive/Supabase_Backups/qfnlnaaamgbdfpapalvc_20261206_151338_UTC",
   "database_data_included": true,
   "full_database_archive_kept": true,
   "storage_files_included": false,
@@ -22,7 +22,7 @@
     "storage",
     "vault"
   ],
-  "file_count_before_final_outputs": 46,
+  "file_count_before_final_outputs": 48,
   "status": [
     {
       "operation": "Project metadata",
@@ -47,7 +47,7 @@
     {
       "operation": "Full database dump",
       "success": true,
-      "detail": "18,238,756 bytes; schema/data diekstrak dari snapshot yang sama"
+      "detail": "17,983,961 bytes; schema/data diekstrak dari snapshot yang sama"
     },
     {
       "operation": "Edge Functions source",
@@ -67,7 +67,52 @@
     {
       "operation": "Storage folder structure",
       "success": true,
-      "detail": "4 bucket; 38 folder dicatat; 748 file dilewati tanpa diunduh; 0 listing error"
+      "detail": "4 bucket; 22 folder dicatat; 60 file dilewati tanpa diunduh; 0 listing error"
+    },
+    {
+      "operation": "Project metadata",
+      "success": true,
+      "detail": ""
+    },
+    {
+      "operation": "Project service configuration",
+      "success": true,
+      "detail": ""
+    },
+    {
+      "operation": "Network restrictions",
+      "success": true,
+      "detail": ""
+    },
+    {
+      "operation": "Database inventory",
+      "success": true,
+      "detail": "11 schema terdeteksi; 10 extension"
+    },
+    {
+      "operation": "Full database dump",
+      "success": true,
+      "detail": "17,983,961 bytes; schema/data diekstrak dari snapshot yang sama"
+    },
+    {
+      "operation": "Edge Functions source",
+      "success": true,
+      "detail": "Download CLI selesai"
+    },
+    {
+      "operation": "Edge Function secret names",
+      "success": true,
+      "detail": ""
+    },
+    {
+      "operation": "Storage buckets",
+      "success": true,
+      "detail": "4 bucket"
+    },
+    {
+      "operation": "Storage folder structure",
+      "success": true,
+      "detail": "4 bucket; 22 folder dicatat; 60 file dilewati tanpa diunduh; 0 listing error"
     }
   ],
   "errors": []

@@ -1,14 +1,12 @@
-/* ReHolz HRIS Service Worker v77.
- * GitHub Pages deployment: publish this file beside index.html as sw.js,
- * and keep the assets/ folder (logo) beside them.
- * The app shell is resolved from the Service Worker scope (./), never a versioned HTML filename.
+/* ReHolz HRIS Service Worker v98.
+ * Backend-driven 10:00 WIB Approver Push + PWA App Shell caching.
  * Release compatibility is checked only with the reholz-release marker inside the HTML.
  */
 'use strict';
 
-const RH_SW_RELEASE = 'v95-hris-full-sync';
-const RH_EXPECTED_HTML_RELEASE = 'v14.17.0-hris-full-sync';
-const RH_SHELL_CACHE = 'rehholz-app-shell-v95';
+const RH_SW_RELEASE = 'v98-backend-push-notif';
+const RH_EXPECTED_HTML_RELEASE = 'v14.20.0-backend-push';
+const RH_SHELL_CACHE = 'rehholz-app-shell-v98';
 const RH_ASSET_CACHE = 'reholz-app-assets-v3';
 const RH_CDN_CACHE = 'reholz-cdn-libs-v1';
 const RH_ASSET_URLS = [
@@ -24,6 +22,19 @@ const RH_ASSET_URLS = [
 const RH_SCOPE_URL = new URL(self.registration.scope);
 // GitHub Pages serves index.html automatically at the scope directory URL.
 const RH_CANONICAL_APP_URL = new URL('./', RH_SCOPE_URL);
+
+async function applySwAppBadge(count) {
+  const n = Math.max(0, Math.floor(Number(count || 0)));
+  try {
+    if (self.registration && typeof self.registration.setAppBadge === 'function') {
+      if (n > 0) await self.registration.setAppBadge(n);
+      else if (typeof self.registration.clearAppBadge === 'function') await self.registration.clearAppBadge();
+    } else if (self.navigator && typeof self.navigator.setAppBadge === 'function') {
+      if (n > 0) await self.navigator.setAppBadge(n);
+      else if (typeof self.navigator.clearAppBadge === 'function') await self.navigator.clearAppBadge();
+    }
+  } catch (_) {}
+}
 
 function isAppNavigation(urlValue) {
   try {
@@ -180,6 +191,10 @@ self.addEventListener('message', event => {
       } catch (_) {}
     })());
   }
+  if (data.type === 'SET_APP_BADGE') {
+    const count = Math.max(0, Number(data.badgeCount != null ? data.badgeCount : (data.count != null ? data.count : 0)));
+    event.waitUntil(applySwAppBadge(count));
+  }
   if (data.type === 'CLIENT_RELEASE') {
     try {
       event.source && event.source.postMessage({
@@ -189,6 +204,67 @@ self.addEventListener('message', event => {
       });
     } catch (_) {}
   }
+});
+
+// Backend Web Push pukul 10:00 WIB -> notifikasi OS native (bunyi & getar mengikuti perangkat layaknya WA/SMS).
+self.addEventListener('push', event => {
+  event.waitUntil((async () => {
+    let payload = {};
+    try {
+      payload = event && event.data ? (event.data.json() || {}) : {};
+    } catch (_) {
+      try { payload = { body: event && event.data ? event.data.text() : '' }; } catch (_e) { payload = {}; }
+    }
+    const pendingTotal = Math.max(0, Number(payload.pendingTotal != null ? payload.pendingTotal : 0));
+    if (payload.pendingTotal != null) {
+      await applySwAppBadge(pendingTotal);
+    }
+    if (payload.pendingTotal != null && pendingTotal <= 0 && !payload.body) {
+      return;
+    }
+    if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
+      return;
+    }
+    const title = payload.title || (pendingTotal > 0
+      ? `Ada ${pendingTotal} Pengajuan yang menunggu Approval Anda`
+      : 'ReHolz HRIS · Pemberitahuan Approval');
+    const body = payload.body || 'Ketuk untuk membuka daftar pengajuan menunggu persetujuan Anda.';
+    const tag = payload.tag || ('reholz-approver-10wib-' + (payload.digestDate || 'daily'));
+    const targetUrl = payload.url ? new URL(payload.url, RH_SCOPE_URL).href : new URL('./?open=approvals', RH_SCOPE_URL).href;
+
+    await self.registration.showNotification(title, {
+      body,
+      icon: new URL('./assets/pwa-192x192.png', RH_SCOPE_URL).href,
+      badge: new URL('./assets/pwa-192x192.png', RH_SCOPE_URL).href,
+      tag,
+      renotify: true,
+      silent: false,
+      vibrate: [220, 100, 220, 100, 280],
+      requireInteraction: pendingTotal > 0,
+      actions: [{ action: 'open', title: 'Buka Approval' }],
+      data: { url: targetUrl }
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const targetUrl = (event.notification && event.notification.data && event.notification.data.url) || new URL('./?open=approvals', RH_SCOPE_URL).href;
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clients) {
+      if (isAppNavigation(client.url)) {
+        try {
+          if (typeof client.focus === 'function') await client.focus();
+          client.postMessage({ type: 'REHOLZ_OPEN_APPROVALS' });
+          return;
+        } catch (_) {}
+      }
+    }
+    if (self.clients.openWindow) {
+      return self.clients.openWindow(targetUrl);
+    }
+  })());
 });
 
 async function findCachedShell(requestUrl) {
