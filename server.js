@@ -653,6 +653,20 @@ app.post('/api/migration/sync-to-target', async (req, res) => {
   }
 });
 
+app.use('/api', (req, res) => {
+  return res.status(404).json({ ok: false, error: 'Endpoint API tidak ditemukan.' });
+});
+
+app.use((err, req, res, next) => {
+  if (req && /^\/api(?:\/|$)/i.test(String(req.path || req.originalUrl || ''))) {
+    return res.status((err && err.status) || 500).json({
+      ok: false,
+      error: (err && err.message) || 'Terjadi kesalahan pada server API.'
+    });
+  }
+  return next(err);
+});
+
 app.use(express.static(__dirname, {
   setHeaders(res, filePath) {
     const base = path.basename(filePath);

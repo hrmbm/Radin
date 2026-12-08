@@ -129,3 +129,160 @@ Dokumen ini mencatat seluruh **rencana kerja**, **hasil baca/analisa**, dan **se
   - `node --test tests/pure-logic.test.mjs`: **8/8 Passed (0 Failed)** (termasuk validasi sintaks `vm.Script` untuk seluruh inline `<script>` di `index.html`).
   - HTTP Check `http://127.0.0.1:3000/`: **200 OK**.
   - Build & Lint (`compile_applet` & `lint_applet`): Lolos bersih.
+
+---
+
+# Plan & Progress — Refactoring & Penyempurnaan Sistem v15 (17 Poin Utama)
+
+---
+
+## Rencana Kerja Lengkap (Plan)
+
+1. **Sinkronisasi Rekap Insentif & Audit Insentif + Desain Ulang Tabel & Filter Komponen Checkbox (Req #1, #2, #6)**
+   - Audit fungsi backend `hris_incentive_calculate` + `hr_get_incentive_employee_recap` dan frontend `rhComputeIncentiveRowTotals` + `rhBuildIncentiveAuditView` + `paintIncentiveAuditPage`.
+   - Menghilangkan seluruh ketidaksinkronan (pengecualian komponen `excluded_components`, tutup bulanan `transport_cap`/`phone_cap`, penyertaan semua komponen `Transport`, `Pulsa`, `Kompensasi Pulang`, `Reimbursement`, `Kurang Bayar`, serta `Ekstra Transport PM ke Pasuruan` termasuk kunjungan Checkpoint).
+   - Mengubah UI filter Audit Insentif dari single dropdown menjadi **checkbox per komponen** yang bisa dicentang bebas, serta mendesain ulang tabel Audit Insentif menjadi tabel rekonsiliasi per komponen & per hari yang totalnya 100% cocok dengan `Rekap Insentif`.
+
+2. **Filter Header Ala Excel pada Semua Tabel & UI Bersih (Req #3, #16)**
+   - Membangun mesin filter header ala Excel universal (`rhInitExcelTableHeaders`) yang bekerja pada seluruh tabel interaktif (baik tabel dengan sort otomatis, multi-row header `rowspan`/`colspan` seperti `Rekap Insentif`, maupun tabel dengan custom sort seperti `Rekap Absensi`, `Daftar Karyawan`, `Laporan Absensi`, `Sales`, `Construction & Instalation`, `Audit Insentif`, `Rekap Time Off`, `Rekap Reimbursement`, `Manajemen Data`, `Aturan Pekerjaan`, `Log`, dll.), terintegrasi rapi satu tempat dengan ikon sort pada header kolom. Mengecualikan tabel khusus cetak (`Cetak PDF/Rekap/BKK/Reimbursement`).
+   - Membersihkan panduan-panduan instruksional yang tidak perlu (`.rk-note`, subteks panduan panjang) di seluruh antarmuka agar UI tetap bersih.
+
+3. **Checkpoint MO & Checkpoint CI, Tanpa Persetujuan, Menu Sidebar & Peta Rute (Req #4, #5, #7, #8, #9, #10, #11)**
+   - Mengubah nama fitur Checkpoint lama menjadi **`Checkpoint MO`** dan mengganti field **Remarks** menjadi dropdown dengan opsi persis: `Pilih` (default, wajib pilih lain sebelum submit), `Presentasi Online`, `Follow Up`, `Nego (Ada Quote)`, `Koordinasi (Ada Kontrak)`, `Problem!`, `Office Work (tidak ada kegiatan presentasi)`.
+   - Menambahkan fitur baru **`Checkpoint CI`** yang lebih sederhana: hanya berisi **Start dari** (berlanjut otomatis dari CP sebelumnya), **Tiba di** (GPS), dan **Remarks** teks bebas biasa (tanpa dropdown/mode transport/note/firma/PIC/telepon).
+   - Menambahkan pengaturan di **Settings (`Aturan Pekerjaan & Area`)** untuk menentukan per karyawan mana yang menampilkan **`Checkpoint MO`**, **`Checkpoint CI`**, atau **Nonaktif**.
+   - **Menghapus seluruh alur persetujuan Checkpoint**: penyimpanan langsung berstatus `DISETUJUI`, pembatalan langsung oleh pemilik/admin tanpa antrean approval, menghapus kategori Checkpoint dari `rh_get_pending_checkpoint_approvals`, digest 10:00 WIB `rh_collect_daily_approver_digests`, `Menunggu Persetujuan` desktop, dan Inbox mobile.
+   - Memindahkan menu sidebar **`Sales`** ke dalam grup baru **`Checkpoint >> Sales`** dan menambah submenu **`Checkpoint >> Construction & Instalation`** lengkap dengan tabel data, filter Excel, peta rute, dan ekspor XLSX.
+   - Membentuk garis rute peta dari **`Clockin > CP1 > CP2 > CP3 > ...`** untuk Sales maupun CI, dengan **jarum dan garis merah** untuk **Checkpoint MO** dan **jarum dan garis kuning** berukuran & berbentuk persis sama untuk **Checkpoint CI**.
+
+4. **Aturan Beda Area Clock-In / Clock-Out & Kunjungan PM Surabaya ke Pasuruan (Req #12, #13, #14)**
+   - Menambahkan menu di **Settings (`Aturan Pekerjaan & Area`)** untuk menentukan karyawan mana saja yang **diizinkan Clock In & Clock Out di area berbeda**.
+   - Memperbarui backend (`submit_attendance`, `hris_validate_outside_location_attendance`, `hris_incentive_calculate`) dan frontend (`openOutside`, `outsideProceed`):
+     - Jika karyawan yang diizinkan melakukan Clock In di Kantor lalu Clock Out di Dinas Luar (misal `Area 1`), hak Kantor (`Uang Makan` & `Transport`) hari tersebut hilang/tidak dihitung dan **digantikan oleh hak Dinas Luar `Area 1`** (termasuk bila Clock In di Area X dan Clock Out di Kantor, atau memilih area berbeda).
+     - Jika seorang **PM** yang berhomebase utama bukan Pasuruan (misal Surabaya) mampir ke Kantor Pasuruan — baik melalui **Clock In / Clock Out** maupun melalui **Checkpoint** (koordinat di radius kantor Pasuruan aktif atau keterangan mengarah ke Kantor Pasuruan) — maka hari tersebut berhak atas **Ekstra Transport**.
+
+5. **Perbaikan DB Migration `Test Ringan` + Penjelasan PAT & Verifikasi Penuh (Req #15, #17)**
+   - Memperbaiki kegagalan `Test Ringan (source)` & `Test Ringan (target)` (`Unexpected token '<', "<html> <he"... is not valid JSON`) pada `server.js` dan `index.html` dengan jalur relatif `./api/migration/probe`, pembacaan teks + pengecekan JSON aman, middleware JSON `/api/*`, serta fallback probe langsung ke Supabase REST & Storage API apabila berjalan di hosting statis tanpa backend Node.
+   - Menambah pengujian unit di `/tests/pure-logic.test.mjs`, memvalidasi sintaks semua script, menjalankan `compile_applet`, `lint_applet`, `node --test`, dan verifikasi HTTP `/api/migration/probe`.
+
+---
+
+## Log Progress Terperinci
+
+### Segmen 1 — Membaca & Analisa Kode Eksisting per Sub-Segmen (Selesai)
+- **Sub-segmen 1A (Backend Checkpoint & Persetujuan — `20261204`, `20261206`, `20261207`, `20261209`)**:
+  - Ditemukan constraint `transport_mode CHECK (transport_mode IN ('Mobil', 'Motor', 'Umum'))` pada `public.sales_checkpoints` yang menghalangi input `Checkpoint CI` yang tidak memakai Mode Transport.
+  - Ditemukan `rh_submit_checkpoint` pada `20261207` mengeset `PENDING_ATASAN`/`PENDING_HR` alih-alih langsung `DISETUJUI`, serta `rh_get_pending_checkpoint_approvals` & `rh_collect_daily_approver_digests` (`20261209`) ikut menghitung antrean approval Checkpoint.
+  - Solusi: Tambah kolom `checkpoint_type text DEFAULT 'MO'`, longgarkan constraint `transport_mode`, simpan langsung sebagai `DISETUJUI`, kosongkan antrean & digest approval Checkpoint, dan dukung filter `p_checkpoint_type` di `rh_get_my_checkpoints` & `rh_get_sales_checkpoints`.
+- **Sub-segmen 1B (Backend Absensi & Insentif — `routine_definitions.sql:24165–24435`, `20261205`, `20261208`)**:
+  - `submit_attendance` sudah mengevaluasi cabang sekunder via `rh_get_secondary_branches`, namun belum membaca flag per-karyawan izin Clock Out beda area (`employeeDiffClockOutArea`) pada `rh_app_rules` saat validasi Clock Out di `hris_validate_outside_location_attendance`.
+  - Di `hris_incentive_calculate` (`20261208`), CTE `daily0` masih bergantung pada `area_count <= 1` dan pemilihan `area` masih `COALESCE(MASUK, PULANG)`. Jika `MASUK = Area 1` dan `PULANG = Area 2`, `area_count = 2` membuat kedua area gugur. Jika `MASUK = Kantor` dan `PULANG = Area 1`, `outside_flag` sudah `TRUE` namun perlu sinkronisasi penuh dengan `employeeDiffClockOutArea` agar `Uang Makan` & `Transport` Kantor digantikan oleh `Area 1` sesuai aturan (dan mendukung urutan `PULANG` sebagai area penentu bila berbeda untuk karyawan yang diizinkan).
+  - CTE `pm_pasuruan_daily` pada `hris_incentive_calculate` baru memeriksa tabel `public.absensi`, belum memeriksa tabel `public.sales_checkpoints` (MO maupun CI). Perlu ditambah union query terhadap `public.sales_checkpoints` yang beririsan radius `lokasi_kantor` Pasuruan aktif atau penyebutan Kantor Pasuruan.
+- **Sub-segmen 1C (Frontend Audit Insentif vs Rekap Insentif — `index.html:5623–5685, 7017–7195, 27058–27118, 28770–28915`)**:
+  - Teridentifikasi 4 sumber utama ketidakcocokan di `rhBuildIncentiveAuditView`:
+    1. Tidak menerapkan `emp.excluded_components` pada nilai harian (`dMeal`, `dTransAmt`, `dPhoneAmt`, `dOutAmt`, `dPiketAmt`, `dExtra`), berbeda dengan `rhComputeIncentiveRowTotals` pada Rekap Insentif.
+    2. Mode `'ALL'` pada baris `7127` menjumlahkan `dMeal + dOutAmt + dPiketAmt + dExtra` — **kehilangan** `Transport`, `Pulsa`, `Kompensasi Pulang Keluarga`, `Reimbursement`, dan `Kurang Bayar`.
+    3. Baris `TRANSPORT`/`PHONE` menampilkan tarif harian rata-rata tanpa rekonsiliasi selisih pembulatan/batas maksimal bulanan (`cap` saat `>= 25 hari`).
+    4. `rhEnrichIncentiveExtraTransport` hanya mendeteksi kunjungan Pasuruan dari `details[]` absensi, belum memperhitungkan checkpoint Pasuruan ketika memakai fallback preview.
+  - Dropdown `#rkIncAuditSegment` akan diganti menjadi **checkbox multi-komponen** lengkap dengan tabel Audit baru yang menampilkan kolom per komponen terpilih, Subtotal, Total Audit, Rekonsiliasi dengan Rekap, dan rincian harian akurat.
+- **Sub-segmen 1D (Navigasi Sidebar, Settings, Checkpoint UI & Peta — `index.html:3342–3695, 7947–7973, 12815–12961, 13646–14190, 18722–18895, 19445–19930, 23650–23940`)**:
+  - Sidebar `#rkNav` masih menempatkan `Sales` di bawah `Waktu & Kehadiran`; perlu grup baru **`Checkpoint`** (`Sales` & `Construction & Instalation`).
+  - `openOutside()` / `outsideProceed()` hanya mengecek `attendancePolicy.lockClockOutAreaToClockIn` secara global; perlu mengecek override per-karyawan `employeeDiffClockOutArea[nik]` yang dikonfigurasi pada Settings.
+  - `paintAttLiveMap`, `rhGroupCheckpointRoutesByEmployee`, dan halaman Sales/CI perlu membentuk jalur polyline mulai dari titik **`Clock In`** karyawan (`[ClockIn, CP1, CP2, ...]`), dengan jarum & garis merah untuk MO serta kuning untuk CI.
+- **Sub-segmen 1E (DB Migration `Test Ringan` — `server.js:198–260`, `index.html:30240–30285`)**:
+  - `runProbe` di `index.html:30265` memanggil `fetch('/api/migration/probe', ...)` lalu langsung `await resp.json()`. Saat aplikasi berjalan di static host (seperti GitHub Pages) atau subpath tanpa handler `/api/migration/probe`, server mengembalikan halaman `<html>...` (404/fallback SPA), menyebabkan error `Unexpected token '<', "<html> <he"... is not valid JSON`.
+  - Perbaikan: gunakan `./api/migration/probe`, baca body sebagai `text()` lalu validasi JSON, pastikan `server.js` mengembalikan JSON untuk semua `/api/*`, dan tambahkan **fallback probe browser langsung** ke endpoint REST (`/rest/v1/`) dan Storage (`/storage/v1/bucket`) menggunakan `Service Role Key` target/sumber (keduanya mendukung CORS tanpa butuh PAT).
+
+### Segmen 2 — Migrasi SQL Backend (`20261210_checkpoint_mo_ci_audit_sync_and_area_rules.sql`) (Selesai)
+- File dibuat: `/database/migrations/20261210_checkpoint_mo_ci_audit_sync_and_area_rules.sql`.
+- Sub-segmen yang dikerjakan:
+  - **2A (Skema `public.sales_checkpoints` & Checkpoint MO/CI)**: Menambah kolom `checkpoint_type text DEFAULT 'MO'`, melonggarkan constraint `transport_mode` (membolehkan `'-'` untuk `Checkpoint CI`), memutakhirkan data checkpoint lama yang masih berstatus pending menjadi `DISETUJUI`.
+  - **2B (RPC Checkpoint Tanpa Approval)**: Memperbarui `rh_submit_checkpoint` (mendukung `p_checkpoint_type` `'MO'|'CI'`, validasi dropdown Remarks MO vs Remarks teks bebas CI, langsung menyimpan sebagai `DISETUJUI`), `rh_cancel_checkpoint_request` (batal langsung oleh pemilik/admin), `rh_get_pending_checkpoint_approvals` (selalu kosong `'[]'`), `rh_collect_daily_approver_digests` (`v_cp := 0`), `rh_get_my_checkpoints`, `rh_get_sales_checkpoints` (filter `p_checkpoint_type`), serta `hr_get_dashboard_panels`.
+  - **2C (`hris_incentive_calculate` — Beda Area & PM Pasuruan)**: Membaca `employeeDiffClockOutArea` dari `rh_app_rules`, menggantikan hak Kantor (`Uang Makan` & `Transport`) dengan `Dinas Luar Area X` ketika Clock In di Kantor lalu Clock Out di luar kantor, menangani pergantian area Clock In/Out bagi karyawan yang diizinkan, serta memperluas `pm_pasuruan_daily` agar kunjungan PM non-Pasuruan ke Kantor Pasuruan via **Absensi (Clock In/Out)** maupun **Checkpoint (MO/CI)** sama-sama memperoleh Ekstra Transport.
+
+### Segmen 3 — Perbaikan `Test Ringan` Migrasi DB & Klarifikasi PAT (Selesai)
+- File diubah: `/server.js` & `/index.html`.
+- Sub-segmen yang dikerjakan:
+  - **3A (`server.js`)**: Menambahkan middleware JSON 404 & error handler untuk semua rute `/api/*` agar tidak pernah jatuh ke fallback HTML `index.html`.
+  - **3B (`index.html` `runProbe` & `runDirectBrowserProbe`)**: Mengubah pemanggilan ke jalur relatif `./api/migration/probe`, membaca respons sebagai teks sebelum parsing JSON, serta menyediakan fallback **probe browser langsung** ke endpoint Supabase `/rest/v1/` dan `/storage/v1/bucket` bila backend Node tidak tersedia (seperti GitHub Pages), serta memperjelas label bahwa project **Target tidak membutuhkan PAT** (PAT hanya opsional untuk cek Edge Functions via Management API).
+
+### Segmen 4 — Pengaturan Settings untuk Mode Checkpoint (MO / CI) & Izin Beda Area Clock In/Out (Selesai)
+- File diubah: `/index.html`.
+- Sub-segmen yang dikerjakan:
+  - **4A (`rhDefaultWorkRules` & `rhNormalizeWorkRules`)**: Menambah field `employeeCheckpointModes` (`'MO' | 'CI' | 'NONE'`) dan `employeeDiffClockOutArea` (`boolean`) serta helper `rhResolveEmployeeCheckpointMode` dan `rhResolveEmployeeDiffClockOutArea` yang diekspor ke `window` & `window.rhWorkRules`.
+  - **4B (`Settings Hub` & `Aturan Pekerjaan` Tab 4)**: Menambahkan kartu pintasan **`Checkpoint (MO / CI) & Beda Area`** di Settings dan Tab 4 khusus **`4. Checkpoint (MO/CI) & Beda Area`** berisi matriks per karyawan untuk memilih mode **`Checkpoint MO`**, **`Checkpoint CI`**, atau **`Nonaktif`** serta checkbox izin **Beda Area Clock In & Out**.
+  - **4C (`openOutside` & `outsideProceed`)**: Menghubungkan izin beda area per karyawan ke dialog luar kantor Clock Out agar karyawan yang diizinkan tidak lagi terkunci pada area Clock In.
+
+### Segmen 5 — Checkpoint MO / CI, Penghapusan Approval, Menu Sidebar & Peta Rute Clockin > CP1 > CP2 (Selesai)
+- File diubah: `/index.html`.
+- Sub-segmen yang dikerjakan:
+  - **5A (Pure Helpers, Peta Teardrop Merah & Kuning, dan API Bridge)**: Menambahkan `rhNormalizeCheckpointType`, memperbarui `rhAssignDailyCheckpointNumbers` agar berurutan per `(employee|tanggal|checkpointType)`, memperbarui `rhGroupCheckpointRoutesByEmployee` agar polyline dimulai dari titik `Clock In` karyawan (`[ClockIn, CP1, CP2, ...]`), menambahkan `rhCheckpointMapPinHtml` (Merah `#D92D20` untuk `MO`, Kuning `#EAB308` dengan border `#854D0E` untuk `CI` berukuran & berbentuk SVG teardrop `25x41` identik), serta `rhCheckpointClockInPinHtml` & `rhFormatCheckpointMapTooltip`. Memperbarui API bridge untuk `p_checkpoint_type` serta menihilkan antrean `getPendingCheckpointApprovals` & approval RPC.
+  - **5B (Mobile UI `Checkpoint MO` vs `Checkpoint CI`)**: Mengganti label tombol mobile menjadi `Checkpoint MO` / `Checkpoint CI` (atau disembunyikan saat `NONE`) sesuai pengaturan Settings per karyawan. Mengganti Remarks `Checkpoint MO` menjadi dropdown persis 7 opsi (`Pilih` default wajib pilih, `Presentasi Online`, `Follow Up`, `Nego (Ada Quote)`, `Koordinasi (Ada Kontrak)`, `Problem!`, `Office Work (tidak ada kegiatan presentasi)`). Menyederhanakan `Checkpoint CI` agar hanya menampilkan `Start dari`, `Tiba di`, dan `Remarks` teks bebas tanpa dropdown/note/firma/PIC/telepon. Menghilangkan seluruh pengajuan pembatalan/approval checkpoint sehingga langsung tersimpan `DISETUJUI` dan dapat dibatalkan langsung tanpa antrean persetujuan (mobile Inbox maupun 10:00 WIB digest).
+  - **5C (Desktop Sidebar, Construction & Instalation, Peta Rute & Penghapusan Approval Desktop)**: Memindahkan `Sales` dari grup `Waktu & Kehadiran` ke grup baru **`Checkpoint`** bersama submenu baru **`Construction & Instalation`** (`#rkp-construction`). Memperbarui `Persebaran Karyawan` (`paintAttLiveMap`), `Checkpoint >> Sales` (`#rkSalesMap` merah), dan `Checkpoint >> Construction & Instalation` (`#rkCiMap` kuning) untuk menggambar rute `Clockin > CP1 > CP2 > ...`. Menghapus seluruh item dan dialog persetujuan checkpoint dari `Menunggu Persetujuan`, notifikasi desktop, dan `renderSalesPage`.
+
+### Segmen 6 — Sinkronisasi Audit Insentif vs Rekap Insentif, Filter Checkbox Multi-Komponen & Tabel Rekonsiliasi (Selesai)
+- File diubah: `/index.html`.
+- Sub-segmen yang dikerjakan:
+  - **6A (Model 14 Komponen Kanonik & Rekonsiliasi `rhBuildIncentiveAuditView`)**:
+    - Menambahkan `RH_AUDIT_BASE_COMPONENTS` berisi 14 komponen resmi yang persis menyusun kolom **Rekap Insentif**: `MEAL` (Uang Makan), `TRANSPORT` (Transport), `PHONE` (Pulsa), `OUTSIDE_1` (Area 1), `OUTSIDE_2` (Area 2), `OUTSIDE_3` (Area 3), `OUTSIDE_4` (Area 4), `OUTSIDE_LAIN` (Area Lain), `PIKET` (Uang Piket), `EXTRA_TRANSPORT` (Ekstra Transport), `FAMILY_TRIP` (Kompensasi Pulang), `REIM_ENTERTAIN` (Reimb. Entertain), `REIM_TRANSPORT` (Reimb. Transport), dan `UNDERPAYMENT` (Kurang Bayar).
+    - Memperbarui `rhEnrichIncentiveExtraTransport` untuk ikut mengenali kunjungan PM non-Pasuruan via Checkpoint (`d.pasuruan_checkpoint === true`), serta menyinkronkan pengecualian komponen `emp.excluded_components` (`rhAuditEmployeeExclSet`), batas maksimal bulanan `transport_cap`/`phone_cap` (>= 25 hari hadir dengan baris penyesuaian pembulatan/cap), dan aturan beda area Clock In/Out.
+    - Memperbarui `rhBuildIncentiveAuditView` agar mendukung seleksi multi-komponen (`selectedKeys` array maupun string backward-compatible `'ALL'`) dan menghasilkan **Summary Rekonsiliasi per Karyawan** (`summaryRows`: jumlah per komponen terpilih, Subtotal Harian, Penyesuaian Cap & Berkala, Total Audit, Total Rekap, Selisih) serta **Detail Harian & Penyesuaian** yang jumlah totalnya **100% sinkron dengan `rhComputeIncentiveRowTotals` (`Selisih = Rp 0`)**.
+  - **6B (Desain Ulang UI `Audit Insentif`, Filter Checkbox Komponen & Ekspor XLSX 2 Sheet)**:
+    - Mengganti dropdown `#rkIncAuditSegment` pada `renderIncentiveAuditPage` dan `paintIncentiveAuditPage` menjadi **panel checklist komponen** (setiap komponen bisa dicentang bebas + tombol preset cepat `Semua Komponen`, `Subsidi`, `Dinas Luar`, `Kosongkan`).
+    - Menampilkan 4 KPI sinkronisasi (`Total Komponen Tercentang`, `Total Rekap Insentif`, `Selisih vs Rekap` dengan indikator hijau `✓ Rp 0 (Sinkron 100%)`, dan `Karyawan & Baris Audit`), diikuti **Tabel 1: Rekonsiliasi Audit vs Rekap Insentif per Karyawan** dan **Tabel 2: Rincian Audit Harian & Penyesuaian Komponen** (beserta keterangan aturan otomatis, misal substitusi beda area, pengecualian komponen, cap >=25 hari, dan PM Surabaya ke Pasuruan).
+    - Memperbarui `exportIncentiveAuditXlsx` agar mengekspor 2 sheet (`Rekonsiliasi_Karyawan` dan `Rincian_Harian_Audit`).
+
+### Segmen 7 — Filter Header Ala Excel Universal pada Semua Tabel & Pembersihan UI (Selesai)
+- File diubah: `/index.html`.
+- Sub-segmen yang dikerjakan:
+  - **7A (Pure Helpers & Pembanding Nilai Cerdas)**: Menambahkan `rhNormalizeExcelFilterValue`, `rhParseExcelSortValue` (pengenalan nominal `Rp 1.250.000`, angka pemisah ribuan Indonesia, tanggal ISO/`DD/MM/YYYY`, dan string lokal Indonesia), `rhCompareExcelCellValues`, `rhExcelFilterCollectOptions`, dan `rhExcelFilterValueMatches` ke `window`.
+  - **7B (Mesin Filter Header Ala Excel `rhInitExcelColumnFilters` & Integrasi Sort)**:
+    - Mendukung seluruh tabel interaktif (`rk-table`, `rk-incentive-table`, `rk-employee-directory`, `rk-att-monitor-table`, `rk-att-summary-table`, `rk-sales-table`, `rk-construction-table`, `rk-audit-summary-table`, `rk-audit-table`, `rk-manage-table`, `rk-reim-recap-table`, `rk-formula-matrix-table`, `rk-rules-matrix-table`, `rk-roleaccess-matrix`, dll.), termasuk **header multi-baris (`rowspan`/`colspan` seperti Rekap Insentif)** melalui `rhComputeLeafHeaders`, serta mengecualikan tabel khusus cetak (`.rk-incentive-exact-table`, `.rk-incentive-ledger-table`, `.bkk-lines`, `.rh-reimburse-table`).
+    - Menyatukan ikon sort (`↕ / ▲ / ▼`) dan tombol corong filter Excel (`.rh-xl-btn`) rapi berdampingan dalam satu kontrol header `.rh-xl-th`. Popover `#rhExcelFilterPop` menyediakan opsi **Urut A → Z / Z → A**, kotak pencarian nilai kolom, `Pilih Semua` / `Kosongkan` / `Reset Kolom`, daftar checkbox nilai unik dengan jumlah baris, serta `Reset Tabel`.
+    - Terhubung aman dengan tabel bersort kustom (`paintEmpSortHeaders`, `paintAttendanceMonitorSortHeaders`, `paintSummarySortHeaders`), menumpuk bersih bersama pencarian global tanpa bentrok (`classList.toggle('rh-xl-row-hidden')`), mempertahankan baris grup (`rk-ra-group-row`) dan `<tfoot>`, serta memantau pembaruan DOM tabel secara otomatis lewat `MutationObserver`.
+  - **7C (Pembersihan UI / Clean UI)**: Menghapus subjudul deskriptif yang tidak perlu pada panel DB Migration dan menyingkirkan pseudo-element `::after` sort lama agar header seluruh tabel tampil rapi & seragam.
+
+### Segmen 8 — Pengujian Unit, Verifikasi Build, Lint & Runtime Server (Selesai)
+- File diperbarui: `/tests/pure-logic.test.mjs`.
+- Pengujian terotomasi yang ditambahkan & dijalankan:
+  - Validasi SQL `20261210_checkpoint_mo_ci_audit_sync_and_area_rules.sql`, respons JSON `/api/*` di `server.js`, probe migrasi langsung di browser (`runDirectBrowserProbe`), serta kejelasan bahwa project **Target tidak membutuhkan PAT**.
+  - Validasi resolusi pengaturan per karyawan (`rhResolveEmployeeCheckpointMode` & `rhResolveEmployeeDiffClockOutArea`).
+  - Validasi penghapusan total approval checkpoint, pembatalan langsung, pin SVG `25x41` Merah (`MO`) & Kuning (`CI`), serta pembentukan polyline mulai dari titik `Clock In` (`Clockin > CP1 > CP2`).
+  - Validasi rekonsiliasi 100% (`Selisih = Rp 0`) antara **Audit Insentif** dan **Rekap Insentif**, checklist multi-komponen, pengecualian komponen (`excluded_components`), beda area Clock In/Out, dan kunjungan PM Surabaya ke Pasuruan via Checkpoint.
+  - Validasi helper pembanding & filter kolom header ala Excel (`Rp` currency, tanggal `DD/MM/YYYY`, pencarian opsi unik).
+- Hasil Verifikasi Akhir:
+  - `node --check sw.js` & `node --check server.js`: Lolos tanpa error sintaks.
+  - `node --test --test-reporter=spec tests/pure-logic.test.mjs`: **13/13 Passed (0 Failed)** (termasuk parsing `vm.Script` untuk seluruh `<script>` inline di `index.html`).
+  - `compile_applet`: Build berhasil bersih.
+  - `lint_applet`: Linting berhasil bersih.
+  - Verifikasi HTTP lokal (`http://127.0.0.1:3000/`): `GET / -> 200`, `POST /api/migration/probe -> 400 application/json` (respons JSON valid tanpa kebocoran HTML `<`).
+
+### Segmen 9 — Pemurnian Menu `Checkpoint` sebagai Tabel + Ekspor XLSX & Penyatuan Peta di `Persebaran Karyawan` (Selesai)
+- **Analisa & Rencana Perubahan (Sesuai Arahan Pengguna)**:
+  - Pengguna menegaskan bahwa submenu `Checkpoint >> Sales` dan `Checkpoint >> Construction & Instalation` merupakan **tabel murni beserta ekspor `.xlsx`** (bukan tempat peta), dengan kolom `Construction & Instalation` lebih ringkas mengikuti field input CI, sedangkan **seluruh peta rute dipusatkan menjadi satu di `Waktu & Kehadiran >> Persebaran Karyawan`**.
+- **Implementasi pada `/index.html`**:
+  1. **Penghapusan Peta dari Halaman Checkpoint**: Menghapus panel peta `#rkSalesMap`, `#rkCiMap`, fungsi `paintDedicatedCheckpointMap`, dan query absensi berlebih di `fetchSalesCheckpoints` / `fetchConstructionCheckpoints`. Menambahkan helper `rhFetchCheckpointTableRows` dengan fallback otomatis ke pemanggilan 4-parameter bila database belum menjalankan migrasi `p_checkpoint_type`.
+  2. **Tabel Murni + Ekspor XLSX**:
+     - **`Checkpoint >> Sales` (`rk-sales-table` & `exportSalesCheckpointsXlsx`)**: 12 kolom lengkap (`Nomor`, `Tanggal`, `Nama Sales`, `Start dari`, `Tiba di`, `Mode Transport`, `Remarks`, `Note`, `Firma`, `PIC Client`, `No. Telepon`, `Status`) lengkap dengan filter header Excel dan tombol `Ekspor Excel`.
+     - **`Checkpoint >> Construction & Instalation` (`rk-construction-table` & `exportConstructionCheckpointsXlsx`)**: 7 kolom ringkas (`Nomor`, `Tanggal`, `Nama Karyawan`, `Start dari`, `Tiba di`, `Remarks`, `Status`) lengkap dengan filter header Excel dan tombol `Ekspor Excel`.
+  3. **Satu Peta Terpadu di `Waktu & Kehadiran >> Persebaran Karyawan` (`#rkp-attmap`)**: Menampilkan secara terpadu **Clock In Aktif**, rute **Checkpoint MO** (pin & garis merah dari `Clockin > CP1 > CP2`), dan rute **Checkpoint CI** (pin & garis kuning dari `Clockin > CP1 > CP2`), dilengkapi filter **`Tampilan Peta`** (`#rkAttLiveTypeFilter`: `Semua (Presensi + MO + CI)`, `Checkpoint MO (Merah)`, `Checkpoint CI (Kuning)`, `Clock In Aktif Saja`) serta ringkasan jumlah aktif, titik MO, titik CI, dan jumlah rute.
+- **Pembaruan Pengujian (`/tests/pure-logic.test.mjs`)**: Memastikan `#rkSalesMap`, `#rkCiMap`, dan `paintDedicatedCheckpointMap` sudah dihapus, tabel CI 7 kolom & ekspor XLSX aktif, dan peta terpadu `#rkAttLiveMap` memiliki `#rkAttLiveTypeFilter`.
+- **Hasil Verifikasi**:
+  - `node --check sw.js` & `node --check server.js`: Lolos tanpa error sintaks.
+  - `node --test --test-reporter=spec tests/pure-logic.test.mjs`: **13/13 Passed (0 Failed)**.
+  - `compile_applet` & `lint_applet`: Lolos bersih.
+  - Verifikasi HTTP `GET http://127.0.0.1:3000/`: **200 OK**.
+
+### Segmen 10 — Penghapusan Kolom & Lencana Status pada Checkpoint (Selesai)
+- **Analisa & Rencana Perubahan (Sesuai Arahan Pengguna)**:
+  - Karena Checkpoint tidak lagi melalui alur persetujuan (approval), kolom `Status` pada tabel desktop serta lencana `Disetujui` pada riwayat mobile tidak diperlukan.
+- **Implementasi pada `/index.html`**:
+  1. **Tabel `Checkpoint >> Sales` (`rk-sales-table` & `exportSalesCheckpointsXlsx`)**: Menghapus kolom `Status` dari header/isi tabel dan ekspor `.xlsx` sehingga tersisa 11 kolom bersih (`Nomor`, `Tanggal`, `Nama Sales`, `Start dari`, `Tiba di`, `Mode Transport`, `Remarks`, `Note`, `Firma`, `PIC Client`, `No. Telepon`), mengecualikan item yang sudah dibatalkan, serta menjaga opsi `Batalkan` langsung bagi pemilik data pada kolom `Nomor`.
+  2. **Tabel `Checkpoint >> Construction & Instalation` (`rk-construction-table` & `exportConstructionCheckpointsXlsx`)**: Menghapus kolom `Status` dari header/isi tabel dan ekspor `.xlsx` sehingga tersisa 6 kolom ringkas (`Nomor`, `Tanggal`, `Nama Karyawan`, `Start dari`, `Tiba di`, `Remarks`).
+  3. **Riwayat Mobile (`renderTodayCheckpoints`)**: Menghapus lencana status `Disetujui` pada item checkpoint aktif (hanya menampilkan penanda apabila berstatus `Menunggu Sinkron Lokal` atau `Dibatalkan`).
+- **Pembaruan Pengujian & Verifikasi**:
+  - Memperbarui `/tests/pure-logic.test.mjs` untuk memvalidasi struktur 11 kolom Sales dan 6 kolom CI tanpa kolom `Status`.
+  - `node --check sw.js` & `node --check server.js`: Lolos tanpa error sintaks.
+  - `node --test --test-reporter=spec tests/pure-logic.test.mjs`: **13/13 Passed (0 Failed)**.
+  - `compile_applet` & `lint_applet`: Lolos bersih.
+  - Verifikasi HTTP `GET http://127.0.0.1:3000/`: **200 OK**.

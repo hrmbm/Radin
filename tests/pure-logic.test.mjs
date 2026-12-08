@@ -271,3 +271,201 @@ test('SQL migration includes all required RPC updates & fixes', () => {
   assert.match(sqlMig, /rh_cp_is_actor_delegate_or_mgr/);
   assert.match(sqlMig, /hr_get_reimbursement_recap/);
 });
+
+test('SQL 20261210 + server.js + index.html cover MO/CI checkpoints, diff-area rules, Pasuruan PM & JSON probe fix', () => {
+  const sql20261210 = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261210_checkpoint_mo_ci_audit_sync_and_area_rules.sql'),
+    'utf8'
+  );
+  const serverJs = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+
+  assert.ok(/checkpoint_type/.test(sql20261210), 'SQL missing checkpoint_type');
+  assert.ok(/rh_submit_checkpoint/.test(sql20261210), 'SQL missing rh_submit_checkpoint');
+  assert.ok(/rh_get_pending_checkpoint_approvals[\s\S]*?'\[\]'::jsonb/.test(sql20261210), 'rh_get_pending_checkpoint_approvals must return empty []');
+  assert.ok(/employeeDiffClockOutArea/.test(sql20261210), 'SQL missing employeeDiffClockOutArea');
+  assert.ok(/FROM public\.sales_checkpoints[\s\S]*?pasuruan/i.test(sql20261210), 'SQL pm_pasuruan_daily must include sales_checkpoints for Pasuruan visits');
+  assert.ok(/rh_collect_daily_approver_digests/.test(sql20261210), 'SQL missing rh_collect_daily_approver_digests');
+
+  // server.js guarantees JSON responses for /api/* (never HTML '<')
+  assert.match(serverJs, /app\.use\('\/api'/);
+  assert.match(serverJs, /res\.status\(404\)\.json/);
+
+  // Frontend Test Ringan probe parses text safely, falls back to direct CORS REST/Storage probe, and clarifies Target PAT not needed
+  assert.ok(/\.\/api\/migration\/probe/.test(indexHtml), 'Missing relative migration probe path');
+  assert.ok(/runDirectBrowserProbe/.test(indexHtml), 'Missing direct browser probe fallback');
+  assert.ok(/Service Role Key Target \(Tidak butuh PAT\)/.test(indexHtml), 'Missing Target PAT clarity label');
+
+  // Checkpoint sidebar moved to Checkpoint >> Sales + Checkpoint >> Construction & Instalation (pure tables + XLSX, no embedded maps)
+  assert.ok(/Checkpoint<span class="rk-chev">/.test(indexHtml), 'Missing Checkpoint sidebar group');
+  assert.ok(/<button data-p="sales">[\s\S]{0,400}Sales<\/button>/.test(indexHtml), 'Missing Sales submenu under Checkpoint');
+  assert.ok(/<button data-p="construction">[\s\S]{0,400}Construction &amp; Instalation<\/button>/.test(indexHtml), 'Missing Construction & Instalation submenu');
+  assert.equal(indexHtml.includes('id="rkSalesMap"'), false, 'Checkpoint Sales must NOT render embedded map');
+  assert.equal(indexHtml.includes('id="rkCiMap"'), false, 'Checkpoint CI must NOT render embedded map');
+  assert.equal(indexHtml.includes('paintDedicatedCheckpointMap'), false, 'Dedicated checkpoint page map renderer must be removed');
+  assert.ok(/exportSalesCheckpointsXlsx/.test(indexHtml), 'Sales table must support XLSX export');
+  assert.ok(/exportConstructionCheckpointsXlsx/.test(indexHtml), 'CI table must support XLSX export');
+  assert.ok(/<th>Nomor<\/th><th>Tanggal<\/th><th>Nama Sales<\/th><th>Start dari<\/th><th>Tiba di<\/th><th>Mode Transport<\/th><th>Remarks<\/th><th>Note<\/th><th>Firma<\/th><th>PIC Client<\/th><th>No\. Telepon<\/th>['\s+]*<\/tr>/.test(indexHtml), 'Sales table must omit Status column (11 cols)');
+  assert.ok(/<th>Nomor<\/th><th>Tanggal<\/th><th>Nama Karyawan<\/th><th>Start dari<\/th><th>Tiba di<\/th><th>Remarks<\/th>['\s+]*<\/tr>/.test(indexHtml), 'CI table must use concise 6-column layout without Status');
+  assert.ok(/id="rkAttLiveMap"[\s\S]{0,500}Checkpoint MO[\s\S]{0,200}Checkpoint CI/.test(indexHtml), 'Unified map must live in Persebaran Karyawan');
+  assert.ok(/id="rkAttLiveTypeFilter"/.test(indexHtml), 'Persebaran Karyawan should include map layer filter (Semua / MO / CI / Active)');
+
+  // MO Remarks dropdown has exact 7 options & CI has simplified fields
+  ['Pilih', 'Presentasi Online', 'Follow Up', 'Nego (Ada Quote)', 'Koordinasi (Ada Kontrak)', 'Problem!', 'Office Work (tidak ada kegiatan presentasi)'].forEach((opt) => {
+    assert.ok(indexHtml.includes(opt), `Missing MO Remarks option: ${opt}`);
+  });
+  assert.ok(/id="cpFieldRemarksText"/.test(indexHtml), 'Missing CI Remarks container');
+  assert.ok(/id="cpRemarksText"/.test(indexHtml), 'Missing CI Remarks text input');
+});
+
+test('Settings helpers resolve per-employee Checkpoint MO/CI mode and Diff Clock-In/Out Area permissions', () => {
+  const ctx = loadSlice(
+    'function rhFindMapEntryByNik(',
+    'function rhEvaluateMultiOfficeCheck('
+  );
+  const rules = {
+    attendancePolicy: { lockClockOutAreaToClockIn: true },
+    employeeCheckpointModes: { 'RH002': 'CI', 'RH003': 'NONE' },
+    employeeDiffClockOutArea: { 'RH002': true, 'RH004': false }
+  };
+  assert.equal(ctx.rhResolveEmployeeCheckpointMode(rules, { nik: 'RH001' }), 'MO');
+  assert.equal(ctx.rhResolveEmployeeCheckpointMode(rules, { nik: 'rh002' }), 'CI');
+  assert.equal(ctx.rhResolveEmployeeCheckpointMode(rules, { nik: 'RH003' }), 'NONE');
+
+  assert.equal(ctx.rhResolveEmployeeDiffClockOutArea(rules, 'RH001').allowed, false);
+  assert.equal(ctx.rhResolveEmployeeDiffClockOutArea(rules, 'rh002').allowed, true);
+  assert.equal(ctx.rhResolveEmployeeDiffClockOutArea(rules, 'rh002').source, 'custom');
+  assert.equal(ctx.rhResolveEmployeeDiffClockOutArea(rules, 'RH004').allowed, false);
+});
+
+test('Checkpoints require ZERO approval and route polylines start from Clockin with Red (MO) / Yellow (CI) teardrops', () => {
+  const apprCtx = loadSlice('function rhApprovalTodayIso(', 'function rhDefaultRolePermissions(');
+  const superUser = { nik: 'SA01', role: 'SUPERADMIN', hasSubordinates: true };
+  assert.equal(
+    apprCtx.rhCanActApprovalWithDelegation('checkpoint', { approval_line_id: 'SA01', nik: 'RH01', status: 'PENDING_ATASAN' }, superUser, {}, [], '2026-12-08'),
+    false
+  );
+  assert.equal(apprCtx.rhCanDirectCancelCheckpoint({ employee_id: 'RH01', status: 'DISETUJUI' }, 'RH01'), true);
+  assert.equal(apprCtx.rhCanRequestCancelCheckpoint({ employee_id: 'RH01', status: 'DISETUJUI' }, 'RH01'), false);
+
+  const mapCtx = loadSlice('var RH_STANDARD_AREAS = [', 'function rhFormatTime24(');
+  const moPin = mapCtx.rhCheckpointMapPinHtml('MO');
+  const ciPin = mapCtx.rhCheckpointMapPinHtml('CI');
+  assert.match(moPin, /#D92D20/);
+  assert.match(moPin, /viewBox="0 0 25 41"/);
+  assert.match(ciPin, /#EAB308/);
+  assert.match(ciPin, /viewBox="0 0 25 41"/);
+
+  const cpRows = [
+    { id: 'c1', employee_id: 'RH01', employee_name: 'Andi', checkpoint_type: 'MO', tanggal: '2026-12-08', timestamp: '2026-12-08T09:00:00+07:00', latitude: -7.26, longitude: 112.75, start_from: 'Kantor', arrived_coord: '-7.26, 112.75', remarks: 'Follow Up' },
+    { id: 'c2', employee_id: 'RH01', employee_name: 'Andi', checkpoint_type: 'MO', tanggal: '2026-12-08', timestamp: '2026-12-08T11:00:00+07:00', latitude: -7.29, longitude: 112.73, start_from: '-7.26, 112.75', arrived_coord: '-7.29, 112.73', remarks: 'Nego (Ada Quote)' },
+    { id: 'c3', employee_id: 'RH02', employee_name: 'Budi', checkpoint_type: 'CI', tanggal: '2026-12-08', timestamp: '2026-12-08T10:00:00+07:00', latitude: -7.64, longitude: 112.90, start_from: 'Kantor Surabaya', arrived_coord: '-7.64, 112.90', remarks: 'Pemasangan lemari' }
+  ];
+  const attRows = [
+    { employee_id: 'RH01', date: '2026-12-08', tipe: 'MASUK', time: '08:00', latitude: -7.25, longitude: 112.74, location_address: 'Kantor Pusat' },
+    { employee_id: 'RH02', date: '2026-12-08', tipe: 'MASUK', time: '08:05', latitude: -7.25, longitude: 112.74, location_address: 'Kantor Pusat' }
+  ];
+  const groups = mapCtx.rhGroupCheckpointRoutesByEmployee(cpRows, attRows, { checkpointType: 'ALL' });
+  assert.equal(groups.length, 2);
+  const moGroup = groups.find((g) => g.checkpointType === 'MO');
+  assert.ok(moGroup.clockInPoint, 'Clock-in starting point included');
+  assert.equal(moGroup.polyline.length, 3, 'Route connects ClockIn -> CP1 -> CP2');
+  assert.deepEqual(Array.from(moGroup.polyline[0]), [-7.25, 112.74]);
+});
+
+test('Audit Insentif reconciles 100% (Selisih = Rp 0) with Rekap Insentif across exclusions, caps, diff-area & Pasuruan PM checkpoint', () => {
+  const ctx = loadSlice('var RH_STANDARD_AREAS = [', 'window.rhBuildIncentiveAuditView = rhBuildIncentiveAuditView;');
+  const formula = {
+    meal_other: 20000,
+    meal_ob: 15000,
+    transport_daily: 15385,
+    transport_cap: 400000,
+    transport_threshold: 25,
+    phone_daily: 3846,
+    phone_cap: 100000,
+    phone_threshold: 25,
+    piket_hourly_rate: 15000,
+    extra_transport_pm_pasuruan: 100000
+  };
+  const recapRows = [
+    {
+      employee_id: 'RH10',
+      nama: 'Sari PM',
+      job_code: 'PM',
+      branch: 'Surabaya',
+      attendance_days: 2,
+      punctual_days: 2,
+      meal_amount: 20000,
+      transport_amount: 15385,
+      phone_amount: 7692,
+      area_1_amount: 150000,
+      outside_amount: 150000,
+      picket_amount: 0,
+      extra_transport_amount: 100000,
+      family_trip_amount: 50000,
+      reimburse_entertain_amount: 200000,
+      reimburse_transport_amount: 75000,
+      underpayment_amount: 10000,
+      excluded_components: ['MEAL'],
+      details: [
+        {
+          date: '2026-12-07',
+          attendance_code: 'H',
+          area: 'Kantor',
+          clock_in: '08:00',
+          clock_out: '17:00',
+          punctuality_status: 'ON_TIME',
+          meal_amount: 20000,
+          transport_eligible: true,
+          phone_eligible: true,
+          pasuruan_checkpoint: true,
+          extra_transport_eligible: true
+        },
+        {
+          date: '2026-12-08',
+          attendance_code: 'DL1',
+          area: 'Area 1',
+          clock_in: '08:00',
+          clock_out: '17:00',
+          punctuality_status: 'ON_TIME',
+          meal_amount: 0,
+          transport_eligible: false,
+          phone_eligible: true,
+          outside_amount: 150000,
+          diff_clock_area_replaced: true,
+          clock_in_area: 'Kantor',
+          clock_out_area: 'Area 1'
+        }
+      ]
+    }
+  ];
+
+  const auditAll = ctx.rhBuildIncentiveAuditView(recapRows, 'ALL', '', formula);
+  assert.equal(auditAll.kpis.diffAmount, 0, 'Total checked-all Audit must equal Rekap with Rp 0 diff');
+  assert.equal(auditAll.summaryRows.length, 1);
+  assert.equal(auditAll.summaryRows[0].compValues.MEAL, 0, 'Excluded MEAL must remain 0 in Audit');
+  assert.equal(auditAll.summaryRows[0].compValues.EXTRA_TRANSPORT, 100000, 'PM Pasuruan visit via checkpoint included');
+  assert.equal(auditAll.summaryRows[0].compValues.OUTSIDE_1, 150000);
+  assert.equal(auditAll.summaryRows[0].diff, 0);
+
+  // Multi-component checkbox subset
+  const auditSubset = ctx.rhBuildIncentiveAuditView(recapRows, ['OUTSIDE_1', 'EXTRA_TRANSPORT'], '', formula);
+  assert.equal(auditSubset.activeComponents.length, 2);
+  assert.equal(auditSubset.kpis.totalAmount, 250000);
+});
+
+test('Excel column header filter & smart value comparison helpers sort Rp currency and filter unique values', () => {
+  const ctx = loadSlice('function rhNormalizeExcelFilterValue(', 'window.rhExcelFilterValueMatches = rhExcelFilterValueMatches;');
+  assert.equal(ctx.rhCompareExcelCellValues('Rp 15.000', 'Rp 1.200.000', 'asc') < 0, true);
+  assert.equal(ctx.rhCompareExcelCellValues('08/12/2026', '01/12/2026', 'desc') < 0, true);
+
+  const opts = ctx.rhExcelFilterCollectOptions(['Area 1', 'Area 2', 'Area 1', '', 'Area Lain'], 'area 1');
+  assert.equal(opts.length, 1);
+  assert.equal(opts[0].value, 'Area 1');
+  assert.equal(opts[0].count, 2);
+
+  assert.equal(ctx.rhExcelFilterValueMatches('  Area 1 ', new Set(['Area 1'])), true);
+  assert.equal(ctx.rhExcelFilterValueMatches('Area 2', new Set(['Area 1'])), false);
+  assert.ok(/function rhInitExcelColumnFilters\(\)/.test(indexHtml), 'Missing rhInitExcelColumnFilters');
+  assert.ok(/rhExcelFilterPop/.test(indexHtml), 'Missing rhExcelFilterPop');
+});
+
