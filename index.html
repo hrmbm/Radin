@@ -2445,7 +2445,7 @@ body.rh-noscroll { overflow: hidden !important; }
 .clock-pill button.co { color: #007850; font-weight: 700; }
 .clock-pill button.co svg { stroke: #007850; }
 .clock-pill button:disabled { opacity: 0.45; }
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.js"></script><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 /* ReHolz appearance is fixed; clear legacy per-device theme overrides. */
 (function(){try{document.documentElement.removeAttribute('data-theme');localStorage.removeItem('rh_theme_v1');localStorage.removeItem('rh_fonts_v1');}catch(e){}})();
@@ -6884,10 +6884,54 @@ function rhComputeIncentiveRowTotals(row, formula) {
         ? details.filter(function (d) { return d && d.phone_eligible === true; }).length
         : (phoneRate > 0 && phone > 0 ? Math.round(phone / phoneRate) : 0)));
 
+  var picketCfgRate = (cfg.piket_hourly_rate !== undefined && cfg.piket_hourly_rate !== null && cfg.piket_hourly_rate !== '')
+    ? Number(cfg.piket_hourly_rate)
+    : 15000;
+  if (!Number.isFinite(picketCfgRate) || picketCfgRate < 0) picketCfgRate = 15000;
   var picketHoursRaw = pickNum(['picket_hours']);
+  var picketHoursFromDetails = details.reduce(function (acc, d) { return acc + (Number(d && d.picket_hours_paid) || 0); }, 0);
   var picketHours = isExcl('PIKET') ? 0 : (picketHoursRaw !== null
     ? picketHoursRaw
-    : details.reduce(function (acc, d) { return acc + (Number(d && d.picket_hours_paid) || 0); }, 0));
+    : picketHoursFromDetails);
+  if (!isExcl('PIKET') && picket > 0 && (!Number.isFinite(picketHours) || picketHours <= 0)) {
+    if (picketHoursFromDetails > 0) picketHours = picketHoursFromDetails;
+    else if (picketCfgRate > 0) picketHours = Math.max(1, Math.round((picket / picketCfgRate) * 100) / 100);
+    else picketHours = 1;
+  }
+  var picketRate = picketCfgRate;
+  if (!isExcl('PIKET') && picket > 0 && picketHours > 0) {
+    if (picketRate <= 0 || Math.abs(picketRate * picketHours - picket) > 5) {
+      picketRate = Math.round(picket / picketHours);
+    }
+  }
+
+  var extraCfgRateRaw = (cfg.extra_transport_pm_pasuruan !== undefined && cfg.extra_transport_pm_pasuruan !== null && cfg.extra_transport_pm_pasuruan !== '')
+    ? cfg.extra_transport_pm_pasuruan
+    : (cfg.extras && cfg.extras.extra_transport !== undefined && cfg.extras.extra_transport !== null && cfg.extras.extra_transport !== '' ? cfg.extras.extra_transport : null);
+  var extraCfgRate = extraCfgRateRaw === null ? null : Number(extraCfgRateRaw);
+  if (extraCfgRate !== null && (!Number.isFinite(extraCfgRate) || extraCfgRate < 0)) extraCfgRate = null;
+  var extraDaysRaw = pickNum(['extra_transport_days']);
+  var extraDatesArr = Array.isArray(row.extra_transport_dates) ? row.extra_transport_dates : [];
+  var extraDetailsCount = details.filter(function (d) {
+    return d && (d.extra_transport_eligible === true || d.pasuruan_visit === true || d.pasuruan_checkpoint === true);
+  }).length;
+  var extraTransportDays = isExcl('EXTRA_TRANSPORT') ? 0 : (
+    (extraDaysRaw !== null && (extraDaysRaw > 0 || extraTransport === 0))
+      ? extraDaysRaw
+      : (extraDatesArr.length > 0
+          ? extraDatesArr.length
+          : (extraDetailsCount > 0
+              ? extraDetailsCount
+              : (extraTransport > 0 && extraCfgRate && extraCfgRate > 0
+                  ? Math.max(1, Math.round(extraTransport / extraCfgRate))
+                  : (extraTransport > 0 ? 1 : 0))))
+  );
+  var extraTransportRate = extraCfgRate !== null ? extraCfgRate : 0;
+  if (!isExcl('EXTRA_TRANSPORT') && extraTransport > 0 && extraTransportDays > 0) {
+    if (extraTransportRate <= 0 || Math.abs(extraTransportRate * extraTransportDays - extraTransport) > 5) {
+      extraTransportRate = Math.round(extraTransport / extraTransportDays);
+    }
+  }
 
   return {
     meal: meal,
@@ -6912,6 +6956,9 @@ function rhComputeIncentiveRowTotals(row, formula) {
     transportDays: transportDays,
     phoneDays: phoneDays,
     picketHours: picketHours,
+    picketRate: picketRate,
+    extraTransportDays: extraTransportDays,
+    extraTransportRate: extraTransportRate,
     isNoMealTransportJob: isNoMealTransportJob
   };
 }
@@ -8374,10 +8421,44 @@ function rhMonthBoundsDmy(monthValue) {
     label: rhFormatPeriodRangeDmy(fromIso, toIso)
   };
 }
+function rhFormatSlipShortDate(value, fallback) {
+  var fb = fallback === undefined ? '' : fallback;
+  if (value === null || value === undefined) return fb;
+  var raw = value instanceof Date ? '' : String(value).trim();
+  if (!raw && !(value instanceof Date)) return fb;
+  if (raw && /^(?:—|–|-|n\/a|na|null|undefined)$/i.test(raw)) return fb;
+  var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  if (raw) {
+    var iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|[\sT])/);
+    if (iso) {
+      if (/[T\s].*(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+        var parsedIso = new Date(raw);
+        if (!isNaN(parsedIso.getTime())) {
+          var jktIso = new Date(parsedIso.getTime() + 7 * 3600000);
+          return String(jktIso.getUTCDate()) + '-' + (months[jktIso.getUTCMonth()] || '');
+        }
+      }
+      var mIdx = Number(iso[2]) - 1;
+      var dNum = Number(iso[3]);
+      if (mIdx >= 0 && mIdx < 12 && dNum >= 1 && dNum <= 31) return String(dNum) + '-' + months[mIdx];
+    }
+    var dmy = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:\b|$)/);
+    if (dmy) {
+      var dd = Number(dmy[1]), mm = Number(dmy[2]);
+      if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12) return String(dd) + '-' + months[mm - 1];
+    }
+  }
+  var d = value instanceof Date ? value : new Date(raw);
+  if (isNaN(d.getTime())) return raw || fb;
+  var jkt = new Date(d.getTime() + 7 * 3600000);
+  return String(jkt.getUTCDate()) + '-' + (months[jkt.getUTCMonth()] || '');
+}
+
 window.rhFormatDateDmy = rhFormatDateDmy;
 window.rhFormatDateTimeDmy = rhFormatDateTimeDmy;
 window.rhFormatPeriodRangeDmy = rhFormatPeriodRangeDmy;
 window.rhMonthBoundsDmy = rhMonthBoundsDmy;
+window.rhFormatSlipShortDate = rhFormatSlipShortDate;
 
 function rhUpdateManageSelection(currentMap, ids, checked) {
   var next = Object.create(null);
@@ -9316,8 +9397,8 @@ function rhBuildColabMigrationNotebook(cfg) {
   } else if (cfg.encryptedVault && typeof cfg.encryptedVault === 'object') {
     vaultToken = rhEncodeVaultToken(cfg.encryptedVault);
   }
-  var buckets = ['absensi-foto', 'fotoreholz', 'evidence', 'allowance-attachments'];
-  var edgeFunctions = ['api', 'photo-retention-worker'];
+  var buckets = ['absensi-foto', 'fotoreholz', 'evidence', 'allowance-attachments', 'timeoff-attachments', 'profile-photos', 'employee-documents'];
+  var edgeFunctions = ['api', 'photo-retention-worker', 'approver-digest-push'];
   function cell(type, lines) {
     return type === 'markdown'
       ? { cell_type: 'markdown', metadata: {}, source: lines.map(function (l) { return l + '\n'; }) }
@@ -9331,7 +9412,7 @@ function rhBuildColabMigrationNotebook(cfg) {
       cell('markdown', [
         '# ReHolz HRIS — Full Backup & Full Restore Supabase (Dilindungi Password)',
         '',
-        'Notebook ini memindahkan seluruh proyek (PostgreSQL via Session Pooler `pg_dump`/`pg_restore`, 4 bucket Storage via `Service Role Key`, serta Edge Functions via Supabase CLI + PAT).',
+        'Notebook ini memindahkan seluruh proyek (PostgreSQL via Session Pooler `pg_dump`/`pg_restore`, seluruh bucket Storage via `Service Role Key`, serta Edge Functions via Supabase CLI + PAT), baik ke Target kosong maupun Target yang sudah terisi (Mirror-Sync).',
         '',
         '**Keamanan Password**: Seluruh konfigurasi database disimpan dalam format terenkripsi AES-256-GCM (`PBKDF2-SHA256`) dan hanya dapat dijalankan setelah Anda memasukkan password konfigurasi pada Sel 2.'
       ]),
@@ -9339,11 +9420,20 @@ function rhBuildColabMigrationNotebook(cfg) {
         '#@title 1. Pasang Google Drive & Alat (PostgreSQL Client, cryptography, requests, Supabase CLI)',
         'from google.colab import drive',
         "drive.mount('/content/drive')",
-        '!apt-get -qq update && apt-get -qq install -y postgresql-client unzip',
-        '!pip -q install requests cryptography',
-        '!npm install -g supabase@latest >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/supabase/cli/main/install.sh | sh',
-        "!mkdir -p '/content/drive/MyDrive/ReHolz_Backups'",
-        'print("Siap: Postgres client, cryptography, requests, dan Supabase CLI terpasang.")'
+        '%%bash',
+        'set -e',
+        'export DEBIAN_FRONTEND=noninteractive',
+        'apt-get -qq update',
+        'apt-get -qq install -y curl ca-certificates gnupg lsb-release unzip jq postgresql-client',
+        'install -d -m 0755 /usr/share/keyrings',
+        'curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor --yes -o /usr/share/keyrings/postgresql-archive-keyring.gpg',
+        'CODENAME="$(lsb_release -cs)"',
+        'echo "deb [signed-by=/usr/share/keyrings/postgresql-archive-keyring.gpg] https://apt.postgresql.org/pub/repos/apt ${CODENAME}-pgdg main" > /etc/apt/sources.list.d/pgdg.list',
+        'apt-get -qq update && (apt-get -qq install -y postgresql-client-17 || apt-get -qq install -y postgresql-client)',
+        'pip -q install --upgrade requests cryptography',
+        'if ! command -v supabase >/dev/null 2>&1; then npm install -g supabase@latest >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/supabase/cli/main/install.sh | sh; fi',
+        'mkdir -p "/content/drive/MyDrive/ReHolz_Backups"',
+        'echo "Siap: Postgres client ($(pg_dump --version 2>/dev/null || echo installed)), cryptography, requests, dan Supabase CLI terpasang."'
       ]),
       cell('code', [
         '#@title 2. Buka Konfigurasi Database Terenkripsi dengan Password',
@@ -9352,6 +9442,8 @@ function rhBuildColabMigrationNotebook(cfg) {
         '',
         'EMBEDDED_VAULT_TOKEN = ' + JSON.stringify(vaultToken),
         "os.environ['RH_CONFIG_UNLOCKED'] = '0'",
+        "os.environ['PGCONNECT_TIMEOUT'] = '20'",
+        "os.environ['PGGSSENCMODE'] = 'disable'",
         'embedded = EMBEDDED_VAULT_TOKEN.strip()',
         'if embedded:',
         '    print("Vault konfigurasi tertanam terdeteksi. Cukup masukkan password konfigurasi Anda.")',
@@ -9404,75 +9496,292 @@ function rhBuildColabMigrationNotebook(cfg) {
         'print("Konfigurasi terbuka:", os.environ["SRC_PROJECT_REF"], "->", os.environ["TGT_PROJECT_REF"] or "(Belum ada target)")'
       ]),
       cell('code', [
-        '#@title 3. Full Backup Database (Roles + Schema + Data + Auth) ke Google Drive',
+        '#@title 3. Full Backup Database (Public Schema + Data + Extensions + Globals) ke Google Drive',
         '%%bash',
         'set -e',
         'if [ "${RH_CONFIG_UNLOCKED:-0}" != "1" ]; then echo "ERROR: Konfigurasi terkunci. Jalankan Sel 2 dan masukkan password terlebih dahulu."; exit 1; fi',
         'if [ -z "${SRC_POOLER_URI:-}" ]; then echo "ERROR: Session Pooler URI Sumber belum diisi pada konfigurasi Migrasi DB."; exit 1; fi',
+        'export PGCONNECT_TIMEOUT=20 PGGSSENCMODE=disable DEBIAN_FRONTEND=noninteractive',
+        '',
+        'resolve_pg_bin() {',
+        '  local uri="$1"',
+        '  local tool="$2"',
+        '  local srv_num srv_major=0 cur_major=0',
+        '  srv_num="$(psql "$uri" -Atc "SHOW server_version_num;" 2>/dev/null | tr -dc "0-9" || true)"',
+        '  if [ -n "$srv_num" ] && [ "$srv_num" -gt 100000 ] 2>/dev/null; then srv_major=$((srv_num / 10000)); fi',
+        '  cur_major="$($tool --version 2>/dev/null | grep -oE "[0-9]+" | head -n1 || echo 0)"',
+        '  if [ "$srv_major" -gt 0 ] && [ "$cur_major" -lt "$srv_major" ]; then',
+        '    if [ ! -x "/usr/lib/postgresql/${srv_major}/bin/${tool}" ]; then',
+        '      install -d -m 0755 /usr/share/keyrings',
+        '      if [ ! -f /usr/share/keyrings/postgresql-archive-keyring.gpg ]; then',
+        '        curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor --yes -o /usr/share/keyrings/postgresql-archive-keyring.gpg',
+        '        echo "deb [signed-by=/usr/share/keyrings/postgresql-archive-keyring.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list',
+        '      fi',
+        '      apt-get -qq update && apt-get -qq install -y "postgresql-client-${srv_major}" || true',
+        '    fi',
+        '    if [ -x "/usr/lib/postgresql/${srv_major}/bin/${tool}" ]; then echo "/usr/lib/postgresql/${srv_major}/bin/${tool}"; return 0; fi',
+        '  fi',
+        '  local best_bin',
+        '  best_bin="$(ls -1 /usr/lib/postgresql/*/bin/"$tool" 2>/dev/null | sort -V | tail -n1 || true)"',
+        '  if [ -n "$best_bin" ] && [ -x "$best_bin" ]; then echo "$best_bin"; else command -v "$tool"; fi',
+        '}',
+        '',
+        'PG_DUMP_BIN="$(resolve_pg_bin "$SRC_POOLER_URI" pg_dump)"',
+        'PG_DUMPALL_BIN="$(resolve_pg_bin "$SRC_POOLER_URI" pg_dumpall)"',
+        'echo "Menggunakan $PG_DUMP_BIN ($($PG_DUMP_BIN --version))"',
         'STAMP=$(date +"%Y%m%d_%H%M%S")',
         'OUT="$DRIVE_OUT_DIR/db_$STAMP"',
         'mkdir -p "$OUT"',
-        'pg_dump "$SRC_POOLER_URI" --format=custom --no-owner --no-privileges -f "$OUT/full_db.dump"',
-        'pg_dumpall --globals-only --no-role-passwords -d "$SRC_POOLER_URI" > "$OUT/globals.sql" || true',
+        '"$PG_DUMP_BIN" "$SRC_POOLER_URI" --schema=public --format=custom --no-owner --no-privileges -f "$OUT/public_db.dump"',
+        '"$PG_DUMP_BIN" "$SRC_POOLER_URI" --format=custom --no-owner --no-privileges -f "$OUT/full_db.dump" || true',
+        'psql "$SRC_POOLER_URI" -Atc "SELECT extname || \'|\' || n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace WHERE extname NOT IN (\'plpgsql\') ORDER BY extname;" > "$OUT/extensions.txt" 2>/dev/null || true',
+        'psql "$SRC_POOLER_URI" -Atc "SELECT tablename FROM pg_publication_tables WHERE pubname = \'supabase_realtime\' AND schemaname = \'public\' ORDER BY tablename;" > "$OUT/realtime_tables.txt" 2>/dev/null || true',
+        '"$PG_DUMPALL_BIN" --globals-only --no-role-passwords -d "$SRC_POOLER_URI" > "$OUT/globals.sql" 2>/dev/null || true',
         'ln -sfn "$OUT" "$DRIVE_OUT_DIR/latest_db"',
         'ls -lh "$OUT"'
       ]),
       cell('code', [
-        '#@title 4. Full Sync Semua Bucket Storage (' + buckets.join(', ') + ') via Service Role Key',
+        '#@title 4. Mirror-Sync & Backup Semua Bucket Storage (Otomatis Deteksi + Bucket Privat) via Service Role Key',
         'import os, requests, urllib.parse',
         "assert os.environ.get('RH_CONFIG_UNLOCKED') == '1', 'Konfigurasi terkunci! Jalankan Sel 2 dan masukkan password terlebih dahulu.'",
-        "BUCKETS = " + JSON.stringify(buckets),
+        'DEFAULT_BUCKETS = ' + JSON.stringify(buckets),
         "src_url, src_key = os.environ['SRC_SUPABASE_URL'].rstrip('/'), os.environ['SRC_SERVICE_KEY']",
         "assert src_url and src_key, 'URL & Service Role Key Sumber wajib diisi pada konfigurasi Migrasi DB.'",
         "tgt_url, tgt_key = os.environ['TGT_SUPABASE_URL'].rstrip('/'), os.environ['TGT_SERVICE_KEY']",
         'has_target = bool(tgt_url and tgt_key)',
         'src_h = {"apikey": src_key, "Authorization": f"Bearer {src_key}"}',
         'tgt_h = {"apikey": tgt_key, "Authorization": f"Bearer {tgt_key}"} if has_target else {}',
-        'def list_files(b, prefix=""):',
+        'def list_files(base_url, headers, b, prefix=""):',
         '    out, offset = [], 0',
         '    while True:',
-        '        r = requests.post(f"{src_url}/storage/v1/object/list/{b}", headers=src_h, json={"prefix": prefix, "limit": 100, "offset": offset})',
-        '        items = r.json() if r.ok else []',
+        '        r = requests.post(f"{base_url}/storage/v1/object/list/{b}", headers=headers, json={"prefix": prefix, "limit": 100, "offset": offset}, timeout=30)',
+        '        if not r.ok:',
+        '            break',
+        '        items = r.json() if isinstance(r.json(), list) else []',
         '        for it in items:',
         '            p = f"{prefix}/{it[\'name\']}" if prefix else it["name"]',
-        '            if it.get("id") is None: out.extend(list_files(b, p))',
-        '            else: out.append((p, (it.get("metadata") or {}).get("mimetype", "application/octet-stream")))',
-        '        if len(items) < 100: break',
+        '            if it.get("id") is None:',
+        '                out.extend(list_files(base_url, headers, b, p))',
+        '            else:',
+        '                out.append((p, (it.get("metadata") or {}).get("mimetype", "application/octet-stream")))',
+        '        if len(items) < 100:',
+        '            break',
         '        offset += 100',
         '    return out',
-        'src_buckets = {b["id"]: b for b in requests.get(f"{src_url}/storage/v1/bucket", headers=src_h).json() if isinstance(b, dict)}',
+        'resp_src_b = requests.get(f"{src_url}/storage/v1/bucket", headers=src_h, timeout=20)',
+        'src_bucket_list = resp_src_b.json() if resp_src_b.ok and isinstance(resp_src_b.json(), list) else []',
+        'src_buckets = {b["id"]: b for b in src_bucket_list if isinstance(b, dict) and b.get("id")}',
+        'BUCKETS = list(dict.fromkeys(list(src_buckets.keys()) + DEFAULT_BUCKETS))',
+        'tgt_buckets = {}',
+        'if has_target:',
+        '    resp_tgt_b = requests.get(f"{tgt_url}/storage/v1/bucket", headers=tgt_h, timeout=20)',
+        '    if resp_tgt_b.ok and isinstance(resp_tgt_b.json(), list):',
+        '        tgt_buckets = {b["id"]: b for b in resp_tgt_b.json() if isinstance(b, dict) and b.get("id")}',
         'for b in BUCKETS:',
+        '    if b not in src_buckets:',
+        '        continue',
         '    meta = src_buckets.get(b, {"id": b, "name": b, "public": False})',
         '    if has_target:',
-        '        requests.post(f"{tgt_url}/storage/v1/bucket", headers=tgt_h, json={"id": b, "name": b, "public": bool(meta.get("public")), "file_size_limit": meta.get("file_size_limit"), "allowed_mime_types": meta.get("allowed_mime_types")})',
-        '    files = list_files(b)',
+        '        payload = {"id": b, "name": meta.get("name") or b, "public": bool(meta.get("public")), "file_size_limit": meta.get("file_size_limit"), "allowed_mime_types": meta.get("allowed_mime_types")}',
+        '        if b not in tgt_buckets:',
+        '            requests.post(f"{tgt_url}/storage/v1/bucket", headers=tgt_h, json=payload, timeout=20)',
+        '        else:',
+        '            requests.put(f"{tgt_url}/storage/v1/bucket/{b}", headers=tgt_h, json=payload, timeout=20)',
+        '    files = list_files(src_url, src_h, b)',
+        '    src_paths = {p for p, _ in files}',
+        '    deleted_count = 0',
+        '    if has_target:',
+        '        tgt_files = list_files(tgt_url, tgt_h, b)',
+        '        stale = [p for p, _ in tgt_files if p not in src_paths]',
+        '        for i in range(0, len(stale), 100):',
+        '            chunk = stale[i:i+100]',
+        '            dr = requests.delete(f"{tgt_url}/storage/v1/object/{b}", headers={**tgt_h, "Content-Type": "application/json"}, json={"prefixes": chunk}, timeout=30)',
+        '            if dr.ok:',
+        '                deleted_count += len(chunk)',
+        '    copied = 0',
         '    for p, mime in files:',
         '        enc = "/".join(urllib.parse.quote(s, safe="") for s in p.split("/"))',
-        '        dl = requests.get(f"{src_url}/storage/v1/object/{b}/{enc}", headers=src_h)',
+        '        dl = requests.get(f"{src_url}/storage/v1/object/{b}/{enc}", headers=src_h, timeout=60)',
         '        if dl.ok:',
         '            local_p = os.path.join(os.environ["DRIVE_OUT_DIR"], "storage", b, p)',
         '            os.makedirs(os.path.dirname(local_p), exist_ok=True)',
-        '            open(local_p, "wb").write(dl.content)',
+        '            with open(local_p, "wb") as fp:',
+        '                fp.write(dl.content)',
         '            if has_target:',
-        '                requests.post(f"{tgt_url}/storage/v1/object/{b}/{enc}", headers={**tgt_h, "Content-Type": mime, "x-upsert": "true"}, data=dl.content)',
-        '    print(f"Bucket {b}: {len(files)} file selesai" + (" (+ sync target)." if has_target else " (backup ke Drive)."))'
+        '                up = requests.post(f"{tgt_url}/storage/v1/object/{b}/{enc}", headers={**tgt_h, "Content-Type": mime, "x-upsert": "true"}, data=dl.content, timeout=60)',
+        '                if up.ok:',
+        '                    copied += 1',
+        '    msg = f"Bucket {b}: {len(files)} file selesai"',
+        '    if has_target:',
+        '        msg += f" (Mirror Target: +{copied} upsert, -{deleted_count} usang dihapus)."',
+        '    else:',
+        '        msg += " (backup ke Drive)."',
+        '    print(msg)'
       ]),
       cell('code', [
-        '#@title 5. Restore Database ke Target + Deploy Ulang Edge Functions (' + edgeFunctions.join(', ') + ')',
+        '#@title 5. Restore & Mirror-Sync Database ke Target + Deploy Ulang Edge Functions',
         '%%bash',
         'set -e',
         'if [ "${RH_CONFIG_UNLOCKED:-0}" != "1" ]; then echo "ERROR: Konfigurasi terkunci. Jalankan Sel 2 dan masukkan password terlebih dahulu."; exit 1; fi',
         'if [ -z "${TGT_POOLER_URI:-}" ]; then echo "ERROR: Session Pooler URI Target belum diisi pada konfigurasi Migrasi DB."; exit 1; fi',
-        'pg_restore --dbname="$TGT_POOLER_URI" --no-owner --no-privileges --clean --if-exists "$DRIVE_OUT_DIR/latest_db/full_db.dump"',
+        'export PGCONNECT_TIMEOUT=20 PGGSSENCMODE=disable DEBIAN_FRONTEND=noninteractive',
+        '',
+        'resolve_pg_bin() {',
+        '  local uri="$1"',
+        '  local tool="$2"',
+        '  local srv_num srv_major=0 cur_major=0',
+        '  srv_num="$(psql "$uri" -Atc "SHOW server_version_num;" 2>/dev/null | tr -dc "0-9" || true)"',
+        '  if [ -n "$srv_num" ] && [ "$srv_num" -gt 100000 ] 2>/dev/null; then srv_major=$((srv_num / 10000)); fi',
+        '  cur_major="$($tool --version 2>/dev/null | grep -oE "[0-9]+" | head -n1 || echo 0)"',
+        '  if [ "$srv_major" -gt 0 ] && [ "$cur_major" -lt "$srv_major" ]; then',
+        '    if [ ! -x "/usr/lib/postgresql/${srv_major}/bin/${tool}" ]; then',
+        '      install -d -m 0755 /usr/share/keyrings',
+        '      if [ ! -f /usr/share/keyrings/postgresql-archive-keyring.gpg ]; then',
+        '        curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor --yes -o /usr/share/keyrings/postgresql-archive-keyring.gpg',
+        '        echo "deb [signed-by=/usr/share/keyrings/postgresql-archive-keyring.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list',
+        '      fi',
+        '      apt-get -qq update && apt-get -qq install -y "postgresql-client-${srv_major}" || true',
+        '    fi',
+        '    if [ -x "/usr/lib/postgresql/${srv_major}/bin/${tool}" ]; then echo "/usr/lib/postgresql/${srv_major}/bin/${tool}"; return 0; fi',
+        '  fi',
+        '  local best_bin',
+        '  best_bin="$(ls -1 /usr/lib/postgresql/*/bin/"$tool" 2>/dev/null | sort -V | tail -n1 || true)"',
+        '  if [ -n "$best_bin" ] && [ -x "$best_bin" ]; then echo "$best_bin"; else command -v "$tool"; fi',
+        '}',
+        '',
+        'LATEST_DIR="$DRIVE_OUT_DIR/latest_db"',
+        'if [ -f "$LATEST_DIR/public_db.dump" ]; then',
+        '  DUMP_FILE="$LATEST_DIR/public_db.dump"',
+        'elif [ -f "$LATEST_DIR/full_db.dump" ]; then',
+        '  DUMP_FILE="$LATEST_DIR/full_db.dump"',
+        'else',
+        '  echo "ERROR: File dump belum ditemukan di $LATEST_DIR. Jalankan Sel 3 terlebih dahulu."',
+        '  exit 1',
+        'fi',
+        '',
+        'PG_RESTORE_BIN="$(resolve_pg_bin "$TGT_POOLER_URI" pg_restore)"',
+        'echo "Menggunakan $PG_RESTORE_BIN ($($PG_RESTORE_BIN --version)) untuk restore $DUMP_FILE"',
+        '',
+        '# 1. Siapkan ekstensi yang diperlukan pada Target tanpa menyentuh role superuser internal',
+        'if [ -f "$LATEST_DIR/extensions.txt" ]; then',
+        '  while IFS="|" read -r EXT_NAME EXT_SCHEMA; do',
+        '    [ -z "$EXT_NAME" ] && continue',
+        '    case "$EXT_NAME" in pg_cron|pg_net|pg_graphql|pg_stat_statements|supabase_vault|wrappers) continue ;; esac',
+        '    psql "$TGT_POOLER_URI" -v ON_ERROR_STOP=0 -c "CREATE EXTENSION IF NOT EXISTS \\"$EXT_NAME\\" WITH SCHEMA \\"${EXT_SCHEMA:-extensions}\\";" >/dev/null 2>&1 || \\',
+        '    psql "$TGT_POOLER_URI" -v ON_ERROR_STOP=0 -c "CREATE EXTENSION IF NOT EXISTS \\"$EXT_NAME\\";" >/dev/null 2>&1 || true',
+        '  done < "$LATEST_DIR/extensions.txt"',
+        'else',
+        '  psql "$TGT_POOLER_URI" -v ON_ERROR_STOP=0 -c "CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;" >/dev/null 2>&1 || true',
+        '  psql "$TGT_POOLER_URI" -v ON_ERROR_STOP=0 -c "CREATE EXTENSION IF NOT EXISTS \\"uuid-ossp\\" WITH SCHEMA extensions;" >/dev/null 2>&1 || true',
+        'fi',
+        '',
+        '# 2. Bersihkan objek user pada skema public Target (aman untuk Target kosong maupun yang sudah terisi/berbeda)',
+        'psql "$TGT_POOLER_URI" -v ON_ERROR_STOP=1 <<\'SQL\'',
+        'DO $$',
+        'DECLARE r RECORD;',
+        'BEGIN',
+        '  FOR r IN (SELECT tablename FROM pg_tables WHERE schemaname = \'public\') LOOP',
+        '    EXECUTE \'DROP TABLE IF EXISTS public.\' || quote_ident(r.tablename) || \' CASCADE\';',
+        '  END LOOP;',
+        '  FOR r IN (SELECT matviewname FROM pg_matviews WHERE schemaname = \'public\') LOOP',
+        '    EXECUTE \'DROP MATERIALIZED VIEW IF EXISTS public.\' || quote_ident(r.matviewname) || \' CASCADE\';',
+        '  END LOOP;',
+        '  FOR r IN (SELECT table_name FROM information_schema.views WHERE table_schema = \'public\') LOOP',
+        '    EXECUTE \'DROP VIEW IF EXISTS public.\' || quote_ident(r.table_name) || \' CASCADE\';',
+        '  END LOOP;',
+        '  FOR r IN (',
+        '    SELECT p.proname, pg_get_function_identity_arguments(p.oid) AS args, p.prokind',
+        '    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace',
+        '    WHERE n.nspname = \'public\' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = \'e\')',
+        '  ) LOOP',
+        '    IF r.prokind = \'p\' THEN',
+        '      EXECUTE \'DROP PROCEDURE IF EXISTS public.\' || quote_ident(r.proname) || \'(\' || r.args || \') CASCADE\';',
+        '    ELSE',
+        '      EXECUTE \'DROP FUNCTION IF EXISTS public.\' || quote_ident(r.proname) || \'(\' || r.args || \') CASCADE\';',
+        '    END IF;',
+        '  END LOOP;',
+        '  FOR r IN (',
+        '    SELECT t.typname FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace',
+        '    WHERE n.nspname = \'public\' AND t.typtype IN (\'e\',\'c\',\'d\') AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = t.oid AND d.deptype = \'e\')',
+        '  ) LOOP',
+        '    EXECUTE \'DROP TYPE IF EXISTS public.\' || quote_ident(r.typname) || \' CASCADE\';',
+        '  END LOOP;',
+        '  FOR r IN (SELECT sequence_name FROM information_schema.sequences WHERE sequence_schema = \'public\') LOOP',
+        '    EXECUTE \'DROP SEQUENCE IF EXISTS public.\' || quote_ident(r.sequence_name) || \' CASCADE\';',
+        '  END LOOP;',
+        'END $$;',
+        'SQL',
+        '',
+        '# 3. Restore hanya skema public & data aplikasi (mengabaikan warning minor schema/extension)',
+        'RESTORE_LOG="$(mktemp)"',
+        'set +e',
+        '"$PG_RESTORE_BIN" --dbname="$TGT_POOLER_URI" --schema=public --no-owner --no-privileges --disable-triggers "$DUMP_FILE" 2>"$RESTORE_LOG"',
+        'RESTORE_EC=$?',
+        'set -e',
+        'if [ -s "$RESTORE_LOG" ]; then tail -n 25 "$RESTORE_LOG"; fi',
+        'rm -f "$RESTORE_LOG"',
+        'TBL_COUNT="$(psql "$TGT_POOLER_URI" -Atc "SELECT count(*) FROM pg_tables WHERE schemaname = \'public\';" | tr -dc "0-9")"',
+        'if [ "${TBL_COUNT:-0}" -eq 0 ]; then',
+        '  echo "ERROR: Restore gagal — tidak ada tabel public yang terbentuk di Target (exit $RESTORE_EC)."',
+        '  exit 1',
+        'fi',
+        'echo "Restore tabel public berhasil: $TBL_COUNT tabel aktif di Target."',
+        '',
+        '# 4. Pulihkan izin PostgREST, publication Realtime, statistik & reload schema cache',
+        'psql "$TGT_POOLER_URI" -v ON_ERROR_STOP=0 <<\'SQL\'',
+        'GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role;',
+        'GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO postgres, anon, authenticated, service_role;',
+        'GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO postgres, anon, authenticated, service_role;',
+        'GRANT ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public TO postgres, anon, authenticated, service_role;',
+        'ANALYZE;',
+        'NOTIFY pgrst, \'reload schema\';',
+        'SQL',
+        'if [ -f "$LATEST_DIR/realtime_tables.txt" ]; then',
+        '  while IFS= read -r RT_TBL; do',
+        '    [ -z "$RT_TBL" ] && continue',
+        '    psql "$TGT_POOLER_URI" -v ON_ERROR_STOP=0 -c "ALTER PUBLICATION supabase_realtime ADD TABLE public.\\"$RT_TBL\\";" >/dev/null 2>&1 || true',
+        '  done < "$LATEST_DIR/realtime_tables.txt"',
+        'fi',
+        '',
+        '# 5. Download & deploy seluruh Edge Functions secara dinamis',
         'if [ -n "${SUPABASE_ACCESS_TOKEN:-}" ] && [ -n "${TGT_PROJECT_REF:-}" ]; then',
-        '  for FN in ' + edgeFunctions.join(' ') + '; do',
-        '    supabase functions download "$FN" --project-ref "$SRC_PROJECT_REF"',
-        '    supabase functions deploy "$FN" --project-ref "$TGT_PROJECT_REF" --no-verify-jwt=false',
+        '  FN_WORK="$(mktemp -d)"',
+        '  cd "$FN_WORK"',
+        '  supabase init >/dev/null 2>&1 || true',
+        '  FN_LINES="$(python3 -c \'',
+        'import os, requests',
+        'pat, ref = os.environ.get("SUPABASE_ACCESS_TOKEN",""), os.environ.get("SRC_PROJECT_REF","")',
+        'fallback = ' + JSON.stringify(edgeFunctions),
+        'out = []',
+        'try:',
+        '    r = requests.get(f"https://api.supabase.com/v1/projects/{ref}/functions", headers={"Authorization": f"Bearer {pat}"}, timeout=20)',
+        '    if r.ok and isinstance(r.json(), list):',
+        '        for fn in r.json():',
+        '            slug = fn.get("slug") or fn.get("name")',
+        '            if slug:',
+        '                out.append((slug, "false" if fn.get("verify_jwt", True) else "true"))',
+        'except Exception:',
+        '    pass',
+        'if not out:',
+        '    out = [(s, "false") for s in fallback]',
+        'print("\\n".join(f"{s}|{nj}" for s, nj in out))',
+        '\')"',
+        '  echo "$FN_LINES" | while IFS="|" read -r FN NO_VERIFY_JWT; do',
+        '    [ -z "$FN" ] && continue',
+        '    if supabase functions download "$FN" --project-ref "$SRC_PROJECT_REF" 2>/dev/null && [ -d "supabase/functions/$FN" ]; then',
+        '      if [ "$NO_VERIFY_JWT" = "true" ]; then',
+        '        supabase functions deploy "$FN" --project-ref "$TGT_PROJECT_REF" --no-verify-jwt || echo "PERINGATAN: Deploy $FN gagal."',
+        '      else',
+        '        supabase functions deploy "$FN" --project-ref "$TGT_PROJECT_REF" --no-verify-jwt=false || echo "PERINGATAN: Deploy $FN gagal."',
+        '      fi',
+        '    else',
+        '      echo "CATATAN: Edge Function $FN tidak ditemukan pada Sumber."',
+        '    fi',
         '  done',
         'else',
         '  echo "CATATAN: PAT Supabase kosong — deploy ulang Edge Functions dilewati."',
         'fi',
-        'echo "Full restore Database Target selesai."'
+        'echo "Full restore & mirror-sync Database Target selesai."'
       ])
     ]
   }, null, 2);
@@ -10833,11 +11142,95 @@ function rhPhotoWarn(message, error) {
   RH_PHOTO_WARNING_AT = Date.now();
   console.warn(message, error && error.message || error || '');
 }
+var RH_PROFILE_PHOTO_URL_CACHE = new Map();
+function rhExtractProfilePhotoStoragePath(value) {
+  var s = String(value || '').trim();
+  if (!s || /^data:/i.test(s) || /^blob:/i.test(s)) return '';
+  var m = s.match(/\/storage\/v1\/object\/(?:sign|authenticated|public)\/profile-photos\/([^?]+)/i);
+  if (m) {
+    try { return 'profile-photos/' + decodeURIComponent(m[1]).replace(/^\/+/, ''); } catch (e) { return 'profile-photos/' + m[1].replace(/^\/+/, ''); }
+  }
+  if (/^profile-photos\//i.test(s)) return s.replace(/^\/+/, '');
+  return '';
+}
+async function rhResolveProfilePhotoUrls(paths) {
+  var list = Array.from(new Set((paths || []).map(rhExtractProfilePhotoStoragePath).filter(Boolean)));
+  var out = Object.create(null);
+  if (!list.length) return out;
+  var identity = String(S.user && S.user.nik || 'guest') + ':' + String(S.user && S.user.role || '').toUpperCase();
+  var missing = [];
+  var now = Date.now();
+  list.forEach(function(p) {
+    var hit = RH_PROFILE_PHOTO_URL_CACHE.get(identity + '|' + p);
+    if (hit && now - hit.at < 45 * 60 * 1000 && hit.url) out[p] = hit.url;
+    else missing.push(p);
+  });
+  for (var i = 0; i < missing.length; i += 100) {
+    var chunk = missing.slice(i, i + 100);
+    try {
+      var res = chunk.length === 1
+        ? await callExistingApiFunction('getProfilePhotoSignedUrl', [getToken(), chunk[0]], 20000)
+        : await callExistingApiFunction('getProfilePhotoSignedUrls', [getToken(), chunk], 30000);
+      if (chunk.length === 1) {
+        var singleUrl = res && (res.signedUrl || res.signed_url || res.url);
+        if (singleUrl) {
+          out[chunk[0]] = singleUrl;
+          RH_PROFILE_PHOTO_URL_CACHE.set(identity + '|' + chunk[0], { url: singleUrl, at: Date.now() });
+        }
+      } else {
+        var arr = Array.isArray(res && res.signedUrls) ? res.signedUrls : [];
+        arr.forEach(function(item) {
+          var rawPathVal = item && (item.path || item.storagePath || (item.objectPath ? ('profile-photos/' + String(item.objectPath).replace(/^profile-photos\//i, '')) : ''));
+          var rawP = rhExtractProfilePhotoStoragePath(rawPathVal);
+          var url = item && (item.signedUrl || item.signed_url || item.url);
+          if (rawP && url) {
+            out[rawP] = url;
+            RH_PROFILE_PHOTO_URL_CACHE.set(identity + '|' + rawP, { url: url, at: Date.now() });
+          }
+        });
+      }
+    } catch (e) {
+      rhPhotoWarn('[ReHolz] Profile photo signed URL lookup failed:', e);
+    }
+  }
+  return out;
+}
+async function rhHydrateProfilePhotoRows(rows) {
+  var list = Array.isArray(rows) ? rows : (rows && Array.isArray(rows.list) ? rows.list : []);
+  if (!list.length) return rows;
+  var paths = [];
+  list.forEach(function(r) {
+    if (!r || typeof r !== 'object') return;
+    var raw = r.photo || r.face_photo || r.facePhoto || r.url || '';
+    var p = rhExtractProfilePhotoStoragePath(raw);
+    if (p) paths.push(p);
+  });
+  if (!paths.length) return rows;
+  var resolved = await rhResolveProfilePhotoUrls(paths);
+  list.forEach(function(r) {
+    if (!r || typeof r !== 'object') return;
+    var raw = r.photo || r.face_photo || r.facePhoto || r.url || '';
+    var p = rhExtractProfilePhotoStoragePath(raw);
+    if (p && resolved[p]) {
+      r.storagePath = p;
+      if ('photo' in r || (!('face_photo' in r) && !('facePhoto' in r))) r.photo = resolved[p];
+      if ('face_photo' in r) r.face_photo = resolved[p];
+      if ('facePhoto' in r) r.facePhoto = resolved[p];
+      if ('url' in r) r.url = resolved[p];
+    }
+  });
+  return rows;
+}
 async function rhPhotoStableValue(photo) {
   if (typeof photo !== 'string' || !photo) return '';
   if (/^data:image\//i.test(photo)) return photo;
+  var bucketPath = rhExtractProfilePhotoStoragePath(photo);
+  if (bucketPath && !/^https?:\/\//i.test(photo)) {
+    var map = await rhResolveProfilePhotoUrls([bucketPath]);
+    if (map[bucketPath]) photo = map[bucketPath];
+  }
   if (!/^https?:\/\//i.test(photo)) return photo;
-  // Private evidence bucket: JPG/JPEG/PNG only, max 5 MiB. Convert expiring signed URLs to cached bytes when CORS allows.
+  // Private evidence/profile bucket: JPG/JPEG/PNG/WEBP, max 5 MiB. Convert expiring signed URLs to cached bytes when CORS allows.
   var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   var timer = ctrl ? setTimeout(function() { try { ctrl.abort(); } catch (_) {} }, 9000) : null;
   try {
@@ -10847,7 +11240,7 @@ async function rhPhotoStableValue(photo) {
     if (!res.ok) throw new Error('Photo download failed (' + res.status + ').');
     var blob = await res.blob();
     if (!blob || !blob.size || blob.size > 5 * 1024 * 1024) throw new Error('Photo is empty or exceeds the allowed 5 MiB limit.');
-    if (!/^image\/(jpeg|jpg|png)$/i.test(blob.type || '')) throw new Error('Unsupported photo type.');
+    if (!/^image\/(jpeg|jpg|png|webp)$/i.test(blob.type || '')) throw new Error('Unsupported photo type.');
     return await rhBlobToDataUrl(blob);
   } catch (e) {
     rhPhotoWarn('[ReHolz] Signed photo could not be copied locally; using temporary URL:', e);
@@ -11036,17 +11429,23 @@ async function prewarmSemiStaticData(options) {
       }
     }
     if (stale(gen)) return false;
-    var hasMissingPhotos = rows.some(function(r) {
+    var bootPhotoRows = (!options.force && directoryRole)
+      ? rows.filter(function(r) {
+        var id = String(r.nik || r.employee_id || r.employeeId || '');
+        return id === selfId;
+      })
+      : rows;
+    var hasMissingPhotos = bootPhotoRows.some(function(r) {
       var id = String(r.nik || r.employee_id || r.employeeId || '');
       return id && !RHMediaCache.has(id, Number(r.faceVer || r.facePhotoVer || r.face_photo_ver || DATA.faceVer[id] || 0));
     });
     var warmFresh = !options.force && !hasMissingPhotos && warmMeta && warmMeta.complete !== false && warmMeta.nik === selfId && warmMeta.release === RH_HTML_RELEASE && warmMeta.at && (now - warmMeta.at) < 21600000;
-    var photoResult = warmFresh ? { warmed: 0, total: rows.length, skippedCooldown: true, missing: 0 } : await rhWarmPhotoRows(rows, gen);
-    if (!warmFresh && !stale(gen) && rows.length) {
+    var photoResult = warmFresh ? { warmed: 0, total: bootPhotoRows.length, skippedCooldown: true, missing: 0 } : await rhWarmPhotoRows(bootPhotoRows, gen);
+    if (!warmFresh && !stale(gen) && bootPhotoRows.length && (!directoryRole || options.force)) {
       try {
         await RHMediaCache.kvSet('photoWarmMeta', {
           at: Date.now(), nik: selfId, release: RH_HTML_RELEASE,
-          count: rows.length, complete: !(photoResult && photoResult.missing > 0)
+          count: bootPhotoRows.length, complete: !(photoResult && photoResult.missing > 0)
         });
       } catch (e) {}
     }
@@ -11124,6 +11523,58 @@ function faceDescriptorDistance(a, b) {
   return Math.sqrt(sum);
 }
 
+async function rhCompressProfilePhotoDataUrl(dataUrl) {
+  return new Promise(function(resolve) {
+    if (!/^data:image\/(?:jpeg|jpg|png|webp)/i.test(String(dataUrl || '')) || typeof Image === 'undefined') {
+      resolve(dataUrl);
+      return;
+    }
+    var img = new Image();
+    img.onload = function() {
+      try {
+        var maxSide = 480;
+        var w = img.naturalWidth || img.width || 0;
+        var h = img.naturalHeight || img.height || 0;
+        if (!w || !h || (w <= maxSide && h <= maxSide && dataUrl.length < 240 * 1024)) {
+          resolve(dataUrl);
+          return;
+        }
+        var scale = Math.min(1, maxSide / Math.max(w, h));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        var ctx = canvas.getContext('2d');
+        if (!ctx) { resolve(dataUrl); return; }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        var compressed = canvas.toDataURL('image/jpeg', 0.78);
+        resolve(compressed && compressed.length < dataUrl.length ? compressed : dataUrl);
+      } catch (_) {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = function() { resolve(dataUrl); };
+    img.src = dataUrl;
+  });
+}
+async function rhPrepareAndUploadProfilePhoto(targetNik, dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return dataUrl;
+  if (/^(profile-photos|fotoreholz)\//i.test(dataUrl.trim())) return dataUrl.trim();
+  if (!/^data:image\//i.test(dataUrl)) return dataUrl;
+  var prepared = await rhCompressProfilePhotoDataUrl(dataUrl);
+  try {
+    var uploaded = await callExistingApiFunction('uploadProfilePhoto', [getToken(), String(targetNik || ''), prepared], 45000);
+    if (uploaded && uploaded.storagePath) return String(uploaded.storagePath);
+  } catch (err) {
+    var msg = String(err && err.message || '');
+    if (/Fungsi tidak diizinkan|not allowed|HTTP 404/i.test(msg)) {
+      return prepared;
+    }
+    throw err;
+  }
+  return prepared;
+}
+window.rhPrepareAndUploadProfilePhoto = rhPrepareAndUploadProfilePhoto;
+
 async function saveFaceReferenceAndRefresh(descriptor, photo) {
   if (!S.user || !S.user.nik) throw new Error('Masuk sebelum memperbarui Face ID.');
   if (FACE_REFERENCE_UPDATING) throw new Error('Face ID is already being updated.');
@@ -11133,7 +11584,8 @@ async function saveFaceReferenceAndRefresh(descriptor, photo) {
   FACE_REFERENCE_UPDATING = true;
   var serverSaved = false;
   try {
-    var saved = await api('saveMyFaceDescriptor', [nik, inputDesc, photo], 30000);
+    var photoPayload = photo ? await rhPrepareAndUploadProfilePhoto(nik, photo) : null;
+    var saved = await api('saveMyFaceDescriptor', [nik, inputDesc, photoPayload], 30000);
     if (!saved || saved.success === false) throw new Error((saved && saved.message) || 'The server did not confirm the Face ID update.');
     serverSaved = true;
     // Invalidate only this employee's avatar + descriptor cache, and wait for IndexedDB deletion.
@@ -11200,7 +11652,7 @@ async function api(fn, args, timeoutMs) {
   if (typeof isAdminApprovalBlocked === 'function' && isAdminApprovalBlocked() && /^(processApproval|processCutiApproval|processCutiCancellation|processReimbursementCancellation)$/i.test(fn)) {
     throw new Error('Akses persetujuan tidak diizinkan untuk peran Anda.');
   }
-  if (typeof isAdminReadOnly === 'function' && isAdminReadOnly() && /^(hrAddKaryawan|hrUpdateKaryawan|hrDeactivate|hrReactivate|hrResetPin|hrUpdateEmployeeProfile|hrSaveFaceReference|grantFace|grantMassFace|resetFace|revokeFace|adminDeleteRecord|adminDeleteToday|adminDeleteTimeOff|adminDeleteReimbursement|userSetRole|saveLocation|deleteLocation|saveAttendanceRule|saveCalendarOverride|importPublicHolidays)$/i.test(fn)) {
+  if (typeof isAdminReadOnly === 'function' && isAdminReadOnly() && /^(hrAddKaryawan|hrUpdateKaryawan|hrDeactivate|hrReactivate|hrResetPin|hrUpdateEmployeeProfile|hrSaveFaceReference|hrSaveEmployeeDoc|hrDeleteEmployeeDoc|uploadProfilePhoto|uploadEmployeeDocument|migrateLegacyBlobsToBuckets|grantFace|grantMassFace|resetFace|revokeFace|adminDeleteRecord|adminDeleteToday|adminDeleteTimeOff|adminDeleteReimbursement|userSetRole|saveLocation|deleteLocation|saveAttendanceRule|saveCalendarOverride|importPublicHolidays)$/i.test(fn)) {
     throw new Error('Akses ubah data tidak tersedia untuk akun ini.');
   }
   if (fn === 'login') {
@@ -11377,11 +11829,77 @@ async function api(fn, args, timeoutMs) {
   if (fn === 'uploadReimbursementAttachment') return callExistingApiFunction('uploadReimbursementAttachment', [getToken(), String(args[0] || ''), String(args[1] || '')], 45000);
   if (fn === 'getReimbursementSignedUrl') return callExistingApiFunction('getReimbursementSignedUrl', [getToken(), String(args[0] || '')], 20000);
   if (fn === 'getReimbursementSignedUrls') return callExistingApiFunction('getReimbursementSignedUrls', [getToken(), args[0] || []], 30000);
+  if (fn === 'uploadTimeOffAttachment') return callExistingApiFunction('uploadTimeOffAttachment', [getToken(), String(args[0] || ''), String(args[1] || '')], 45000);
+  if (fn === 'getTimeOffAttachmentSignedUrl') return callExistingApiFunction('getTimeOffAttachmentSignedUrl', [getToken(), String(args[0] || '')], 20000);
+  if (fn === 'hrGetTimeOffAttachment') return rpc('hr_get_timeoff_attachment', { p_token: getToken(), p_id: String(args[0] || '') }, 20000);
+  if (fn === 'uploadProfilePhoto') return callExistingApiFunction('uploadProfilePhoto', [getToken(), String(args[0] || ''), String(args[1] || '')], 45000);
+  if (fn === 'getProfilePhotoSignedUrl') return callExistingApiFunction('getProfilePhotoSignedUrl', [getToken(), String(args[0] || '')], 20000);
+  if (fn === 'getProfilePhotoSignedUrls') return callExistingApiFunction('getProfilePhotoSignedUrls', [getToken(), args[0] || []], 30000);
+  if (fn === 'uploadEmployeeDocument') return callExistingApiFunction('uploadEmployeeDocument', [getToken(), String(args[0] || ''), String(args[1] || ''), String(args[2] || ''), String(args[3] || '')], 45000);
+  if (fn === 'getEmployeeDocumentSignedUrl') return callExistingApiFunction('getEmployeeDocumentSignedUrl', [getToken(), String(args[0] || '')], 20000);
+  if (fn === 'hrListEmployeeDocs') return rpc('hr_list_employee_docs', { p_token: getToken(), p_nik: String(args[0] || '') }, 20000);
+  if (fn === 'hrSaveEmployeeDoc') {
+    var docArg = (args[0] && typeof args[0] === 'object') ? args[0] : { nik: args[0], jenis: args[1], filename: args[2], mime: args[3], base64: args[4] };
+    var docNik = String(docArg.nik || '').trim();
+    var docJenis = String(docArg.jenis || 'LAINNYA').trim();
+    var docName = String(docArg.filename || 'dokumen').trim();
+    var docMime = String(docArg.mime || 'application/octet-stream').trim();
+    var docPayload = String(docArg.storagePath || docArg.base64 || docArg.fileData || '').trim();
+    if (/^data:/i.test(docPayload)) {
+      try {
+        var upDoc = await callExistingApiFunction('uploadEmployeeDocument', [getToken(), docNik, docJenis, docName, docPayload], 45000);
+        if (upDoc && upDoc.storagePath) docPayload = String(upDoc.storagePath);
+      } catch (errDocUp) {
+        var errDocMsg = String(errDocUp && errDocUp.message || '');
+        if (!/Fungsi tidak diizinkan|not allowed|HTTP 404/i.test(errDocMsg)) throw errDocUp;
+      }
+    }
+    return rpc('hr_save_employee_doc', { p_token: getToken(), p_nik: docNik, p_jenis: docJenis, p_filename: docName, p_mime: docMime, p_base64: docPayload }, 45000);
+  }
+  if (fn === 'hrGetEmployeeDoc') {
+    var docResp = await rpc('hr_get_employee_doc', { p_token: getToken(), p_id: String(args[0] || '') }, 20000);
+    var docStoragePath = String(docResp && docResp.storagePath || '').trim();
+    if (docResp && docStoragePath && !docResp.fileData) {
+      try {
+        var signedDoc = await callExistingApiFunction('getEmployeeDocumentSignedUrl', [getToken(), docStoragePath], 20000);
+        if (signedDoc && signedDoc.signedUrl) docResp.signedUrl = signedDoc.signedUrl;
+      } catch (e) {}
+    }
+    return docResp;
+  }
+  if (fn === 'hrDeleteEmployeeDoc') {
+    var delId = String(args[0] || '');
+    return callExistingApiFunction('deleteEmployeeDocument', [getToken(), delId], 25000).catch(function(errDel) {
+      var mDel = String(errDel && errDel.message || '');
+      if (/Fungsi tidak diizinkan|not allowed|HTTP 404/i.test(mDel)) {
+        return rpc('hr_delete_employee_doc', { p_token: getToken(), p_id: delId }, 25000);
+      }
+      throw errDel;
+    });
+  }
+  if (fn === 'migrateLegacyBlobsToBuckets') return callExistingApiFunction('migrateLegacyBlobsToBuckets', [getToken(), args[0] || {}], 90000);
   if (fn === 'getFacePhotos') {
     var nikList = Array.isArray(args[0]) ? Array.from(new Set(args[0].map(function(v) { return String(v || '').trim(); }).filter(Boolean))).sort() : [];
-    return rpc('get_face_photos', { p_token: getToken(), p_niks: nikList }, 90000);
+    var faceRowsResp = await rpc('get_face_photos', { p_token: getToken(), p_niks: nikList }, 90000);
+    return await rhHydrateProfilePhotoRows(faceRowsResp);
   }
-  if (fn === 'getMyFaceData') return rpc('get_my_face_data', { p_token: getToken() });
+  if (fn === 'getMyFaceData') {
+    var myFaceResp = await rpc('get_my_face_data', { p_token: getToken() });
+    if (myFaceResp && typeof myFaceResp === 'object') {
+      var rawMyPhoto = myFaceResp.photo || myFaceResp.face_photo || myFaceResp.facePhoto || '';
+      var myPhotoPath = rhExtractProfilePhotoStoragePath(rawMyPhoto);
+      if (myPhotoPath) {
+        var resolvedMy = await rhResolveProfilePhotoUrls([myPhotoPath]);
+        if (resolvedMy[myPhotoPath]) {
+          myFaceResp.storagePath = myPhotoPath;
+          if ('photo' in myFaceResp) myFaceResp.photo = resolvedMy[myPhotoPath];
+          if ('face_photo' in myFaceResp) myFaceResp.face_photo = resolvedMy[myPhotoPath];
+          if ('facePhoto' in myFaceResp) myFaceResp.facePhoto = resolvedMy[myPhotoPath];
+        }
+      }
+    }
+    return myFaceResp;
+  }
   if (fn === 'getTeamActivity') return rpc('get_team_activity', { p_token: getToken(), p_date: args[0] || null });
   if (fn === 'getOrgChart') return rpc('get_org_chart', { p_token: getToken() });
   if (fn === 'getFaceProgress') return rpc('get_face_registration_progress', { p_token: getToken() });
@@ -13983,11 +14501,42 @@ function evidenceStoragePath(value) {
 
 var RH_EVIDENCE_URL_CACHE = new Map();
 var RH_EVIDENCE_URL_PENDING = new Map();
+function timeOffAttachmentStoragePath(value) {
+  var s = String(value || '').trim();
+  if (!s || /^data:/i.test(s) || /^blob:/i.test(s) || s === '__INLINE__') return '';
+  var mUrl = s.match(/\/storage\/v1\/object\/(?:sign|authenticated|public)\/timeoff-attachments\/([^?]+)/i);
+  if (mUrl) {
+    try { return 'timeoff-attachments/' + decodeURIComponent(mUrl[1]).replace(/^\/+/, ''); } catch (e) { return 'timeoff-attachments/' + mUrl[1].replace(/^\/+/, ''); }
+  }
+  if (/^timeoff-attachments\//i.test(s)) return s.replace(/^\/+/, '');
+  return '';
+}
 async function resolveEvidenceDisplayUrl(value, forceRefresh) {
   var s = String(value || '').trim();
-  if (!s) return '';
+  if (!s || s === '__INLINE__') return '';
   // Legacy data URLs and local blobs never need a Storage round-trip.
   if (/^data:/i.test(s) || /^blob:/i.test(s)) return s;
+  var toPath = timeOffAttachmentStoragePath(s);
+  if (toPath) {
+    var identityTo = String(S.user && S.user.nik || 'guest') + ':' + String(S.user && S.user.role || '').toUpperCase();
+    var cacheKeyTo = identityTo + '|to|' + toPath;
+    var cachedTo = RH_EVIDENCE_URL_CACHE.get(cacheKeyTo);
+    if (!forceRefresh && cachedTo && Date.now() - cachedTo.at < 50 * 60 * 1000) return cachedTo.url;
+    if (!forceRefresh && RH_EVIDENCE_URL_PENDING.has(cacheKeyTo)) return RH_EVIDENCE_URL_PENDING.get(cacheKeyTo);
+    var reqTo = (async function() {
+      var result = await api('getTimeOffAttachmentSignedUrl', [toPath], 20000);
+      var signed = result && (result.signedUrl || result.signed_url || result.url ||
+        (result.data && (result.data.signedUrl || result.data.signed_url || result.data.url)));
+      if (typeof signed !== 'string' || !/^https?:\/\//i.test(signed)) {
+        throw new Error((result && (result.message || result.error)) || 'Tautan lampiran Time Off tidak tersedia.');
+      }
+      RH_EVIDENCE_URL_CACHE.set(cacheKeyTo, { url: signed, at: Date.now() });
+      return signed;
+    })();
+    RH_EVIDENCE_URL_PENDING.set(cacheKeyTo, reqTo);
+    try { return await reqTo; }
+    finally { if (RH_EVIDENCE_URL_PENDING.get(cacheKeyTo) === reqTo) RH_EVIDENCE_URL_PENDING.delete(cacheKeyTo); }
+  }
   var path = evidenceStoragePath(s);
   if (path) {
     // The legacy Edge Function issues signed URLs for one hour; keep them for 50 minutes.
@@ -14015,6 +14564,91 @@ async function resolveEvidenceDisplayUrl(value, forceRefresh) {
   if (/^https?:\/\//i.test(s)) return s;
   return s;
 }
+function rhReadFileAsDataUrl(file) {
+  return new Promise(function(resolve, reject) {
+    var reader = new FileReader();
+    reader.onload = function(ev) { resolve(ev && ev.target ? String(ev.target.result || '') : ''); };
+    reader.onerror = function() { reject(new Error('Lampiran gagal dibaca. Silakan pilih ulang file.')); };
+    reader.readAsDataURL(file);
+  });
+}
+function rhCompressTimeOffImageDataUrl(dataUrl) {
+  return new Promise(function(resolve) {
+    if (!/^data:image\/(?:jpeg|jpg|png|webp)/i.test(String(dataUrl || '')) || typeof Image === 'undefined') {
+      resolve(dataUrl);
+      return;
+    }
+    var img = new Image();
+    img.onload = function() {
+      try {
+        var maxSide = 1600;
+        var w = img.naturalWidth || img.width || 0;
+        var h = img.naturalHeight || img.height || 0;
+        if (!w || !h || (w <= maxSide && h <= maxSide && dataUrl.length < 320 * 1024)) {
+          resolve(dataUrl);
+          return;
+        }
+        var scale = Math.min(1, maxSide / Math.max(w, h));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        var ctx = canvas.getContext('2d');
+        if (!ctx) { resolve(dataUrl); return; }
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        var compressed = canvas.toDataURL('image/jpeg', 0.82);
+        resolve(compressed && compressed.length < dataUrl.length ? compressed : dataUrl);
+      } catch (_) {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = function() { resolve(dataUrl); };
+    img.src = dataUrl;
+  });
+}
+async function rhPrepareAndUploadTimeOffAttachment(file, kode) {
+  if (!file) return null;
+  var mime = String(file.type || '').toLowerCase();
+  var isPdf = mime === 'application/pdf' || /\.pdf$/i.test(String(file.name || ''));
+  var isAllowedImg = /^image\/(?:jpeg|jpg|png|webp|heic|heif)$/i.test(mime) || /\.(?:jpe?g|png|webp)$/i.test(String(file.name || ''));
+  if (!isPdf && !isAllowedImg) {
+    throw new Error('Lampiran harus berupa gambar (JPG/PNG/WEBP) atau PDF.');
+  }
+  var dataUrl = await rhReadFileAsDataUrl(file);
+  if (!isPdf) dataUrl = await rhCompressTimeOffImageDataUrl(dataUrl);
+  var approxBytes = Math.ceil((String(dataUrl).split(',')[1] || '').length * 0.75);
+  if (approxBytes > 8 * 1024 * 1024) {
+    throw new Error('Ukuran lampiran maksimal 8 MB.');
+  }
+  try {
+    var uploaded = await api('uploadTimeOffAttachment', [String(kode || ''), dataUrl], 45000);
+    if (uploaded && uploaded.storagePath) return String(uploaded.storagePath);
+  } catch (err) {
+    var msg = String(err && err.message || '');
+    if (/Fungsi tidak diizinkan|not allowed|HTTP 404/i.test(msg)) {
+      return dataUrl;
+    }
+    throw err;
+  }
+  return dataUrl;
+}
+async function rhResolveTimeOffAttachmentSource(row, requestId) {
+  var raw = typeof approvalTimeOffAttachmentValue === 'function' ? approvalTimeOffAttachmentValue(row || {}) : '';
+  if (raw !== '__INLINE__') return raw;
+  var id = String(requestId || (row && (row.id || row.cutiId || row.request_id || row.cuti_id)) || '').trim();
+  if (!id) return '';
+  var res = await api('hrGetTimeOffAttachment', [id], 20000);
+  var fetched = String(res && (res.dokumen_path || res.dokumenPath || res.dokumenUrl) || '').trim();
+  if (row && fetched && fetched !== '__INLINE__') {
+    row.dokumenPath = fetched;
+    row.dokumenUrl = fetched;
+    row.dokumen_path = fetched;
+  }
+  return fetched;
+}
+window.rhPrepareAndUploadTimeOffAttachment = rhPrepareAndUploadTimeOffAttachment;
+window.rhResolveTimeOffAttachmentSource = rhResolveTimeOffAttachmentSource;
 
 async function prepareEvidenceForDisplay(a, forceRefresh) {
   if (!a) return;
@@ -15439,13 +16073,13 @@ function submitCuti() {
       return;
     }
     if (fi && fi.files && fi.files.length > 0) {
-      var r = new FileReader();
-      r.onload = function(e) { proceed(e.target.result); };
-      r.onerror = function() {
+      if (b) { b.disabled = true; b.innerHTML = '<span class="spin"></span> Mengunggah lampiran...'; }
+      window.rhPrepareAndUploadTimeOffAttachment(fi.files[0], kode).then(function(dok) {
+        proceed(dok);
+      }).catch(function(err) {
         if (b) { b.disabled = false; b.textContent = 'Kirim Pengajuan'; }
-        toast('Lampiran gagal dibaca. Silakan pilih ulang file atau lanjut tanpa lampiran.');
-      };
-      r.readAsDataURL(fi.files[0]);
+        toast((err && err.message) || 'Lampiran gagal diunggah. Silakan pilih ulang file.');
+      });
     } else {
       proceed(null);
     }
@@ -15595,6 +16229,10 @@ async function paintMobileTimeOffAttachment(row, requestId) {
   var url = '';
   var localObjectUrl = '';
   try {
+    if (raw === '__INLINE__' && typeof window.rhResolveTimeOffAttachmentSource === 'function') {
+      raw = await window.rhResolveTimeOffAttachmentSource(row, requestId);
+      if (!raw) throw new Error('Lampiran pengajuan tidak tersedia.');
+    }
     if (/^data:/i.test(raw)) {
       if (raw.length > 65536 && window.fetch && window.URL && URL.createObjectURL) {
         var blob = await fetch(raw).then(function (response) { return response.blob(); });
@@ -16069,7 +16707,8 @@ async function faceMgrHandleUpload(input) {
  var ds=await faceapi.detectAllFaces(img,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.4})).withFaceLandmarks().withFaceDescriptors();
  if(!ds||ds.length!==1)throw new Error(ds&&ds.length>1?'Foto harus menampilkan satu wajah.':'Wajah tidak terdeteksi. Gunakan foto wajah yang jelas dan menghadap kamera.');
  var desc=Array.from(ds[0].descriptor||[]);if(desc.length!==128)throw new Error('Data pengenal wajah tidak valid.');
- var result=await api('hrSaveFaceReference',[{nik:nik,descriptor:desc,photo:dataUrl}],45000);try{RHMediaCache.invalidate(nik);}catch(e){}toast((result&&result.message)||'Foto referensi berhasil diperbarui.');loadFaceMgr();
+ var photoPayload=await rhPrepareAndUploadProfilePhoto(nik, dataUrl);
+ var result=await api('hrSaveFaceReference',[{nik:nik,descriptor:desc,photo:photoPayload}],45000);try{RHMediaCache.invalidate(nik);}catch(e){}toast((result&&result.message)||'Foto referensi berhasil diperbarui.');loadFaceMgr();
  } catch(e) {if(e&&e.message==='STALE')return;toast('❌ '+(e&&e.message?e.message:'Gagal menyimpan foto referensi.'));} finally {if(input)input.value='';FACE_REF_UPLOAD_NIK=null;}
 }
 
@@ -18054,7 +18693,8 @@ async function saveManagedEmployeePhoto(input) {
     if (!ctx) throw new Error('Browser tidak dapat memproses gambar.');
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     var photo = canvas.toDataURL('image/jpeg', 0.76);
-    var saved = await api('hrSaveFaceReference', [{ nik: target.nik, descriptor: descriptor, photo: photo }], 45000);
+    var photoPayload = await rhPrepareAndUploadProfilePhoto(target.nik, photo);
+    var saved = await api('hrSaveFaceReference', [{ nik: target.nik, descriptor: descriptor, photo: photoPayload }], 45000);
     if (saved && (saved.ok === false || saved.success === false)) throw new Error(saved.message || 'Server tidak menyimpan foto.');
     try { await RHMediaCache.invalidate(target.nik); } catch (e) {}
     try { if (DATA && DATA.faceVer) delete DATA.faceVer[target.nik]; } catch (e) {}
@@ -26561,13 +27201,13 @@ function renderMyApprovalsPage(){
         return;
       }
       if (!file) { send(null).catch(function () {}); return; }
-      var reader = new FileReader();
-      reader.onload = function (ev) { send(ev && ev.target ? ev.target.result : null).catch(function () {}); };
-      reader.onerror = function () {
+      if (btn) { btn.disabled = true; btn.textContent = 'Mengunggah lampiran…'; }
+      window.rhPrepareAndUploadTimeOffAttachment(file, kode).then(function (dok) {
+        return send(dok);
+      }).catch(function (err) {
         if (btn) { btn.disabled = false; btn.textContent = oldText || (timeOffRequestGroup === 'cuti' ? 'Ajukan Time Off' : 'Ajukan Izin'); }
-        toast('Lampiran gagal dibaca. Coba pilih ulang file atau lanjut tanpa lampiran.');
-      };
-      reader.readAsDataURL(file);
+        toast((err && err.message) || 'Lampiran gagal diunggah. Coba pilih ulang file.');
+      });
     });
   }
   function renderTimeOffRequestHistory(force) {
@@ -26701,6 +27341,7 @@ function renderMyApprovalsPage(){
   function cutiAttachmentExportValue(row) {
     var value = cutiAttachmentValue(row);
     if (!value) return '';
+    if (value === '__INLINE__') return 'Lampiran tersemat (legacy)';
     var dataMime = value.match(/^data:([^;,]+)/i);
     if (dataMime) return 'Lampiran tersemat (' + dataMime[1].toLowerCase() + ')';
     if (value.length > 2048 && /^[A-Za-z0-9+/=\r\n]+$/.test(value)) return 'Lampiran tertanam (format tidak dikenali)';
@@ -26770,11 +27411,16 @@ function renderMyApprovalsPage(){
     if (!force && cutiUI.data && cutiUI.dataYear === cutiUI.y) {
       paintCuti(); return Promise.resolve(cutiUI.data);
     }
+    if (!force && cutiUI._inFlight && cutiUI._inFlightYear === cutiUI.y) {
+      return cutiUI._inFlight;
+    }
+    var reqSeq = (cutiUI._reqSeq = (cutiUI._reqSeq || 0) + 1);
     if (body) body.innerHTML = '<tr><td colspan="7"><div class="rk-loading">Memuat data Time Off…</div></td></tr>';
     var req = Promise.all([
       rpcOptional('hr_get_leave_list_v2', { p_year: cutiUI.y }).then(function(r){ return normArr(r); }),
       window.loadApprovalQueueCanonical().then(function(result){return result&&result.data||null;}).catch(function(){ return null; })
     ]).then(function(results){
+      if (reqSeq !== cutiUI._reqSeq) return cutiUI.data || [];
       var baseRows = Array.isArray(results[0]) ? results[0] : null;
       var queue = results[1] && Array.isArray(results[1].cuti) ? results[1].cuti : [];
       cutiUI.data = mergeCutiRequests(baseRows || [], queue, cutiUI.y);
@@ -26788,9 +27434,14 @@ function renderMyApprovalsPage(){
       paintCuti();
       return cutiUI.data;
     }).catch(function(e){
+      if (reqSeq !== cutiUI._reqSeq) return cutiUI.data || [];
       if (body) body.innerHTML = '<tr><td colspan="7"><div class="rk-empty">Gagal memuat data: ' + escH(e && e.message || e) + '</div></td></tr>';
       return cutiUI.data || [];
+    }).finally(function(){
+      if (cutiUI._inFlight === req) { cutiUI._inFlight = null; cutiUI._inFlightYear = 0; }
     });
+    cutiUI._inFlight = req;
+    cutiUI._inFlightYear = cutiUI.y;
     return req;
   }
   function cutiFiltered() {
@@ -27048,26 +27699,35 @@ function renderMyApprovalsPage(){
       '</div>';
     document.getElementById('rkCutiDetailContent').innerHTML=html;
     shade.classList.add('on');hydrateDesktopEmployeeFaces(shade);
-    if (file) renderDesktopCutiAttachment(file,mime);
+    if (file) renderDesktopCutiAttachment(file,mime,x.id,x);
   }
-  function renderDesktopCutiAttachment(file,mime) {
+  function renderDesktopCutiAttachment(file,mime,reqId,rowObj) {
     var box=document.getElementById('rkCutiInlinePreview');
     var openBox=document.getElementById('rkCutiOpenFile');
     if(!box)return;
-    var requestId=(document.getElementById('rkCutiDetailShade')||{}).dataset.requestId||'';
+    var requestId=String(reqId || (document.getElementById('rkCutiDetailShade')||{}).dataset.requestId||'');
     box.innerHTML='<div class="rk-cuti-preview-message"><span class="spin" aria-hidden="true"></span><div style="margin-top:10px">Memuat lampiran…</div></div>';
     var rawFile=String(file||'').trim();
-    // Embedded base64 stays in the browser. Convert large data URLs to blob URLs to reduce repeated base64 decoding.
-    var localUrl=/^data:/i.test(rawFile) ? (rawFile.length>65536 ? cutiDataUrlToObjectUrl(rawFile) : rawFile) : '';
-    var resolved=localUrl ? Promise.resolve(localUrl) : window.resolveEvidenceDisplayUrl(rawFile);
-    var timedOut=false;
+    var resolvedPromise = (rawFile==='__INLINE__' && typeof window.rhResolveTimeOffAttachmentSource==='function')
+      ? window.rhResolveTimeOffAttachmentSource(rowObj || {id:requestId}, requestId).then(function(fetched){
+          rawFile=String(fetched||'').trim();
+          if(!rawFile) throw new Error('Lampiran tidak ditemukan.');
+          var u=/^data:/i.test(rawFile) ? (rawFile.length>65536 ? cutiDataUrlToObjectUrl(rawFile) : rawFile) : '';
+          return u ? { url: u, localUrl: u } : window.resolveEvidenceDisplayUrl(rawFile).then(function(sUrl){ return { url: sUrl, localUrl: '' }; });
+        })
+      : (function(){
+          var localUrl=/^data:/i.test(rawFile) ? (rawFile.length>65536 ? cutiDataUrlToObjectUrl(rawFile) : rawFile) : '';
+          var p=localUrl ? Promise.resolve(localUrl) : window.resolveEvidenceDisplayUrl(rawFile);
+          return p.then(function(sUrl){ return { url: sUrl, localUrl: localUrl }; });
+        })();
     var timer=setTimeout(function(){
-      timedOut=true;
       if(!box.isConnected || String((document.getElementById('rkCutiDetailShade')||{}).dataset.requestId||'')!==String(requestId))return;
-      box.innerHTML='<div class="rk-cuti-preview-message">Lampiran membutuhkan waktu lebih lama untuk dibuka. Anda dapat mencoba membuka file langsung melalui tautan di bawah.</div>';
+      box.innerHTML='<div class="rk-cuti-preview-message">Lampiran membutuhkan waktu lebih lama untuk dibuka.</div>';
     },12000);
-    resolved.then(function(url){
+    resolvedPromise.then(function(res){
       clearTimeout(timer);
+      var url=res && res.url || '';
+      var localUrl=res && res.localUrl || '';
       if(!url)throw new Error('Tautan lampiran tidak tersedia');
       if(!box.isConnected || String((document.getElementById('rkCutiDetailShade')||{}).dataset.requestId||'')!==String(requestId)){
         if(localUrl&&/^blob:/i.test(localUrl)){try{URL.revokeObjectURL(localUrl);}catch(_){}}
@@ -27082,8 +27742,8 @@ function renderMyApprovalsPage(){
         var retried=false;
         img.addEventListener('error',function(){
           if(!retried&&!/^data:/i.test(rawFile)){
-            retried=true;window.resolveEvidenceDisplayUrl(rawFile,true).then(function(fresh){if(!img.isConnected||!fresh)return;img.src=fresh;if(openBox)openBox.innerHTML='<a href="'+escH(fresh)+'" target="_blank" rel="noopener noreferrer">Buka lampiran ↗</a>';}).catch(function(){if(box.isConnected)box.innerHTML='<div class="rk-cuti-preview-message">Gambar lampiran gagal dibaca. Periksa file atau gunakan tautan Buka lampiran.</div>';});
-          }else box.innerHTML='<div class="rk-cuti-preview-message">Gambar lampiran gagal dibaca. Periksa file atau gunakan tautan Buka lampiran.</div>';
+            retried=true;window.resolveEvidenceDisplayUrl(rawFile,true).then(function(fresh){if(!img.isConnected||!fresh)return;img.src=fresh;if(openBox)openBox.innerHTML='<a href="'+escH(fresh)+'" target="_blank" rel="noopener noreferrer">Buka lampiran ↗</a>';}).catch(function(){if(box.isConnected)box.innerHTML='<div class="rk-cuti-preview-message">Gambar lampiran gagal dibaca.</div>';});
+          }else box.innerHTML='<div class="rk-cuti-preview-message">Gambar lampiran gagal dibaca.</div>';
         });
         img.addEventListener('load',function(){box.classList.add('rk-cuti-preview-loaded');});
         img.src=url;box.appendChild(img);
@@ -27102,7 +27762,7 @@ function renderMyApprovalsPage(){
       clearTimeout(timer);
       if(!box.isConnected || String((document.getElementById('rkCutiDetailShade')||{}).dataset.requestId||'')!==String(requestId))return;
       console.warn('[ReHolz] Time Off attachment preview failed:',err&&err.message||err);
-      box.innerHTML='<div class="rk-cuti-preview-message">Lampiran tidak dapat dipratinjau. Periksa akses file atau gunakan tautan langsung jika tersedia.</div>';
+      box.innerHTML='<div class="rk-cuti-preview-message">Lampiran tidak dapat dipratinjau.</div>';
       if(openBox && /^https?:\/\//i.test(rawFile))openBox.innerHTML='<a href="'+escH(rawFile)+'" target="_blank" rel="noopener noreferrer">Buka lampiran ↗</a>';
     });
   }
@@ -28302,6 +28962,76 @@ function renderIncentiveFormulaPage(){
     }catch(e){ /* Keep the base size if canvas measurement is unavailable. */ }
     return '<b style="--rk-sig-fit-size:'+fontPt.toFixed(3)+'pt">'+escH(label)+'</b>';
   }
+  function rhMeasureSlipTextPt(text, fontPt) {
+    try {
+      if (typeof document !== 'undefined') {
+        var c = rhMeasureSlipTextPt._canvas || (rhMeasureSlipTextPt._canvas = document.createElement('canvas'));
+        var ctx = c.getContext && c.getContext('2d');
+        if (ctx) {
+          var pxPerPt = 96 / 72;
+          ctx.font = '400 ' + (fontPt * pxPerPt).toFixed(4) + 'px Calibri, Carlito, Arial, sans-serif';
+          return ctx.measureText(String(text || '')).width / pxPerPt;
+        }
+      }
+    } catch (e) {}
+    return String(text || '').length * fontPt * 0.48;
+  }
+  function rhSlipWrappedLinesCount(text, fontPt, maxWidthPt) {
+    var tokens = String(text || '').split(/,\s*/).filter(Boolean).map(function (tok, idx, arr) {
+      return idx < arr.length - 1 ? tok + ',' : tok;
+    });
+    if (!tokens.length) return 1;
+    var lines = 1, lineText = '';
+    for (var i = 0; i < tokens.length; i++) {
+      var cand = lineText ? (lineText + ' ' + tokens[i]) : tokens[i];
+      if (rhMeasureSlipTextPt(cand, fontPt) <= maxWidthPt) {
+        lineText = cand;
+      } else {
+        if (!lineText) {
+          lineText = tokens[i];
+        } else {
+          lines++;
+          lineText = tokens[i];
+        }
+      }
+    }
+    return lines;
+  }
+  function incentiveFitSlipNoteLayout(noteText) {
+    var text = String(noteText || '').trim();
+    var maxWidthPt = 118;
+    var stdFontPt = 7.186;
+    if (!text) return { fontPt: stdFontPt, linePt: 9.13, nowrap: true, lines: 1 };
+    var wStd = rhMeasureSlipTextPt(text, stdFontPt);
+    if (wStd <= maxWidthPt) {
+      return { fontPt: stdFontPt, linePt: 9.13, nowrap: true, lines: 1 };
+    }
+    var singlePt = Math.min(7.05, stdFontPt * (maxWidthPt / wStd) * 0.96);
+    while (singlePt >= 5.0 && rhMeasureSlipTextPt(text, singlePt) > maxWidthPt) {
+      singlePt -= 0.1;
+    }
+    if (singlePt >= 5.0) {
+      return { fontPt: Number(singlePt.toFixed(3)), linePt: 9.13, nowrap: true, lines: 1 };
+    }
+    for (var f2 = 4.35; f2 >= 3.55; f2 -= 0.1) {
+      if (rhSlipWrappedLinesCount(text, f2, maxWidthPt) <= 2) {
+        return { fontPt: Number(f2.toFixed(3)), linePt: 4.35, nowrap: false, lines: 2 };
+      }
+    }
+    for (var f3 = 2.95; f3 >= 2.05; f3 -= 0.1) {
+      if (rhSlipWrappedLinesCount(text, f3, maxWidthPt) <= 3) {
+        return { fontPt: Number(f3.toFixed(3)), linePt: 2.95, nowrap: false, lines: 3 };
+      }
+    }
+    return { fontPt: 2.05, linePt: 2.2, nowrap: false, lines: 4 };
+  }
+  function incentiveFitKeteranganTag(noteText) {
+    var text = String(noteText || '').trim();
+    if (!text) return '';
+    var fit = incentiveFitSlipNoteLayout(text);
+    return '<span class="rk-ket-fit" style="--rk-ket-fs:' + fit.fontPt + 'pt;--rk-ket-lh:' + fit.linePt + 'pt;--rk-ket-ws:' + (fit.nowrap ? 'nowrap' : 'normal') + '">' + escH(text) + '</span>';
+  }
+  window.rhFitSlipNoteLayout = incentiveFitSlipNoteLayout;
   function incentiveEmployeePrintPages(row,p,formula,signatory){
     var rawName=String(row.nama||'—'), name=titleCasePrintName(rawName), receiverName=rawName.toLocaleUpperCase('id-ID');
     var nik=row.employee_id||row.nik||'—';
@@ -28339,7 +29069,7 @@ function renderIncentiveFormulaPage(){
       return {rate:rate===null?0:rate,count:count,amount:num(amountValue)===null?0:num(amountValue),notes:notes};
     }
     function dateParts(iso){
-      return rhFormatDateDmy(iso,String(iso||''));
+      return rhFormatSlipShortDate(iso,String(iso||''));
     }
     function periodLabel(from,to){
       return rhFormatPeriodRangeDmy(from,to);
@@ -28373,8 +29103,12 @@ function renderIncentiveFormulaPage(){
       return allDetailDates(rows);
     }
     var picketDetailDates=allDetailDates(details.filter(function(d){return (num(d.picket_amount)||0)>0||(num(d.picket_hours_paid)||0)>0;}));
-    function rowHtml(label,rate,qty,total,note,klass){
-      return '<tr class="'+(klass||'')+'"><td>'+label+'</td><td class="num">'+(rate===null||rate===undefined?'':fmt(rate))+'</td><td class="num">'+(qty===null||qty===undefined?'':fmt(qty))+'</td><td class="num">'+(total===null||total===undefined?'':fmt(total))+'</td><td>'+(note||'')+'</td></tr>';
+    var extraDatesSet=new Set();
+    (Array.isArray(row.extra_transport_dates)?row.extra_transport_dates:[]).forEach(function(d){var iso=String(d||'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(iso))extraDatesSet.add(iso);});
+    details.forEach(function(d){if(d&&(d.extra_transport_eligible===true||d.pasuruan_visit===true||d.pasuruan_checkpoint===true)){var iso=String(d.date||'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(iso))extraDatesSet.add(iso);}});
+    var extraDetailDates=Array.from(extraDatesSet).sort().map(dateParts).join(', ');
+    function rowHtml(label,rate,qty,total,noteHtml,klass){
+      return '<tr class="'+(klass||'')+'"><td>'+label+'</td><td class="num">'+(rate===null||rate===undefined?'':fmt(rate))+'</td><td class="num">'+(qty===null||qty===undefined?'':fmt(qty))+'</td><td class="num">'+(total===null||total===undefined?'':fmt(total))+'</td><td>'+(noteHtml||'')+'</td></tr>';
     }
     var calc=(typeof window.rhComputeIncentiveRowTotals==='function')?window.rhComputeIncentiveRowTotals(row,cfg):null;
     var mealDays=calc?calc.mealDays:(num(val(['meal_days','punctual_days']))||0);
@@ -28388,8 +29122,16 @@ function renderIncentiveFormulaPage(){
     var area3=areaInfo('AREA 3','Area 3',calc?calc.area3:val(['area_3_amount','outside_area3_amount','area3_amount','dinas_luar_area3_amount']),'Area 3');
     var area4=areaInfo('AREA 4','Area 4',calc?calc.area4:val(['area_4_amount','outside_area4_amount','area4_amount','dinas_luar_area4_amount']),'Area 4');
     var areaL=areaInfo('AREA LAIN','Area Lain',calc?calc.areaLain:val(['area_lain_amount','outside_area_lain_amount','area_other_amount','dinas_luar_area_lain_amount']),'Area Lain');
-    var picketRate=num(cfg.piket_hourly_rate);if(picketRate===null)picketRate=15000;
+    var picketAmount=calc?calc.picket:(num(val(['picket_amount','uang_piket_amount']))||0);
     var picketHours=calc?calc.picketHours:(num(val(['picket_hours']))||0);
+    var picketRate=(calc&&calc.picketRate!=null)?calc.picketRate:(num(cfg.piket_hourly_rate)||15000);
+    var extraRaw=val(['extra_transport_amount','extra_transport_subsidy_amount','subsidi_ekstra_transport']);
+    var extraAmount=calc?calc.extraTransport:(extraRaw===null?0:(num(extraRaw)||0));
+    var extraDays=calc?calc.extraTransportDays:(num(val(['extra_transport_days']))||extraDatesSet.size||0);
+    var extraRate=(calc&&calc.extraTransportRate!=null)?calc.extraTransportRate:(num(cfg.extra_transport_pm_pasuruan)!=null?num(cfg.extra_transport_pm_pasuruan):(cfg.extras&&num(cfg.extras.extra_transport)!=null?num(cfg.extras.extra_transport):0));
+    if(extraAmount>0&&extraDays<=0)extraDays=1;
+    if(extraAmount>0&&(extraRate<=0||Math.abs(extraRate*extraDays-extraAmount)>5))extraRate=Math.round(extraAmount/extraDays);
+    var showExtraMeta=(extraAmount>0||extraDays>0||extraRate>0);
     var total=calc?calc.total:(num(val(['total_amount','total','grand_total']))||0);
     var jobPosition=String(row.job_code||row.job_position||'');
     var sign=signatory||{};
@@ -28405,15 +29147,15 @@ function renderIncentiveFormulaPage(){
       rowHtml('Subsidi Transport',transportRate,transportDays,calc?calc.transport:(val(['transport_amount'])===null?0:val(['transport_amount'])),'','')+
       rowHtml('Subsidi Pulsa',phoneRate,phoneDays,calc?calc.phone:(val(['phone_amount'])===null?0:val(['phone_amount'])),'','')+
       rowHtml('Insentif dinas luar','','','','','section')+
-      rowHtml('Area 1',area1.rate,area1.count,area1.amount,escH(areaNotes('Area 1')),'area-rate')+
-      rowHtml('Area 2',area2.rate,area2.count,area2.amount,escH(areaNotes('Area 2')),'area-rate')+
-      rowHtml('Area 3',area3.rate,area3.count,area3.amount,escH(areaNotes('Area 3')),'area-rate')+
-      rowHtml('Area 4',area4.rate,area4.count,area4.amount,escH(areaNotes('Area 4')),'area-rate')+
-      rowHtml('Area Lain',areaL.rate,areaL.count,areaL.amount,escH(areaNotes('Area Lain')),'area-rate')+
+      rowHtml('Area 1',area1.rate,area1.count,area1.amount,incentiveFitKeteranganTag(areaNotes('Area 1')),'area-rate')+
+      rowHtml('Area 2',area2.rate,area2.count,area2.amount,incentiveFitKeteranganTag(areaNotes('Area 2')),'area-rate')+
+      rowHtml('Area 3',area3.rate,area3.count,area3.amount,incentiveFitKeteranganTag(areaNotes('Area 3')),'area-rate')+
+      rowHtml('Area 4',area4.rate,area4.count,area4.amount,incentiveFitKeteranganTag(areaNotes('Area 4')),'area-rate')+
+      rowHtml('Area Lain',areaL.rate,areaL.count,areaL.amount,incentiveFitKeteranganTag(areaNotes('Area Lain')),'area-rate')+
       rowHtml('Kompensasi pulang ke keluarga','','',val(['family_trip_amount','family_compensation_amount','kompensasi_pulang_keluarga'])===null?'':(calc?calc.familyTrip:val(['family_trip_amount','family_compensation_amount','kompensasi_pulang_keluarga'])),'','')+
       rowHtml('Lain - lain','','','','','section')+
-      rowHtml('- Uang piket',picketRate,picketHours,calc?calc.picket:(val(['picket_amount'])===null?0:val(['picket_amount'])),escH(picketDetailDates),'')+
-      rowHtml('- Subsidi ekstra transport','','',val(['extra_transport_amount','extra_transport_subsidy_amount','subsidi_ekstra_transport'])===null?'':(calc?calc.extraTransport:val(['extra_transport_amount','extra_transport_subsidy_amount','subsidi_ekstra_transport'])),escH((row.extra_transport_dates||[]).map(function(d){return dateParts(String(d).slice(0,10));}).join(', ')),'')+
+      rowHtml('- Uang piket',picketRate,picketHours,picketAmount,incentiveFitKeteranganTag(picketDetailDates),'')+
+      rowHtml('- Subsidi ekstra transport',showExtraMeta?extraRate:'',showExtraMeta?extraDays:'',extraRaw===null&&extraAmount===0?'':extraAmount,incentiveFitKeteranganTag(extraDetailDates),'')+
       rowHtml('Reimbursement','','','','','section')+
       rowHtml('- Entertain','','',calc?calc.reimEntertain:(val(['reimbursement_entertain_amount'])===null?0:val(['reimbursement_entertain_amount'])),'','')+
       rowHtml('- Transport','','',calc?calc.reimTransport:(val(['reimbursement_transport_amount'])===null?0:val(['reimbursement_transport_amount'])),'','')+
@@ -29116,6 +29858,8 @@ function renderIncentiveFormulaPage(){
   /* Five columns, exact widths and row rhythm from the supplied expected print. */
   body.rk-printing-incentive .rk-incentive-exact-table { display:table!important; width:100%!important; max-width:100%!important; min-width:100%!important; border-collapse:collapse!important; table-layout:fixed!important; margin:0!important; padding:0!important; font-family:Calibri,Carlito,sans-serif!important; font-size:7.186pt!important; line-height:9.96pt!important; color:#111!important; }
   body.rk-printing-incentive .rk-incentive-exact-table th, body.rk-printing-incentive .rk-incentive-exact-table td { box-sizing:border-box!important; height:9.13pt!important; min-height:9.13pt!important; max-height:9.13pt!important; border:.6pt solid #000!important; padding:0 1.1pt!important; vertical-align:middle!important; font-family:Calibri,Carlito,sans-serif!important; font-size:7.186pt!important; line-height:9.13pt!important; font-weight:400!important; text-align:left!important; overflow:hidden!important; }
+  body.rk-printing-incentive .rk-incentive-exact-table td:last-child { padding:0 .9pt!important; }
+  body.rk-printing-incentive .rk-incentive-exact-table .rk-ket-fit { display:block!important; width:100%!important; max-height:9.0pt!important; overflow:hidden!important; font-family:Calibri,Carlito,sans-serif!important; font-size:var(--rk-ket-fs,7.186pt)!important; line-height:var(--rk-ket-lh,9.13pt)!important; white-space:var(--rk-ket-ws,nowrap)!important; word-break:normal!important; overflow-wrap:break-word!important; }
   body.rk-printing-incentive .rk-incentive-exact-table th { height:20.92pt!important; min-height:20.92pt!important; max-height:20.92pt!important; background:#DAF2D0!important; font-family:Calibri,Carlito,sans-serif!important; font-size:7.186pt!important; font-weight:700!important; text-align:center!important; line-height:9.96pt!important; white-space:nowrap!important; }
   body.rk-printing-incentive .rk-incentive-exact-table td.num { text-align:right!important; white-space:nowrap!important; }
   body.rk-printing-incentive .rk-incentive-exact-table tr.section td { font-weight:700!important; background:#fff!important; }
@@ -31689,7 +32433,7 @@ function renderIncentiveFormulaPage(){
       '</div>';
     } else {
       unlockBar = '<div class="rk-mig-security">' +
-        '<span>🛡️ Belum ada konfigurasi tersimpan. Isi konfigurasi lalu simpan dengan password Anda.</span>' +
+        '<span>🛡️ Belum ada konfigurasi tersimpan.</span>' +
         '<button type="button" class="rk-mini primary" id="rkMigSaveConfigBtn"' + (migUI.savingConfig ? ' disabled' : '') + '>' + (migUI.savingConfig ? 'Menyimpan…' : 'Simpan Konfigurasi') + '</button>' +
       '</div>';
     }
@@ -31709,8 +32453,10 @@ function renderIncentiveFormulaPage(){
     var tgtProbeTxt = migUI.targetProbe
       ? '<div class="rk-mig-probe ' + (migUI.targetProbe.ok ? 'ok' : 'no') + '">' + escH(migUI.targetProbe.summary || '') + '</div>'
       : '';
-    var tgtBadge = (migUI.targetProbe && migUI.targetProbe.raw && migUI.targetProbe.raw.isEmptyProject)
-      ? '<span class="rk-pill ok">Kosong · Siap</span>'
+    var tgtBadge = (migUI.targetProbe && migUI.targetProbe.ok && migUI.targetProbe.raw)
+      ? (migUI.targetProbe.raw.isEmptyProject
+          ? '<span class="rk-pill ok">Kosong · Siap</span>'
+          : '<span class="rk-pill info">Terisi · Siap Mirror-Sync</span>')
       : '<span class="rk-pill info">Tujuan</span>';
     var statusBadge = hasVault
       ? (isLocked ? '<span class="rk-pill info">Terkunci Password</span>' : '<span class="rk-pill ok">Vault Aktif</span>')
@@ -31741,7 +32487,10 @@ function renderIncentiveFormulaPage(){
             '<label class="rk-mig-field"><span>URL Supabase Target</span><input type="url" class="rk-in" id="rkMigTargetUrl" data-mig-plain="targetUrl" value="' + escH(isLocked ? '' : migUI.targetUrl) + '" placeholder="' + (isLocked ? 'Terkunci — buka dengan password konfigurasi' : 'https://abcd1234efgh5678.supabase.co') + '"' + (isLocked ? ' disabled' : '') + '></label>' +
             secretField('Service Role Key Target (Tidak butuh PAT)', 'targetServiceKey', 'eyJhbGciOi...') +
             secretField('Session Pooler URI Target (Opsional · Colab)', 'targetPooler', 'postgres://postgres.target:***@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres') +
-            '<div class="rk-mig-actions"><button type="button" class="rk-btn ghost" id="rkMigProbeTgt"' + ((migUI.runningProbe === 'target' || isLocked) ? ' disabled' : '') + '>' + (migUI.runningProbe === 'target' ? 'Menguji…' : 'Test Ringan Target') + '</button></div>' +
+            '<div class="rk-mig-actions">' +
+              '<button type="button" class="rk-btn ghost" id="rkMigProbeTgt"' + ((migUI.runningProbe === 'target' || isLocked) ? ' disabled' : '') + '>' + (migUI.runningProbe === 'target' ? 'Menguji…' : 'Test Ringan Target') + '</button>' +
+              '<button type="button" class="rk-btn" id="rkMigSyncNowBtn"' + ((migUI.runningSync || isLocked) ? ' disabled' : '') + '>' + (migUI.runningSync ? 'Menyinkronkan…' : 'Sinkronkan ke Target') + '</button>' +
+            '</div>' +
             tgtProbeTxt +
           '</section>' +
         '</div>' +
@@ -31812,7 +32561,7 @@ function renderIncentiveFormulaPage(){
       if (!vault) { rkToast('Belum ada konfigurasi tersimpan.'); return; }
       var shade = ensurePwdModal();
       document.getElementById('rkMigPwdTitle').textContent = 'Buka Konfigurasi Database';
-      document.getElementById('rkMigPwdDesc').textContent = 'Masukkan password konfigurasi yang Anda buat untuk membuka secret & ekspor.';
+      document.getElementById('rkMigPwdDesc').textContent = 'Masukkan password konfigurasi.';
       document.getElementById('rkMigPwdFields').innerHTML =
         '<label class="rk-mig-field"><span>Password Konfigurasi</span><input id="rkMigPwdInput1" type="password" class="rk-in" placeholder="Masukkan password…" autocomplete="current-password"></label>';
       var errEl = document.getElementById('rkMigPwdErr');
@@ -31855,7 +32604,7 @@ function renderIncentiveFormulaPage(){
       }
       var shade = ensurePwdModal();
       document.getElementById('rkMigPwdTitle').textContent = forceNewPassword ? 'Ubah Password Konfigurasi' : 'Simpan Konfigurasi Aman';
-      document.getElementById('rkMigPwdDesc').textContent = 'Buat password minimal 6 karakter untuk mengenkripsi konfigurasi ini serta file .gs dan Colab.';
+      document.getElementById('rkMigPwdDesc').textContent = 'Buat password minimal 6 karakter.';
       document.getElementById('rkMigPwdFields').innerHTML =
         '<label class="rk-mig-field" style="margin-bottom:10px"><span>Password Baru</span><input id="rkMigPwdInput1" type="password" class="rk-in" placeholder="Minimal 6 karakter…" autocomplete="new-password"></label>' +
         '<label class="rk-mig-field"><span>Ulangi Password</span><input id="rkMigPwdInput2" type="password" class="rk-in" placeholder="Ketik ulang password…" autocomplete="new-password"></label>';
@@ -32028,12 +32777,69 @@ function renderIncentiveFormulaPage(){
       }
       var isEmptyProject = !!(restOk && tableCount === 0 && (storageProbe.skipped || (storageProbe.ok && storageProbe.bucketCount === 0)));
       if (isEmptyProject && !storageProbe.skipped) parts.push('Target Kosong & Siap Restore');
+      else if (restOk && ((tableCount || 0) > 0 || (storageProbe.bucketCount || 0) > 0)) parts.push('Target Terisi (Siap Mirror-Sync)');
       return {
         ok: restOk && (!pooler.configured || pooler.ok) && (storageProbe.skipped || storageProbe.ok),
         isEmptyProject: isEmptyProject,
         summary: parts.join(' · ') + ' (Direct Browser)',
         mode: 'direct_browser_probe'
       };
+    }
+
+    async function runSyncToTarget(allowNonEmptyTarget) {
+      if (isLocked) { openUnlockPasswordModal(); return; }
+      if (!migUI.sourceServiceKey || !migUI.targetUrl || !migUI.targetServiceKey) {
+        rkToast('Lengkapi Service Role Key Sumber, URL Target, dan Service Role Key Target.');
+        return;
+      }
+      migUI.runningSync = true;
+      renderDbMigrationPage();
+      try {
+        var resp = await fetch('./api/migration/sync-to-target', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            sourceUrl: srcUrl,
+            sourceServiceKey: migUI.sourceServiceKey,
+            targetUrl: migUI.targetUrl,
+            targetServiceKey: migUI.targetServiceKey,
+            allowNonEmptyTarget: !!allowNonEmptyTarget
+          })
+        });
+        var raw = await resp.text();
+        var json = null;
+        try { json = raw ? JSON.parse(raw) : null; } catch (_e) {}
+        if (resp.status === 409 && json && json.requiresConfirmNonEmpty) {
+          migUI.runningSync = false;
+          renderDbMigrationPage();
+          var shade = ensurePwdModal();
+          document.getElementById('rkMigPwdTitle').textContent = 'Konfirmasi Mirror-Sync Target Terisi';
+          document.getElementById('rkMigPwdDesc').textContent = json.error || 'Target sudah terisi. Data/file Target yang berbeda akan dihapus/diperbaiki dan data kurang akan ditambahkan.';
+          document.getElementById('rkMigPwdFields').innerHTML = '';
+          var errEl = document.getElementById('rkMigPwdErr');
+          if (errEl) errEl.textContent = '';
+          shade.classList.add('on');
+          document.getElementById('rkMigPwdCancel').onclick = function () { shade.classList.remove('on'); };
+          document.getElementById('rkMigPwdConfirm').textContent = 'Jalankan Mirror-Sync';
+          document.getElementById('rkMigPwdConfirm').onclick = function () {
+            shade.classList.remove('on');
+            runSyncToTarget(true);
+          };
+          return;
+        }
+        if (!json) throw new Error('Endpoint sinkronisasi server tidak tersedia.');
+        var summary = json.summary || json.error || 'Mirror-Sync selesai.';
+        migUI.targetProbe = { ok: !!json.ok, summary: summary, raw: json };
+        migAppendLog('Mirror-Sync Target', json.ok ? 'OK' : 'GAGAL', summary);
+        rkToast(summary);
+      } catch (err) {
+        var msg = (err && err.message) || 'Sinkronisasi ke Target gagal.';
+        migAppendLog('Mirror-Sync Target', 'GAGAL', msg);
+        rkToast(msg);
+      } finally {
+        migUI.runningSync = false;
+        renderDbMigrationPage();
+      }
     }
 
     async function runProbe(side) {
@@ -32109,6 +32915,7 @@ function renderIncentiveFormulaPage(){
     }
     var pSrc = document.getElementById('rkMigProbeSrc'); if (pSrc) pSrc.onclick = function () { runProbe('source'); };
     var pTgt = document.getElementById('rkMigProbeTgt'); if (pTgt) pTgt.onclick = function () { runProbe('target'); };
+    var syncBtn = document.getElementById('rkMigSyncNowBtn'); if (syncBtn) syncBtn.onclick = function () { runSyncToTarget(false); };
 
     function ensureUnlockedVaultForExport(actionFn) {
       if (isLocked) {

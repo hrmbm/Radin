@@ -100,6 +100,15 @@ async function callApi(fn: string, args: any[]) {
     getReimbursementSignedUrl,
     getReimbursementSignedUrls,
     adminDeleteReimbursement,
+    uploadTimeOffAttachment,
+    getTimeOffAttachmentSignedUrl,
+    uploadProfilePhoto,
+    getProfilePhotoSignedUrl,
+    getProfilePhotoSignedUrls,
+    uploadEmployeeDocument,
+    getEmployeeDocumentSignedUrl,
+    deleteEmployeeDocument,
+    migrateLegacyBlobsToBuckets,
     matchFaceDescriptor,
 
     getMyProfile,
@@ -852,4 +861,469 @@ async function adminDeleteReimbursement(token: string, requestId: string) {
   }
   return { ...result, attachmentCleanupOk: true }
 }
+
+// ============================================
+// PRIVATE TIME OFF ATTACHMENTS (bucket: timeoff-attachments)
+// Validated via SQL SECURITY DEFINER RPCs before service_role touches Storage.
+// ============================================
+async function uploadTimeOffAttachment(token: string, kode: string, dataUrl: string) {
+  token = String(token || '').trim()
+  kode = String(kode || '').trim().toUpperCase()
+  dataUrl = String(dataUrl || '')
+  if (!token) throw new Error('Sesi tidak tersedia. Silakan login ulang.')
+
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp)|application\/pdf);base64,([A-Za-z0-9+/=]+)$/i)
+  if (!match) throw new Error('Lampiran Time Off harus berupa JPG, PNG, WEBP, atau PDF yang valid.')
+  const mime = match[1].toLowerCase()
+  const binary = atob(match[2])
+  if (binary.length < 100 || binary.length > 8 * 1024 * 1024) {
+    throw new Error('Ukuran lampiran Time Off tidak valid atau melebihi 8 MB.')
+  }
+
+  const auth = await supabase.rpc('authorize_timeoff_attachment_upload', {
+    p_token: token,
+    p_kode: kode || null,
+  })
+  if (auth.error) throw new Error('Validasi upload lampiran Time Off gagal: ' + auth.error.message)
+  const authData = typeof auth.data === 'string' ? JSON.parse(auth.data) : auth.data
+  if (!authData || authData.success !== true || !authData.object_path || !authData.storage_path) {
+    throw new Error('Sesi atau hak upload lampiran Time Off tidak valid.')
+  }
+
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0))
+  const objectPath = String(authData.object_path)
+  const storagePath = String(authData.storage_path)
+  const { error: uploadError } = await supabase.storage
+    .from('timeoff-attachments')
+    .upload(objectPath, bytes, { contentType: mime, upsert: false, cacheControl: '3600' })
+  if (uploadError) throw new Error('Upload lampiran Time Off gagal: ' + uploadError.message)
+
+  const saved = await supabase.rpc('confirm_timeoff_attachment_upload', {
+    p_token: token,
+    p_storage_path: storagePath,
+  })
+  if (saved.error) throw new Error('Lampiran terunggah tetapi konfirmasi gagal: ' + saved.error.message)
+  return { success: true, storagePath, objectPath }
+}
+
+async function getTimeOffAttachmentSignedUrl(token: string, storagePath: string) {
+  token = String(token || '').trim()
+  storagePath = String(storagePath || '').trim()
+  if (!token) throw new Error('Sesi tidak tersedia. Silakan login ulang.')
+  if (!storagePath || storagePath.length > 500) throw new Error('Path lampiran Time Off tidak valid.')
+
+  const auth = await supabase.rpc('authorize_timeoff_attachment_access', {
+    p_token: token,
+    p_storage_path: storagePath,
+  })
+  if (auth.error) throw new Error('Akses lampiran Time Off ditolak: ' + auth.error.message)
+  const authData = typeof auth.data === 'string' ? JSON.parse(auth.data) : auth.data
+  if (!authData || authData.success !== true) throw new Error('Anda tidak berhak melihat lampiran Time Off ini.')
+
+  const objectPath = String(authData.object_path || storagePath).replace(/^timeoff-attachments\//i, '')
+  const { data, error } = await supabase.storage
+    .from('timeoff-attachments')
+    .createSignedUrl(objectPath, 60 * 60)
+  if (error) throw new Error('Gagal membuat tautan lampiran Time Off privat: ' + error.message)
+  if (!data?.signedUrl) throw new Error('Tautan lampiran Time Off tidak tersedia.')
+  return { success: true, signedUrl: data.signedUrl }
+}
+
+// ============================================
+// HELPER DECODE BASE64 DATA URL
+// ============================================
+function decodeStoragePayload(
+  rawInput: string,
+  allowedMimes: string[],
+  maxBytes: number,
+  options: { allowBareBase64?: boolean; fallbackMime?: string; minBytes?: number } = {}
+) {
+  const raw = String(rawInput || '').trim()
+  if (!raw) throw new Error('Payload file kosong.')
+  let mime = ''
+  let b64 = ''
+  const dataUrlMatch = raw.match(/^data:([^;]+);base64,([\s\S]+)$/i)
+  if (dataUrlMatch) {
+    mime = String(dataUrlMatch[1] || '').trim().toLowerCase()
+    b64 = String(dataUrlMatch[2] || '').replace(/\s+/g, '')
+  } else if (options.allowBareBase64) {
+    b64 = raw.replace(/\s+/g, '')
+    if (!/^[A-Za-z0-9+/=]+$/.test(b64)) {
+      throw new Error('Payload Base64 legacy tidak valid.')
+    }
+    const hint = String(options.fallbackMime || '').trim().toLowerCase()
+    if (b64.startsWith('JVBERi0')) mime = 'application/pdf'
+    else if (b64.startsWith('iVBOR')) mime = 'image/png'
+    else if (b64.startsWith('UklGR')) mime = 'image/webp'
+    else if (b64.startsWith('/9j/')) mime = 'image/jpeg'
+    else mime = hint || 'application/octet-stream'
+  } else {
+    throw new Error('Format file harus berupa Data URL Base64 yang valid.')
+  }
+  if (mime === 'image/jpg') mime = 'image/jpeg'
+  if (!allowedMimes.includes(mime)) {
+    throw new Error('Tipe berkas tidak diizinkan: ' + mime)
+  }
+  const binary = atob(b64)
+  const minBytes = Number.isFinite(options.minBytes) ? Number(options.minBytes) : 100
+  if (binary.length < minBytes || binary.length > maxBytes) {
+    throw new Error(`Ukuran berkas tidak valid atau melebihi batas ${(maxBytes / (1024 * 1024)).toFixed(0)} MB.`)
+  }
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0))
+  const ext = mime === 'application/pdf'
+    ? 'pdf'
+    : mime === 'image/png'
+    ? 'png'
+    : mime === 'image/webp'
+    ? 'webp'
+    : 'jpg'
+  return { mime, ext, bytes }
+}
+
+// ============================================
+// PRIVATE PROFILE PHOTOS (bucket: profile-photos)
+// ============================================
+async function uploadProfilePhoto(token: string, targetEmployeeId: string, dataUrl: string) {
+  token = String(token || '').trim()
+  targetEmployeeId = String(targetEmployeeId || '').trim()
+  if (!token) throw new Error('Sesi tidak tersedia. Silakan login ulang.')
+
+  const { mime, bytes } = decodeStoragePayload(
+    dataUrl,
+    ['image/jpeg', 'image/png', 'image/webp'],
+    5 * 1024 * 1024,
+    { minBytes: 100 }
+  )
+
+  const auth = await supabase.rpc('authorize_profile_photo_upload', {
+    p_token: token,
+    p_target_employee_id: targetEmployeeId || null,
+  })
+  if (auth.error) throw new Error('Validasi upload foto profil gagal: ' + auth.error.message)
+  const authData = typeof auth.data === 'string' ? JSON.parse(auth.data) : auth.data
+  if (!authData || authData.success !== true || !authData.object_path || !authData.storage_path) {
+    throw new Error('Sesi atau hak upload foto profil tidak valid.')
+  }
+
+  const objectPath = String(authData.object_path)
+  const storagePath = String(authData.storage_path)
+  const { error: uploadError } = await supabase.storage
+    .from('profile-photos')
+    .upload(objectPath, bytes, { contentType: mime, upsert: false, cacheControl: '3600' })
+  if (uploadError) throw new Error('Upload foto profil gagal: ' + uploadError.message)
+
+  const saved = await supabase.rpc('confirm_profile_photo_upload', {
+    p_token: token,
+    p_storage_path: storagePath,
+  })
+  if (saved.error) throw new Error('Foto profil terunggah tetapi konfirmasi gagal: ' + saved.error.message)
+  return { success: true, storagePath, objectPath }
+}
+
+async function getProfilePhotoSignedUrl(token: string, storagePath: string) {
+  token = String(token || '').trim()
+  storagePath = String(storagePath || '').trim()
+  if (!token) throw new Error('Sesi tidak tersedia. Silakan login ulang.')
+  if (!storagePath || storagePath.length > 500 || storagePath.includes('..')) {
+    throw new Error('Path foto profil tidak valid.')
+  }
+
+  const auth = await supabase.rpc('authorize_profile_photo_access', {
+    p_token: token,
+    p_storage_path: storagePath,
+  })
+  if (auth.error) throw new Error('Akses foto profil ditolak: ' + auth.error.message)
+  const authData = typeof auth.data === 'string' ? JSON.parse(auth.data) : auth.data
+  if (!authData || authData.success !== true) throw new Error('Anda tidak berhak melihat foto profil ini.')
+
+  const objectPath = String(authData.object_path || storagePath).replace(/^profile-photos\//i, '')
+  const { data, error } = await supabase.storage
+    .from('profile-photos')
+    .createSignedUrl(objectPath, 60 * 60)
+  if (error) throw new Error('Gagal membuat tautan foto profil privat: ' + error.message)
+  if (!data?.signedUrl) throw new Error('Tautan foto profil tidak tersedia.')
+  return {
+    success: true,
+    signedUrl: data.signedUrl,
+    storagePath: String(authData.storage_path || ('profile-photos/' + objectPath)),
+  }
+}
+
+async function getProfilePhotoSignedUrls(token: string, storagePaths: string[]) {
+  token = String(token || '').trim()
+  const rawList = Array.isArray(storagePaths)
+    ? storagePaths.map((x) => String(x || '').trim()).filter(Boolean)
+    : []
+  const paths = Array.from(new Set(rawList))
+  if (!token) throw new Error('Sesi tidak tersedia. Silakan login ulang.')
+  if (!paths.length || paths.length > 100 || paths.some((x) => x.length > 500 || x.includes('..'))) {
+    throw new Error('Daftar path foto profil tidak valid (maksimal 100 file per permintaan).')
+  }
+
+  const auth = await supabase.rpc('authorize_profile_photo_access_batch', {
+    p_token: token,
+    p_storage_paths: paths,
+  })
+  if (auth.error) throw new Error('Akses batch foto profil ditolak: ' + auth.error.message)
+  const authData = typeof auth.data === 'string' ? JSON.parse(auth.data) : auth.data
+  if (!authData || authData.success !== true) throw new Error('Anda tidak berhak melihat foto profil yang diminta.')
+
+  const objectPaths = Array.isArray(authData.object_paths)
+    ? authData.object_paths.map((x: unknown) => String(x || '').trim()).filter(Boolean)
+    : paths.map((p) => p.replace(/^profile-photos\//i, ''))
+
+  const { data, error } = await supabase.storage
+    .from('profile-photos')
+    .createSignedUrls(objectPaths, 60 * 60)
+  if (error) throw new Error('Gagal membuat tautan foto profil privat: ' + error.message)
+
+  const byObjectPath: Record<string, string> = {}
+  for (const item of data || []) {
+    if (item && item.path && item.signedUrl) {
+      byObjectPath[String(item.path)] = String(item.signedUrl)
+    }
+  }
+  const signedUrls = paths.map((origPath, idx) => {
+    const clean = objectPaths[idx] || origPath.replace(/^profile-photos\//i, '')
+    return {
+      path: origPath,
+      objectPath: clean,
+      signedUrl: byObjectPath[clean] || '',
+    }
+  })
+  return { success: true, signedUrls }
+}
+
+// ============================================
+// PRIVATE EMPLOYEE DOCUMENTS (bucket: employee-documents)
+// ============================================
+async function uploadEmployeeDocument(
+  token: string,
+  nik: string,
+  jenis: string,
+  filename: string,
+  dataUrl: string
+) {
+  token = String(token || '').trim()
+  nik = String(nik || '').trim()
+  jenis = String(jenis || 'LAINNYA').trim()
+  filename = String(filename || 'dokumen').trim()
+  if (!token) throw new Error('Sesi tidak tersedia. Silakan login ulang.')
+  if (!nik) throw new Error('NIK karyawan wajib diisi.')
+
+  const { mime, bytes } = decodeStoragePayload(
+    dataUrl,
+    ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
+    10 * 1024 * 1024,
+    { minBytes: 50 }
+  )
+
+  const auth = await supabase.rpc('authorize_employee_document_upload', {
+    p_token: token,
+    p_nik: nik,
+    p_jenis: jenis || 'LAINNYA',
+    p_filename: filename || 'dokumen',
+    p_mime: mime,
+  })
+  if (auth.error) throw new Error('Validasi upload dokumen karyawan gagal: ' + auth.error.message)
+  const authData = typeof auth.data === 'string' ? JSON.parse(auth.data) : auth.data
+  if (!authData || authData.success !== true || !authData.object_path || !authData.storage_path) {
+    throw new Error('Sesi atau hak upload dokumen karyawan tidak valid.')
+  }
+
+  const objectPath = String(authData.object_path)
+  const storagePath = String(authData.storage_path)
+  const { error: uploadError } = await supabase.storage
+    .from('employee-documents')
+    .upload(objectPath, bytes, { contentType: mime, upsert: false, cacheControl: '3600' })
+  if (uploadError) throw new Error('Upload dokumen karyawan gagal: ' + uploadError.message)
+
+  const saved = await supabase.rpc('confirm_employee_document_upload', {
+    p_token: token,
+    p_storage_path: storagePath,
+  })
+  if (saved.error) throw new Error('Dokumen terunggah tetapi konfirmasi gagal: ' + saved.error.message)
+  return { success: true, storagePath, objectPath, mime }
+}
+
+async function getEmployeeDocumentSignedUrl(token: string, storagePath: string) {
+  token = String(token || '').trim()
+  storagePath = String(storagePath || '').trim()
+  if (!token) throw new Error('Sesi tidak tersedia. Silakan login ulang.')
+  if (!storagePath || storagePath.length > 500 || storagePath.includes('..')) {
+    throw new Error('Path dokumen karyawan tidak valid.')
+  }
+
+  const auth = await supabase.rpc('authorize_employee_document_access', {
+    p_token: token,
+    p_storage_path: storagePath,
+  })
+  if (auth.error) throw new Error('Akses dokumen karyawan ditolak: ' + auth.error.message)
+  const authData = typeof auth.data === 'string' ? JSON.parse(auth.data) : auth.data
+  if (!authData || authData.success !== true) throw new Error('Anda tidak berhak melihat dokumen ini.')
+
+  const objectPath = String(authData.object_path || storagePath).replace(/^employee-documents\//i, '')
+  const { data, error } = await supabase.storage
+    .from('employee-documents')
+    .createSignedUrl(objectPath, 60 * 60)
+  if (error) throw new Error('Gagal membuat tautan dokumen karyawan: ' + error.message)
+  if (!data?.signedUrl) throw new Error('Tautan dokumen karyawan tidak tersedia.')
+  return {
+    success: true,
+    signedUrl: data.signedUrl,
+    storagePath: String(authData.storage_path || ('employee-documents/' + objectPath)),
+  }
+}
+
+async function deleteEmployeeDocument(token: string, docId: string) {
+  token = String(token || '').trim()
+  docId = String(docId || '').trim()
+  if (!token) throw new Error('Sesi tidak tersedia. Silakan login ulang.')
+  if (!docId || docId.length > 200) throw new Error('ID dokumen karyawan tidak valid.')
+
+  const { data, error } = await supabase.rpc('hr_delete_employee_doc', {
+    p_token: token,
+    p_id: docId,
+  })
+  if (error) throw new Error('Penghapusan dokumen karyawan gagal: ' + error.message)
+  const result = typeof data === 'string' ? JSON.parse(data) : data
+  if (!result || result.ok !== true) throw new Error((result && result.message) || 'Dokumen tidak dapat dihapus.')
+
+  const rawStoragePath = String(result.storagePath || '').trim()
+  if (!rawStoragePath || !/^employee-documents\//i.test(rawStoragePath)) {
+    return { ...result, storageCleanupOk: true }
+  }
+  const objectPath = rawStoragePath.replace(/^employee-documents\//i, '')
+  const { error: removeError } = await supabase.storage
+    .from('employee-documents')
+    .remove([objectPath])
+  if (removeError) {
+    return { ...result, storageCleanupOk: false, storageCleanupMessage: removeError.message }
+  }
+  return { ...result, storageCleanupOk: true }
+}
+
+// ============================================
+// SUPERADMIN BACKFILL: MIGRATE LEGACY BASE64 BLOBS TO BUCKETS
+// ============================================
+async function migrateLegacyBlobsToBuckets(
+  token: string,
+  options: { kinds?: string[]; limit?: number } = {}
+) {
+  token = String(token || '').trim()
+  if (!token) throw new Error('Sesi tidak tersedia. Silakan login ulang.')
+
+  const allKinds = ['profile_photo', 'employee_document', 'timeoff_attachment']
+  const reqKinds = Array.isArray(options?.kinds) && options.kinds.length
+    ? options.kinds.map((k) => String(k || '').trim().toLowerCase()).filter((k) => allKinds.includes(k))
+    : allKinds
+  if (!reqKinds.length) throw new Error('Jenis migrasi tidak valid.')
+
+  const limitRaw = Number(options?.limit)
+  const limit = Number.isFinite(limitRaw) ? Math.max(1, Math.min(20, Math.floor(limitRaw))) : 10
+
+  const migrated: Record<string, number> = {}
+  const failed: Record<string, number> = {}
+  const remaining: Record<string, boolean> = {}
+  const details: any[] = []
+
+  const sanitizeSegment = (val: string, fallback: string) =>
+    String(val || '').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) || fallback
+
+  for (const kind of reqKinds) {
+    migrated[kind] = 0
+    failed[kind] = 0
+    const listRes = await supabase.rpc('rh_admin_list_legacy_base64_blobs', {
+      p_token: token,
+      p_kind: kind,
+      p_limit: limit,
+    })
+    if (listRes.error) throw new Error(`Gagal membaca daftar blob ${kind}: ${listRes.error.message}`)
+    const listData = typeof listRes.data === 'string' ? JSON.parse(listRes.data) : listRes.data
+    const items = Array.isArray(listData?.items) ? listData.items : []
+
+    for (const item of items) {
+      const rowId = String(item?.id || '').trim()
+      const empId = sanitizeSegment(String(item?.employee_id || ''), 'UNKNOWN')
+      try {
+        let bucket = ''
+        let objectPath = ''
+        let allowed = ['image/jpeg', 'image/png', 'image/webp']
+        let maxBytes = 5 * 1024 * 1024
+        if (kind === 'profile_photo') {
+          bucket = 'profile-photos'
+          allowed = ['image/jpeg', 'image/png', 'image/webp']
+          maxBytes = 5 * 1024 * 1024
+        } else if (kind === 'employee_document') {
+          bucket = 'employee-documents'
+          allowed = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
+          maxBytes = 10 * 1024 * 1024
+        } else {
+          bucket = 'timeoff-attachments'
+          allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+          maxBytes = 8 * 1024 * 1024
+        }
+
+        const decoded = decodeStoragePayload(String(item?.data_url || ''), allowed, maxBytes, {
+          allowBareBase64: kind !== 'profile_photo',
+          fallbackMime: String(item?.mime || ''),
+          minBytes: 16,
+        })
+
+        if (kind === 'profile_photo') {
+          objectPath = `${empId}/migrated-${crypto.randomUUID()}.${decoded.ext}`
+        } else if (kind === 'employee_document') {
+          const safeJenis = sanitizeSegment(String(item?.jenis || '').toUpperCase(), 'LAINNYA')
+          const safeDocId = sanitizeSegment(rowId, crypto.randomUUID())
+          objectPath = `${empId}/${safeJenis}/${safeDocId}.${decoded.ext}`
+        } else {
+          const safeKode = sanitizeSegment(String(item?.kode_cuti || '').toUpperCase(), 'TIMEOFF')
+          const safeReqId = sanitizeSegment(rowId, crypto.randomUUID())
+          objectPath = `${empId}/${safeKode}/${safeReqId}.${decoded.ext}`
+        }
+
+        const storagePath = `${bucket}/${objectPath}`
+        const { error: upErr } = await supabase.storage
+          .from(bucket)
+          .upload(objectPath, decoded.bytes, {
+            contentType: decoded.mime,
+            upsert: true,
+            cacheControl: '3600',
+          })
+        if (upErr) throw new Error(upErr.message)
+
+        const markRes = await supabase.rpc('rh_admin_mark_blob_migrated', {
+          p_token: token,
+          p_kind: kind,
+          p_row_id: rowId,
+          p_storage_path: storagePath,
+        })
+        if (markRes.error) throw new Error(markRes.error.message)
+        migrated[kind] += 1
+        details.push({ kind, id: rowId, ok: true, storagePath })
+      } catch (err: any) {
+        failed[kind] += 1
+        details.push({ kind, id: rowId, ok: false, error: err?.message || String(err) })
+      }
+    }
+
+    const remRes = await supabase.rpc('rh_admin_list_legacy_base64_blobs', {
+      p_token: token,
+      p_kind: kind,
+      p_limit: 1,
+    })
+    const remData = typeof remRes.data === 'string' ? JSON.parse(remRes.data) : remRes.data
+    remaining[kind] = Array.isArray(remData?.items) && remData.items.length > 0
+  }
+
+  return {
+    ok: true,
+    migrated,
+    failed,
+    hasMore: remaining,
+    details,
+  }
+}
+
+
 

@@ -800,4 +800,238 @@ test('Migrasi DB Colab & Apps Script vault embedding, token error guards, and UI
   assert.match(indexHtml, /document\.execCommand\('copy'\)/);
 });
 
+test('Incentive PDF slip displays piket/extra-transport unit rate & qty, 2-Dec date format, and locked 9.13pt auto-fit keterangan', () => {
+  const incCtx = loadSlice(
+    'function rhComputeIncentiveRowTotals(',
+    'function rhComputeIncentiveBkkBreakdown('
+  );
+  const dateCtx = loadSlice(
+    'function rhFormatDateDmy(',
+    'window.rhFormatSlipShortDate = rhFormatSlipShortDate;'
+  );
+  const fitCtx = loadSlice(
+    'function rhMeasureSlipTextPt(',
+    'function incentiveEmployeePrintPages(',
+    { escH: (s) => String(s ?? '') }
+  );
+
+  // 1. Piket & Ekstra Transport always compute unit rate and qty cleanly
+  const row = {
+    job_code: 'PM',
+    picket_amount: 45000,
+    extra_transport_amount: 100000,
+    extra_transport_dates: ['2025-12-02', '2025-12-10']
+  };
+  const totals = incCtx.rhComputeIncentiveRowTotals(row, {
+    piket_hourly_rate: 15000,
+    extra_transport_pm_pasuruan: 50000
+  });
+  assert.equal(totals.picket, 45000);
+  assert.equal(totals.picketHours, 3);
+  assert.equal(totals.picketRate, 15000);
+  assert.equal(totals.extraTransport, 100000);
+  assert.equal(totals.extraTransportDays, 2);
+  assert.equal(totals.extraTransportRate, 50000);
+
+  // Also derives rate cleanly when only amount and count/days exist
+  const derivedTotals = incCtx.rhComputeIncentiveRowTotals({
+    job_code: 'PM',
+    picket_amount: 60000,
+    picket_hours: 4,
+    extra_transport_amount: 75000,
+    extra_transport_days: 3
+  }, { piket_hourly_rate: 0 });
+  assert.equal(derivedTotals.picketRate, 15000);
+  assert.equal(derivedTotals.extraTransportDays, 3);
+  assert.equal(derivedTotals.extraTransportRate, 25000);
+
+  // 2. "2-Dec" short date format strictly for slip Keterangan while rhFormatDateDmy stays dd-mm-yyyy
+  assert.equal(dateCtx.rhFormatSlipShortDate('2025-12-02'), '2-Dec');
+  assert.equal(dateCtx.rhFormatSlipShortDate('2026-01-15'), '15-Jan');
+  assert.equal(dateCtx.rhFormatDateDmy('2025-12-02'), '02-12-2025');
+
+  // 3. Auto-fit layout prioritizes standard 7.186pt when text fits, shrinks/wraps on long date lists inside 9.13pt
+  const shortFit = fitCtx.rhFitSlipNoteLayout('2-Dec, 5-Dec');
+  assert.equal(shortFit.fontPt, 7.186);
+  assert.equal(shortFit.nowrap, true);
+  assert.equal(shortFit.lines, 1);
+
+  const medFit = fitCtx.rhFitSlipNoteLayout('2-Dec, 3-Dec, 4-Dec, 5-Dec, 6-Dec, 7-Dec, 8-Dec, 9-Dec');
+  assert.ok(medFit.fontPt < 7.186 && medFit.fontPt >= 3.5);
+
+  const manyDates = Array.from({ length: 22 }, (_, i) => `${i + 1}-Dec`).join(', ');
+  const longFit = fitCtx.rhFitSlipNoteLayout(manyDates);
+  assert.ok(longFit.fontPt <= 4.35);
+  assert.equal(longFit.nowrap, false);
+  assert.ok(longFit.lines >= 2 && longFit.lines <= 4);
+
+  // 4. Print HTML & CSS lock 9.13pt row height and wire .rk-ket-fit & rate/qty on Piket + Ekstra Transport
+  assert.match(indexHtml, /\.rk-incentive-exact-table td\s*\{[^\n]*height:9\.13pt!important;\s*min-height:9\.13pt!important;\s*max-height:9\.13pt!important;[^\n]*overflow:hidden!important/);
+  assert.match(indexHtml, /\.rk-ket-fit\s*\{[^\n]*max-height:9\.0pt!important;\s*overflow:hidden!important/);
+  assert.match(indexHtml, /rowHtml\('- Uang piket',\s*picketRate,\s*picketHours,\s*picketAmount,\s*incentiveFitKeteranganTag\(picketDetailDates\)/);
+  assert.match(indexHtml, /rowHtml\('- Subsidi ekstra transport',\s*showExtraMeta\s*\?\s*extraRate\s*:\s*'',\s*showExtraMeta\s*\?\s*extraDays\s*:\s*'',[^\n]*incentiveFitKeteranganTag\(extraDetailDates\)/);
+  assert.match(indexHtml, /incentiveFitKeteranganTag\(note\)|incentiveFitKeteranganTag\(picketDetailDates\)/);
+});
+
+test('Colab modern PG compatibility & mirror-sync populated target DB/Storage work across notebook and server.js', () => {
+  const staticNb = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'colab/ReHolz_Full_Supabase_Migration.ipynb'), 'utf8')
+  );
+  const serverJs = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+
+  // 1. Modern PGDG keyring (no apt-key), dynamic PG version resolution, --schema=public & populated target wipe
+  const cell1 = staticNb.cells[1].source.join('');
+  const cell3 = staticNb.cells[3].source.join('');
+  const cell4 = staticNb.cells[4].source.join('');
+  const cell5 = staticNb.cells[5].source.join('');
+
+  assert.equal(cell1.includes('apt-key'), false);
+  assert.match(cell1, /postgresql-archive-keyring\.gpg/);
+  assert.equal(cell3.includes('apt-key'), false);
+  assert.match(cell3, /resolve_pg_bin\(\)/);
+  assert.match(cell3, /--schema=public/);
+  assert.match(cell4, /DEFAULT_BUCKETS = \["absensi-foto","fotoreholz","evidence","allowance-attachments","timeoff-attachments","profile-photos","employee-documents"\]/);
+  assert.match(cell4, /usang dihapus/);
+  assert.match(cell5, /resolve_pg_bin\(\)/);
+  assert.match(cell5, /deptype = 'e'/);
+  assert.match(cell5, /--schema=public --no-owner --no-privileges --disable-triggers/);
+  assert.match(cell5, /--no-verify-jwt=false/);
+
+  // 2. Server mirror-sync supports populated Target deletion (children->parents) & upsert (parents->children) + UI sync button
+  assert.match(serverJs, /function extractOpenApiSchemaMeta\(/);
+  assert.match(serverJs, /function sortTablesByFkOrder\(/);
+  assert.match(serverJs, /function buildRowPkKey\(/);
+  assert.match(serverJs, /rowsDeleted/);
+  assert.match(serverJs, /filesDeleted/);
+  assert.match(serverJs, /Target Terisi \(Siap Mirror-Sync\)/);
+  assert.match(indexHtml, /id="rkMigSyncNowBtn"/);
+});
+
+test('Time Off private bucket timeoff-attachments, upload/signed-url API, and list query optimizations hold', () => {
+  const sqlTimeOff = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261212_timeoff_bucket_and_performance.sql'),
+    'utf8'
+  );
+  const edgeApi = fs.readFileSync(
+    path.join(ROOT, 'database/Schema/edge_functions/functions/api/index.ts'),
+    'utf8'
+  );
+  const edgeApiCli = fs.readFileSync(
+    path.join(ROOT, 'database/Schema/logs/supabase_cli_workspace/supabase/functions/api/index.ts'),
+    'utf8'
+  );
+  assert.equal(edgeApi, edgeApiCli);
+
+  // 1. SQL migration defines private timeoff-attachments bucket, auth RPCs, indexes, and __INLINE__ list marker
+  assert.match(sqlTimeOff, /INSERT INTO storage\.buckets[\s\S]{0,200}'timeoff-attachments'[\s\S]{0,120}false/);
+  assert.match(sqlTimeOff, /CREATE TABLE IF NOT EXISTS public\.hr_timeoff_attachment_uploads/);
+  assert.match(sqlTimeOff, /CREATE OR REPLACE FUNCTION public\.authorize_timeoff_attachment_upload/);
+  assert.match(sqlTimeOff, /CREATE OR REPLACE FUNCTION public\.confirm_timeoff_attachment_upload/);
+  assert.match(sqlTimeOff, /CREATE OR REPLACE FUNCTION public\.authorize_timeoff_attachment_access/);
+  assert.match(sqlTimeOff, /CREATE OR REPLACE FUNCTION public\.hr_get_timeoff_attachment/);
+  assert.match(sqlTimeOff, /CREATE OR REPLACE FUNCTION public\.rh_timeoff_list_doc_ref/);
+  assert.match(sqlTimeOff, /'__INLINE__'/);
+  assert.match(sqlTimeOff, /idx_pengajuan_cuti_dates_ts/);
+  assert.match(sqlTimeOff, /idx_pengajuan_cuti_upper_emp_ts/);
+
+  // SARGable hr_get_leave_list_v2: no EXTRACT(YEAR FROM COALESCE(...))
+  const leaveListMatch = sqlTimeOff.match(/CREATE OR REPLACE FUNCTION public\.hr_get_leave_list_v2[\s\S]*?\$\$;/);
+  assert.ok(leaveListMatch);
+  assert.equal(/EXTRACT\(YEAR FROM/i.test(leaveListMatch[0]), false);
+  assert.match(leaveListMatch[0], /v_year_start/);
+  assert.match(leaveListMatch[0], /rh_timeoff_list_doc_ref\(p\.dokumen_path\)/);
+
+  // 2. Edge Function & frontend support uploadTimeOffAttachment, getTimeOffAttachmentSignedUrl, compression & lazy __INLINE__
+  assert.match(edgeApi, /async function uploadTimeOffAttachment\(/);
+  assert.match(edgeApi, /async function getTimeOffAttachmentSignedUrl\(/);
+  assert.match(edgeApi, /\.from\('timeoff-attachments'\)/);
+  assert.match(indexHtml, /function timeOffAttachmentStoragePath\(/);
+  assert.match(indexHtml, /async function rhPrepareAndUploadTimeOffAttachment\(/);
+  assert.match(indexHtml, /async function rhResolveTimeOffAttachmentSource\(/);
+  assert.match(indexHtml, /function rhCompressTimeOffImageDataUrl\(/);
+  assert.match(indexHtml, /hrGetTimeOffAttachment/);
+});
+
+test('Private profile-photos & employee-documents buckets, legacy backfill, signed URL batching, and non-blocking HTML boot hold', () => {
+  const sql20261213 = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261213_profile_photos_and_employee_docs_buckets.sql'),
+    'utf8'
+  );
+  const edgeApi = fs.readFileSync(
+    path.join(ROOT, 'database/Schema/edge_functions/functions/api/index.ts'),
+    'utf8'
+  );
+  const edgeApiCli = fs.readFileSync(
+    path.join(ROOT, 'database/Schema/logs/supabase_cli_workspace/supabase/functions/api/index.ts'),
+    'utf8'
+  );
+  assert.equal(edgeApi, edgeApiCli);
+
+  // 1. SQL migration defines both private buckets (public = false), audit tables, auth RPCs, backward-compatible RPCs, and backfill helpers
+  assert.match(sql20261213, /'profile-photos',\s*'profile-photos',\s*false,\s*5242880/i);
+  assert.match(sql20261213, /'employee-documents',\s*'employee-documents',\s*false,\s*10485760/i);
+  assert.match(sql20261213, /ALTER TABLE public\.employee_documents[\s\S]{0,120}ADD COLUMN IF NOT EXISTS storage_path text/i);
+  assert.match(sql20261213, /CREATE TABLE IF NOT EXISTS public\.hr_profile_photo_uploads/i);
+  assert.match(sql20261213, /CREATE TABLE IF NOT EXISTS public\.hr_employee_document_uploads/i);
+  [
+    'authorize_profile_photo_upload',
+    'confirm_profile_photo_upload',
+    'authorize_profile_photo_access',
+    'authorize_profile_photo_access_batch',
+    'authorize_employee_document_upload',
+    'confirm_employee_document_upload',
+    'authorize_employee_document_access',
+    'save_my_face',
+    'hr_save_face_reference',
+    'hr_list_employee_docs',
+    'hr_save_employee_doc',
+    'hr_get_employee_doc',
+    'hr_delete_employee_doc',
+    'rh_admin_list_legacy_base64_blobs',
+    'rh_admin_mark_blob_migrated'
+  ].forEach((fnName) => {
+    assert.ok(sql20261213.includes(`public.${fnName}`), `Missing SQL RPC ${fnName}`);
+  });
+
+  // Legacy Base64 compatibility remains intact in save_my_face, hr_save_face_reference, hr_save_employee_doc, hr_get_employee_doc
+  assert.match(sql20261213, /\^\(profile-photos\|fotoreholz\)\//);
+  assert.match(sql20261213, /ELSIF length\(v_photo\) <= 1000000 AND v_photo ~\* '\^data:image\/\(jpeg\|jpg\|png\|webp\);base64,'/);
+  assert.match(sql20261213, /ELSE v_d\.file_data END/);
+
+  // 2. Edge Function api registers & implements all handlers safely
+  [
+    'uploadProfilePhoto',
+    'getProfilePhotoSignedUrl',
+    'getProfilePhotoSignedUrls',
+    'uploadEmployeeDocument',
+    'getEmployeeDocumentSignedUrl',
+    'deleteEmployeeDocument',
+    'migrateLegacyBlobsToBuckets'
+  ].forEach((handlerName) => {
+    assert.match(edgeApi, new RegExp(`\\b${handlerName}\\b`));
+    assert.match(edgeApi, new RegExp(`async function ${handlerName}\\(`));
+  });
+  assert.match(edgeApi, /\.from\('profile-photos'\)/);
+  assert.match(edgeApi, /\.from\('employee-documents'\)/);
+  assert.match(edgeApi, /\.from\('timeoff-attachments'\)/);
+
+  // 3. Frontend removes blocking face-api.js parse tag, keeps on-demand loadFaceApiScript, prewarms only self on boot, and wires signed URL batching + uploads
+  assert.equal(
+    /<script\s+src="https:\/\/cdn\.jsdelivr\.net\/npm\/@vladmandic\/face-api@1\.7\.12\/dist\/face-api\.js"><\/script>/i.test(indexHtml),
+    false,
+    'Synchronous face-api.js script tag should be removed so initial HTML parse is non-blocking'
+  );
+  assert.match(indexHtml, /function loadFaceApiScript\(\)/);
+  assert.match(indexHtml, /function rhExtractProfilePhotoStoragePath\(/);
+  assert.match(indexHtml, /async function rhResolveProfilePhotoUrls\(/);
+  assert.match(indexHtml, /async function rhHydrateProfilePhotoRows\(/);
+  assert.match(indexHtml, /async function rhPrepareAndUploadProfilePhoto\(/);
+  assert.match(indexHtml, /var bootPhotoRows = \(!options\.force && directoryRole\)/);
+  assert.match(indexHtml, /fn === 'hrSaveEmployeeDoc'/);
+  assert.match(indexHtml, /fn === 'hrGetEmployeeDoc'/);
+  assert.match(indexHtml, /fn === 'hrDeleteEmployeeDoc'/);
+  assert.match(indexHtml, /fn === 'migrateLegacyBlobsToBuckets'/);
+});
+
+
 

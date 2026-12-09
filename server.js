@@ -174,6 +174,8 @@ async function probeSupabaseSide(cfg, pat) {
   const isEmptyProject = !!(restProbe.ok && tableCount === 0 && (storageProbe.skipped || (storageProbe.ok && storageProbe.bucketCount === 0)));
   if (isEmptyProject && !storageProbe.skipped) {
     summaryParts.push('Target Kosong & Siap Restore');
+  } else if (restProbe.ok && ((tableCount || 0) > 0 || (storageProbe.bucketCount || 0) > 0)) {
+    summaryParts.push('Target Terisi (Siap Mirror-Sync)');
   }
 
   return {
@@ -321,6 +323,78 @@ async function listStorageObjectsRecursive(origin, headers, bucketId, prefix = '
   return { ok: true, files };
 }
 
+function extractOpenApiSchemaMeta(openApiJson) {
+  const definitions = (openApiJson && openApiJson.definitions && typeof openApiJson.definitions === 'object')
+    ? openApiJson.definitions
+    : {};
+  const fallbackPkMap = {
+    karyawan: ['employee_id'],
+    lokasi_kantor: ['cabang'],
+    master_cuti: ['kode'],
+    rh_app_rules: ['rule_key'],
+    hris_feature_migrations: ['migration_key']
+  };
+  const pkMap = {};
+  const fkDeps = {};
+  Object.keys(definitions).forEach((tbl) => {
+    const def = definitions[tbl];
+    const props = (def && def.properties && typeof def.properties === 'object') ? def.properties : {};
+    const pks = [];
+    const deps = [];
+    Object.keys(props).forEach((col) => {
+      const desc = String((props[col] && props[col].description) || '');
+      if (/<pk\s*\/?>/i.test(desc)) pks.push(col);
+      const fkMatch = desc.match(/<fk\s+table=['"]([^'"]+)['"]/i);
+      if (fkMatch && fkMatch[1] && fkMatch[1] !== tbl && !deps.includes(fkMatch[1])) {
+        deps.push(fkMatch[1]);
+      }
+    });
+    if (pks.length) pkMap[tbl] = pks;
+    else if (fallbackPkMap[tbl]) pkMap[tbl] = fallbackPkMap[tbl];
+    else if (props.id) pkMap[tbl] = ['id'];
+    fkDeps[tbl] = deps;
+  });
+  return { pkMap, fkDeps };
+}
+
+function sortTablesByFkOrder(tables, priorityOrder, fkDeps) {
+  const prioIdx = new Map(priorityOrder.map((t, i) => [t, i]));
+  const remaining = new Set(tables);
+  const visited = new Set();
+  const visiting = new Set();
+  const topo = [];
+  const sortedCandidates = [...tables].sort((a, b) => {
+    const ia = prioIdx.has(a) ? prioIdx.get(a) : 9999;
+    const ib = prioIdx.has(b) ? prioIdx.get(b) : 9999;
+    return ia !== ib ? ia - ib : a.localeCompare(b);
+  });
+  function visit(tbl) {
+    if (visited.has(tbl) || visiting.has(tbl)) return;
+    visiting.add(tbl);
+    const deps = Array.isArray(fkDeps[tbl]) ? fkDeps[tbl] : [];
+    for (const parent of deps) {
+      if (remaining.has(parent)) visit(parent);
+    }
+    visiting.delete(tbl);
+    visited.add(tbl);
+    topo.push(tbl);
+  }
+  for (const tbl of sortedCandidates) visit(tbl);
+  return topo;
+}
+
+function buildRowPkKey(row, pkCols) {
+  return pkCols.map((c) => JSON.stringify(row && row[c] !== undefined ? row[c] : null)).join('|');
+}
+
+function stableRowSignature(row) {
+  if (!row || typeof row !== 'object') return String(row);
+  const keys = Object.keys(row).sort();
+  const obj = {};
+  for (const k of keys) obj[k] = row[k];
+  return JSON.stringify(obj);
+}
+
 async function backupSupabaseJson(cfg) {
   const checked = validateSupabaseOrigin(cfg && cfg.url);
   if (!checked.ok) {
@@ -386,7 +460,8 @@ async function backupSupabaseJson(cfg) {
     counts,
     buckets,
     tables,
-    errors
+    errors,
+    schemaMeta: extractOpenApiSchemaMeta(openApi.json)
   };
 }
 
@@ -437,50 +512,75 @@ async function syncSupabaseDataAndStorage(cfg) {
         ok: false,
         status: 409,
         requiresConfirmNonEmpty: true,
-        error: `${occupiedReason}. Pastikan Target kosong atau centang izin timpa/gabung data.`
+        error: `${occupiedReason}. Konfirmasi mirror-sync agar data/file Target yang berbeda dihapus/diperbaiki dan data kurang dilengkapi dari Sumber.`
       };
     }
   }
 
-  // 1. Sync semua bucket & file fisik Storage menggunakan Service Role Key (tanpa S3 key)
+  // 1. Mirror-sync semua bucket & file fisik Storage menggunakan Service Role Key
   const srcBucketsResp = await fetchJsonWithTimeout(`${srcChecked.origin}/storage/v1/bucket`, { method: 'GET', headers: srcHeaders }, 9000);
   const srcBuckets = Array.isArray(srcBucketsResp.json) ? srcBucketsResp.json : [];
   const tgtBucketIds = new Set(targetBuckets.map((b) => String(b.id || b.name)));
   let bucketsSynced = 0;
   let filesCopied = 0;
+  let filesDeleted = 0;
   const storageErrors = [];
 
   for (const b of srcBuckets) {
     if (!b || !b.id) continue;
+    const bucketBody = JSON.stringify({
+      id: b.id,
+      name: b.name || b.id,
+      public: !!b.public,
+      file_size_limit: b.file_size_limit || null,
+      allowed_mime_types: b.allowed_mime_types || null
+    });
     if (!tgtBucketIds.has(String(b.id))) {
       const createResp = await fetchJsonWithTimeout(
         `${tgtChecked.origin}/storage/v1/bucket`,
-        {
-          method: 'POST',
-          headers: { ...tgtHeaders, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: b.id,
-            name: b.name || b.id,
-            public: !!b.public,
-            file_size_limit: b.file_size_limit || null,
-            allowed_mime_types: b.allowed_mime_types || null
-          })
-        },
+        { method: 'POST', headers: { ...tgtHeaders, 'Content-Type': 'application/json' }, body: bucketBody },
         10000
       );
       if (!createResp.ok && createResp.status !== 409) {
         storageErrors.push(`Bucket ${b.id}: ${createResp.error || `HTTP ${createResp.status}`}`);
         continue;
       }
+    } else {
+      await fetchJsonWithTimeout(
+        `${tgtChecked.origin}/storage/v1/bucket/${encodeURIComponent(b.id)}`,
+        { method: 'PUT', headers: { ...tgtHeaders, 'Content-Type': 'application/json' }, body: bucketBody },
+        10000
+      );
     }
     bucketsSynced++;
-    const listed = await listStorageObjectsRecursive(srcChecked.origin, srcHeaders, b.id);
-    if (!listed.ok) {
-      storageErrors.push(`List ${b.id}: ${listed.error}`);
+    const [srcListed, tgtListed] = await Promise.all([
+      listStorageObjectsRecursive(srcChecked.origin, srcHeaders, b.id),
+      listStorageObjectsRecursive(tgtChecked.origin, tgtHeaders, b.id)
+    ]);
+    if (!srcListed.ok) {
+      storageErrors.push(`List Sumber ${b.id}: ${srcListed.error}`);
       continue;
     }
-    for (let i = 0; i < listed.files.length; i += 4) {
-      const batch = listed.files.slice(i, i + 4);
+    const srcPathSet = new Set(srcListed.files.map((f) => f.path));
+    if (tgtListed.ok && tgtListed.files.length) {
+      const stalePaths = tgtListed.files.map((f) => f.path).filter((p) => !srcPathSet.has(p));
+      for (let i = 0; i < stalePaths.length; i += 100) {
+        const prefixChunk = stalePaths.slice(i, i + 100);
+        const delResp = await fetchJsonWithTimeout(
+          `${tgtChecked.origin}/storage/v1/object/${encodeURIComponent(b.id)}`,
+          {
+            method: 'DELETE',
+            headers: { ...tgtHeaders, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prefixes: prefixChunk })
+          },
+          15000
+        );
+        if (delResp.ok) filesDeleted += prefixChunk.length;
+        else storageErrors.push(`Hapus file usang ${b.id}: ${delResp.error || `HTTP ${delResp.status}`}`);
+      }
+    }
+    for (let i = 0; i < srcListed.files.length; i += 4) {
+      const batch = srcListed.files.slice(i, i + 4);
       await Promise.all(batch.map(async (f) => {
         try {
           const encPath = f.path.split('/').map((seg) => encodeURIComponent(seg)).join('/');
@@ -513,21 +613,24 @@ async function syncSupabaseDataAndStorage(cfg) {
     }
   }
 
-  // 2. Sync data tabel jika skema tabel di Target sudah dibuat
+  // 2. Mirror-sync data tabel jika skema tabel di Target sudah dibuat
   let rowsCopied = 0;
+  let rowsDeleted = 0;
   let tablesSynced = 0;
   const tableErrors = [];
   if (targetTables.length === 0) {
     return {
-      ok: true,
+      ok: storageErrors.length === 0,
       schemaMissingOnTarget: true,
       bucketsSynced,
       filesCopied,
+      filesDeleted,
       tablesSynced: 0,
       rowsCopied: 0,
+      rowsDeleted: 0,
       storageErrors,
       tableErrors,
-      summary: `Storage tersalin (${bucketsSynced} bucket, ${filesCopied} file). Skema SQL Target masih kosong (0 tabel) — jalankan SQL skema di Target lalu ulangi untuk menyalin isi tabel.`
+      summary: `Storage tersinkron (${bucketsSynced} bucket, ${filesCopied} file disalin, ${filesDeleted} file usang dihapus). Skema SQL Target masih kosong (0 tabel) — jalankan SQL skema di Target lalu ulangi untuk menyinkronkan isi tabel.`
     };
   }
 
@@ -541,12 +644,81 @@ async function syncSupabaseDataAndStorage(cfg) {
     'absensi', 'pengajuan_cuti', 'hr_reimbursement_requests', 'reimbursement_requests', 'sales_checkpoints',
     'hris_approval_digest_logs', 'notifikasi', 'activity_log', 'activity_logs'
   ];
+  const tgtMeta = extractOpenApiSchemaMeta(tgtOpenApi.json);
+  const srcMeta = backup.schemaMeta || { pkMap: {}, fkDeps: {} };
+  const mergedFkDeps = Object.assign({}, srcMeta.fkDeps || {}, tgtMeta.fkDeps || {});
+  const mergedPkMap = Object.assign({}, srcMeta.pkMap || {}, tgtMeta.pkMap || {});
+
   const targetTableSet = new Set(targetTables);
   const allSrcTables = Object.keys(backup.tables || {}).filter((t) => targetTableSet.has(t));
-  const ordered = [
-    ...priorityOrder.filter((t) => allSrcTables.includes(t)),
-    ...allSrcTables.filter((t) => !priorityOrder.includes(t))
-  ];
+  const orderedParentsFirst = sortTablesByFkOrder(allSrcTables, priorityOrder, mergedFkDeps);
+  const orderedChildrenFirst = [...orderedParentsFirst].reverse();
+
+  // Baca kondisi Target saat ini agar bisa menghapus baris yang berbeda/usang & menambah baris yang kurang
+  const targetRowsByTable = {};
+  for (let i = 0; i < orderedParentsFirst.length; i += 4) {
+    const batch = orderedParentsFirst.slice(i, i + 4);
+    await Promise.all(batch.map(async (tbl) => {
+      const r = await fetchTableRowsPaginated(tgtChecked.origin, tgtHeaders, tbl, 1000);
+      if (r.ok) targetRowsByTable[tbl] = r.rows;
+    }));
+  }
+
+  async function deleteStaleRows(tbl, pkCols, staleRows) {
+    if (!staleRows.length || !pkCols || !pkCols.length) return { ok: true, count: 0 };
+    let removed = 0;
+    if (pkCols.length === 1) {
+      const col = pkCols[0];
+      const vals = staleRows.map((r) => r[col]).filter((v) => v !== null && v !== undefined && v !== '');
+      for (let i = 0; i < vals.length; i += 40) {
+        const chunk = vals.slice(i, i + 40);
+        const inList = chunk.map((v) => (typeof v === 'number' ? String(v) : `"${String(v).replace(/"/g, '\\"')}"`)).join(',');
+        const resp = await fetchJsonWithTimeout(
+          `${tgtChecked.origin}/rest/v1/${encodeURIComponent(tbl)}?${encodeURIComponent(col)}=in.(${encodeURIComponent(inList)})`,
+          { method: 'DELETE', headers: { ...tgtHeaders, Prefer: 'return=minimal' } },
+          20000
+        );
+        if (!resp.ok) {
+          return { ok: false, count: removed, error: resp.error || (resp.json && resp.json.message) || `HTTP ${resp.status}` };
+        }
+        removed += chunk.length;
+      }
+      return { ok: true, count: removed };
+    }
+    for (const r of staleRows) {
+      const qs = pkCols.map((c) => `${encodeURIComponent(c)}=eq.${encodeURIComponent(String(r[c]))}`).join('&');
+      const resp = await fetchJsonWithTimeout(
+        `${tgtChecked.origin}/rest/v1/${encodeURIComponent(tbl)}?${qs}`,
+        { method: 'DELETE', headers: { ...tgtHeaders, Prefer: 'return=minimal' } },
+        15000
+      );
+      if (!resp.ok) {
+        return { ok: false, count: removed, error: resp.error || (resp.json && resp.json.message) || `HTTP ${resp.status}` };
+      }
+      removed++;
+    }
+    return { ok: true, count: removed };
+  }
+
+  // Fase 2A: Hapus baris Target yang tidak ada pada Sumber (berurutan Anak -> Induk)
+  const deferredDeletes = [];
+  for (const tbl of orderedChildrenFirst) {
+    const pkCols = mergedPkMap[tbl];
+    const tgtRows = targetRowsByTable[tbl];
+    const srcRows = backup.tables[tbl] || [];
+    if (!pkCols || !pkCols.length || !Array.isArray(tgtRows) || !tgtRows.length) continue;
+    const srcKeySet = new Set(srcRows.map((r) => buildRowPkKey(r, pkCols)));
+    const staleRows = tgtRows.filter((r) => !srcKeySet.has(buildRowPkKey(r, pkCols)));
+    if (!staleRows.length) continue;
+    const delRes = await deleteStaleRows(tbl, pkCols, staleRows);
+    if (delRes.ok) rowsDeleted += delRes.count;
+    else deferredDeletes.push({ tbl, pkCols, staleRows, firstError: delRes.error });
+  }
+  for (const item of deferredDeletes) {
+    const retryDel = await deleteStaleRows(item.tbl, item.pkCols, item.staleRows);
+    if (retryDel.ok) rowsDeleted += retryDel.count;
+    else tableErrors.push(`Hapus ${item.tbl}: ${retryDel.error || item.firstError}`);
+  }
 
   async function upsertTableRows(tbl, rows) {
     if (!rows.length) return { ok: true, count: 0 };
@@ -574,22 +746,34 @@ async function syncSupabaseDataAndStorage(cfg) {
     return { ok: true, count: inserted };
   }
 
-  const deferred = [];
-  for (const tbl of ordered) {
-    const rows = backup.tables[tbl] || [];
-    if (!rows.length) {
+  // Fase 2B: Lengkapi baris yang kurang & perbaiki baris yang berbeda (Induk -> Anak + retry pass)
+  const deferredUpserts = [];
+  for (const tbl of orderedParentsFirst) {
+    const srcRows = backup.tables[tbl] || [];
+    if (!srcRows.length) {
       tablesSynced++;
       continue;
     }
-    const r = await upsertTableRows(tbl, rows);
+    const pkCols = mergedPkMap[tbl];
+    const tgtRows = targetRowsByTable[tbl];
+    let rowsToWrite = srcRows;
+    if (pkCols && pkCols.length && Array.isArray(tgtRows)) {
+      const tgtByPk = new Map(tgtRows.map((r) => [buildRowPkKey(r, pkCols), stableRowSignature(r)]));
+      rowsToWrite = srcRows.filter((r) => tgtByPk.get(buildRowPkKey(r, pkCols)) !== stableRowSignature(r));
+    }
+    if (!rowsToWrite.length) {
+      tablesSynced++;
+      continue;
+    }
+    const r = await upsertTableRows(tbl, rowsToWrite);
     if (r.ok) {
       tablesSynced++;
       rowsCopied += r.count;
     } else {
-      deferred.push({ tbl, rows, firstError: r.error });
+      deferredUpserts.push({ tbl, rows: rowsToWrite, firstError: r.error });
     }
   }
-  for (const item of deferred) {
+  for (const item of deferredUpserts) {
     const retry = await upsertTableRows(item.tbl, item.rows);
     if (retry.ok) {
       tablesSynced++;
@@ -604,11 +788,13 @@ async function syncSupabaseDataAndStorage(cfg) {
     schemaMissingOnTarget: false,
     bucketsSynced,
     filesCopied,
+    filesDeleted,
     tablesSynced,
     rowsCopied,
+    rowsDeleted,
     storageErrors,
     tableErrors,
-    summary: `Sync selesai: ${tablesSynced} tabel (${rowsCopied} baris), ${bucketsSynced} bucket (${filesCopied} file).`
+    summary: `Mirror-Sync selesai: ${tablesSynced} tabel (${rowsCopied} disalin/diperbaiki, ${rowsDeleted} usang dihapus), ${bucketsSynced} bucket (${filesCopied} file disalin, ${filesDeleted} file usang dihapus).`
   };
 }
 
