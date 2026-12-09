@@ -23,13 +23,21 @@ WHERE is_excluded = true
   );
 
 ALTER TABLE IF EXISTS public.sales_checkpoints
-  ADD COLUMN IF NOT EXISTS checkpoint_type text NOT NULL DEFAULT 'SALES',
-  ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'AKTIF',
+  ADD COLUMN IF NOT EXISTS checkpoint_type text NOT NULL DEFAULT 'MO',
+  ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'DISETUJUI',
   ADD COLUMN IF NOT EXISTS cancel_status text,
   ADD COLUMN IF NOT EXISTS checkpoint_date date,
   ADD COLUMN IF NOT EXISTS checkpoint_at timestamptz,
   ADD COLUMN IF NOT EXISTS created_at timestamptz DEFAULT now(),
   ADD COLUMN IF NOT EXISTS note text DEFAULT '';
+
+ALTER TABLE IF EXISTS public.sales_checkpoints
+  ALTER COLUMN checkpoint_type SET DEFAULT 'MO',
+  ALTER COLUMN status SET DEFAULT 'DISETUJUI';
+
+UPDATE public.sales_checkpoints
+SET checkpoint_type = 'MO'
+WHERE UPPER(BTRIM(COALESCE(checkpoint_type, ''))) NOT IN ('MO', 'CI');
 
 -- Pastikan checkpoint_date terisi jika sebelumnya masih NULL
 UPDATE public.sales_checkpoints
@@ -847,18 +855,201 @@ REVOKE ALL ON FUNCTION public.hris_incentive_calculate(date, date, text) FROM PU
 GRANT EXECUTE ON FUNCTION public.hr_get_incentive_employee_recap(text, date, date, text) TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.hr_get_incentive_employee_recap__base(text, date, date, text) TO anon, authenticated, service_role;
 
+-- 4. Pastikan rh_submit_checkpoint mengunci Start dari = koordinat checkpoint sebelumnya untuk CP2, CP3, dst.
+CREATE OR REPLACE FUNCTION public.rh_submit_checkpoint(
+  p_token text,
+  p_start_from text,
+  p_lat double precision,
+  p_lon double precision,
+  p_accuracy double precision DEFAULT NULL,
+  p_transport_mode text DEFAULT NULL,
+  p_remarks text DEFAULT '',
+  p_note text DEFAULT '',
+  p_company_firm text DEFAULT '',
+  p_pic_client text DEFAULT '',
+  p_phone text DEFAULT '',
+  p_checkpoint_type text DEFAULT 'MO'
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog', 'public'
+AS $$
+DECLARE
+  v_emp public.karyawan;
+  v_now timestamptz := now();
+  v_today date := (v_now AT TIME ZONE 'Asia/Jakarta')::date;
+  v_emp_key text;
+  v_next_seq bigint;
+  v_prev_coord text;
+  v_type text := upper(btrim(coalesce(p_checkpoint_type, 'MO')));
+  v_start text := btrim(coalesce(p_start_from, ''));
+  v_mode text := btrim(coalesce(p_transport_mode, ''));
+  v_remarks text := btrim(coalesce(p_remarks, ''));
+  v_note text := btrim(coalesce(p_note, ''));
+  v_firm text := btrim(coalesce(p_company_firm, ''));
+  v_pic text := btrim(coalesce(p_pic_client, ''));
+  v_phone text := btrim(coalesce(p_phone, ''));
+  v_mgr text;
+  v_coord text;
+  v_row public.sales_checkpoints%ROWTYPE;
+BEGIN
+  v_emp := public.session_karyawan(p_token);
+  v_emp_key := upper(btrim(v_emp.employee_id));
+
+  IF v_type NOT IN ('MO', 'CI') THEN
+    v_type := 'MO';
+  END IF;
+
+  IF p_lat IS NULL OR p_lon IS NULL OR abs(p_lat) > 90 OR abs(p_lon) > 180 OR (p_lat = 0 AND p_lon = 0) THEN
+    RAISE EXCEPTION 'Koordinat GPS Tiba di wajib valid.' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_type = 'CI' THEN
+    v_mode := '-';
+    IF v_remarks = '' THEN
+      RAISE EXCEPTION 'Kolom Remarks wajib diisi.' USING ERRCODE = '22023';
+    END IF;
+    v_note := '';
+    v_firm := '';
+    v_pic := '';
+    v_phone := '';
+  ELSE
+    IF v_mode = '' OR lower(v_mode) IN ('pilih', 'pilih...') THEN
+      RAISE EXCEPTION 'Pilih Mode Transport terlebih dahulu.' USING ERRCODE = '22023';
+    END IF;
+    IF v_mode NOT IN ('Mobil', 'Motor', 'Umum') THEN
+      RAISE EXCEPTION 'Mode Transport harus Mobil, Motor, atau Umum.' USING ERRCODE = '22023';
+    END IF;
+    IF v_remarks = '' OR lower(v_remarks) IN ('pilih', 'pilih...') THEN
+      RAISE EXCEPTION 'Pilih Remarks Checkpoint MO terlebih dahulu.' USING ERRCODE = '22023';
+    END IF;
+  END IF;
+
+  v_mgr := NULLIF(BTRIM(coalesce(v_emp.approval_line_id, '')), '');
+  v_coord := trim(to_char(p_lat, 'FM990.000000')) || ', ' || trim(to_char(p_lon, 'FM990.000000'));
+
+  PERFORM pg_advisory_xact_lock(hashtext('sales_checkpoint_daily:' || v_type || ':' || v_emp_key || ':' || v_today::text));
+
+  SELECT COALESCE(
+           NULLIF(btrim(sc.arrived_coord), ''),
+           CASE
+             WHEN sc.latitude IS NOT NULL AND sc.longitude IS NOT NULL AND NOT (sc.latitude = 0 AND sc.longitude = 0)
+             THEN trim(to_char(sc.latitude, 'FM990.000000')) || ', ' || trim(to_char(sc.longitude, 'FM990.000000'))
+             ELSE NULL
+           END
+         )
+  INTO v_prev_coord
+  FROM public.sales_checkpoints sc
+  WHERE upper(btrim(sc.employee_id)) = v_emp_key
+    AND sc.checkpoint_date = v_today
+    AND upper(coalesce(sc.checkpoint_type, 'MO')) = v_type
+    AND upper(coalesce(sc.status, '')) <> 'DIBATALKAN'
+    AND upper(coalesce(sc.cancel_status, '')) <> 'DISETUJUI'
+  ORDER BY sc.checkpoint_at DESC NULLS LAST, sc.sequence_no DESC NULLS LAST, sc.created_at DESC NULLS LAST
+  LIMIT 1;
+
+  IF NULLIF(btrim(coalesce(v_prev_coord, '')), '') IS NOT NULL THEN
+    v_start := btrim(v_prev_coord);
+  END IF;
+
+  IF v_start = '' THEN
+    RAISE EXCEPTION 'Kolom Start dari wajib diisi.' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT COALESCE(MAX(sc.sequence_no), 0) + 1
+  INTO v_next_seq
+  FROM public.sales_checkpoints sc
+  WHERE upper(btrim(sc.employee_id)) = v_emp_key
+    AND sc.checkpoint_date = v_today
+    AND upper(coalesce(sc.checkpoint_type, 'MO')) = v_type
+    AND upper(coalesce(sc.status, '')) <> 'DIBATALKAN'
+    AND upper(coalesce(sc.cancel_status, '')) <> 'DISETUJUI';
+
+  INSERT INTO public.sales_checkpoints (
+    checkpoint_type, sequence_no, checkpoint_at, checkpoint_date,
+    employee_id, employee_name, start_from, latitude, longitude, accuracy,
+    arrived_coord, transport_mode, remarks, note, company_firm, pic_client, phone,
+    status, status_atasan, status_hr, atasan_id
+  )
+  VALUES (
+    v_type, v_next_seq, v_now, v_today,
+    v_emp.employee_id, coalesce(nullif(btrim(v_emp.nama), ''), v_emp.employee_id),
+    v_start, p_lat, p_lon, p_accuracy,
+    v_coord, v_mode, v_remarks, v_note, v_firm, v_pic, v_phone,
+    'DISETUJUI', 'DISETUJUI', 'DISETUJUI', v_mgr
+  )
+  RETURNING * INTO v_row;
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'id', v_row.id,
+    'checkpoint_type', v_row.checkpoint_type,
+    'nomor', lpad(v_row.sequence_no::text, 4, '0'),
+    'sequence_no', v_row.sequence_no,
+    'message', CASE WHEN v_type = 'CI' THEN 'Checkpoint CI berhasil dicatat.' ELSE 'Checkpoint MO berhasil dicatat.' END,
+    'checkpoint', jsonb_build_object(
+      'id', v_row.id,
+      'checkpoint_type', v_row.checkpoint_type,
+      'nomor', lpad(v_row.sequence_no::text, 4, '0'),
+      'sequence_no', v_row.sequence_no,
+      'checkpoint_at', v_row.checkpoint_at,
+      'checkpoint_date', v_row.checkpoint_date,
+      'employee_id', v_row.employee_id,
+      'employee_name', v_row.employee_name,
+      'start_from', v_row.start_from,
+      'latitude', v_row.latitude,
+      'longitude', v_row.longitude,
+      'accuracy', v_row.accuracy,
+      'arrived_coord', v_row.arrived_coord,
+      'transport_mode', v_row.transport_mode,
+      'remarks', v_row.remarks,
+      'note', v_row.note,
+      'company_firm', v_row.company_firm,
+      'pic_client', v_row.pic_client,
+      'phone', v_row.phone,
+      'status', v_row.status,
+      'status_atasan', v_row.status_atasan,
+      'status_hr', v_row.status_hr,
+      'atasan_id', v_row.atasan_id,
+      'approval_line_id', v_row.atasan_id,
+      'cancel_status', v_row.cancel_status
+    )
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.rh_submit_checkpoint(text, text, double precision, double precision, double precision, text, text, text, text, text, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.rh_submit_checkpoint(text, text, double precision, double precision, double precision, text, text, text, text, text, text, text) TO anon, authenticated, service_role;
+
 DO $$
+DECLARE
+  v_note_col text;
 BEGIN
   IF to_regclass('public.hris_feature_migrations') IS NOT NULL THEN
-    INSERT INTO public.hris_feature_migrations (migration_key, applied_at, notes)
-    VALUES (
-      '20261211_fix_incentive_recap_rpc_timeout_and_guards',
-      now(),
-      'Perbaikan RPC hr_get_incentive_employee_recap (non-STABLE, statement_timeout 60s), schema guard excluded_components/sales_checkpoints, regex \ypasuruan\y, serta GRANT + reload schema cache.'
-    )
-    ON CONFLICT (migration_key) DO UPDATE
-      SET applied_at = EXCLUDED.applied_at,
-          notes = EXCLUDED.notes;
+    SELECT c.column_name INTO v_note_col
+    FROM information_schema.columns c
+    WHERE c.table_schema = 'public'
+      AND c.table_name = 'hris_feature_migrations'
+      AND c.column_name IN ('notes', 'note')
+    ORDER BY CASE WHEN c.column_name = 'notes' THEN 0 ELSE 1 END
+    LIMIT 1;
+
+    IF v_note_col IS NOT NULL THEN
+      EXECUTE format(
+        'INSERT INTO public.hris_feature_migrations (migration_key, applied_at, %I) VALUES ($1, now(), $2) ' ||
+        'ON CONFLICT (migration_key) DO UPDATE SET applied_at = EXCLUDED.applied_at, %I = EXCLUDED.%I',
+        v_note_col, v_note_col, v_note_col
+      )
+      USING
+        '20261211_fix_incentive_recap_rpc_timeout_and_guards',
+        'Perbaikan RPC hr_get_incentive_employee_recap (non-STABLE, statement_timeout 60s), schema guard excluded_components/sales_checkpoints, regex \ypasuruan\y, serta GRANT + reload schema cache.';
+    ELSE
+      INSERT INTO public.hris_feature_migrations (migration_key, applied_at)
+      VALUES ('20261211_fix_incentive_recap_rpc_timeout_and_guards', now())
+      ON CONFLICT (migration_key) DO UPDATE
+        SET applied_at = EXCLUDED.applied_at;
+    END IF;
   END IF;
 END
 $$;

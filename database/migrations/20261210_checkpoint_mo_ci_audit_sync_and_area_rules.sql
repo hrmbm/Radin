@@ -98,6 +98,7 @@ DECLARE
   v_today date := (v_now AT TIME ZONE 'Asia/Jakarta')::date;
   v_emp_key text;
   v_next_seq bigint;
+  v_prev_coord text;
   v_type text := upper(btrim(coalesce(p_checkpoint_type, 'MO')));
   v_start text := btrim(coalesce(p_start_from, ''));
   v_mode text := btrim(coalesce(p_transport_mode, ''));
@@ -117,9 +118,6 @@ BEGIN
     v_type := 'MO';
   END IF;
 
-  IF v_start = '' THEN
-    RAISE EXCEPTION 'Kolom Start dari wajib diisi.' USING ERRCODE = '22023';
-  END IF;
   IF p_lat IS NULL OR p_lon IS NULL OR abs(p_lat) > 90 OR abs(p_lon) > 180 OR (p_lat = 0 AND p_lon = 0) THEN
     RAISE EXCEPTION 'Koordinat GPS Tiba di wajib valid.' USING ERRCODE = '22023';
   END IF;
@@ -149,6 +147,32 @@ BEGIN
   v_coord := trim(to_char(p_lat, 'FM990.000000')) || ', ' || trim(to_char(p_lon, 'FM990.000000'));
 
   PERFORM pg_advisory_xact_lock(hashtext('sales_checkpoint_daily:' || v_type || ':' || v_emp_key || ':' || v_today::text));
+
+  SELECT COALESCE(
+           NULLIF(btrim(sc.arrived_coord), ''),
+           CASE
+             WHEN sc.latitude IS NOT NULL AND sc.longitude IS NOT NULL AND NOT (sc.latitude = 0 AND sc.longitude = 0)
+             THEN trim(to_char(sc.latitude, 'FM990.000000')) || ', ' || trim(to_char(sc.longitude, 'FM990.000000'))
+             ELSE NULL
+           END
+         )
+  INTO v_prev_coord
+  FROM public.sales_checkpoints sc
+  WHERE upper(btrim(sc.employee_id)) = v_emp_key
+    AND sc.checkpoint_date = v_today
+    AND upper(coalesce(sc.checkpoint_type, 'MO')) = v_type
+    AND upper(coalesce(sc.status, '')) <> 'DIBATALKAN'
+    AND upper(coalesce(sc.cancel_status, '')) <> 'DISETUJUI'
+  ORDER BY sc.checkpoint_at DESC NULLS LAST, sc.sequence_no DESC NULLS LAST, sc.created_at DESC NULLS LAST
+  LIMIT 1;
+
+  IF NULLIF(btrim(coalesce(v_prev_coord, '')), '') IS NOT NULL THEN
+    v_start := btrim(v_prev_coord);
+  END IF;
+
+  IF v_start = '' THEN
+    RAISE EXCEPTION 'Kolom Start dari wajib diisi.' USING ERRCODE = '22023';
+  END IF;
 
   SELECT COALESCE(MAX(sc.sequence_no), 0) + 1
   INTO v_next_seq
@@ -764,6 +788,34 @@ $function$;
 -- ============================================================================
 -- 4. Perhitungan Insentif: Sinkronisasi Beda Area Clock-In/Out & PM Pasuruan (Absensi + Checkpoint)
 -- ============================================================================
+ALTER TABLE IF EXISTS public.incentive_employee_exclusions
+  ADD COLUMN IF NOT EXISTS excluded_components jsonb NOT NULL DEFAULT '["ALL"]'::jsonb;
+
+UPDATE public.incentive_employee_exclusions
+SET excluded_components = '["ALL"]'::jsonb
+WHERE is_excluded = true
+  AND (
+    excluded_components IS NULL
+    OR jsonb_typeof(excluded_components) <> 'array'
+    OR jsonb_array_length(excluded_components) = 0
+  );
+
+ALTER TABLE IF EXISTS public.sales_checkpoints
+  ADD COLUMN IF NOT EXISTS checkpoint_type text NOT NULL DEFAULT 'MO',
+  ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'DISETUJUI',
+  ADD COLUMN IF NOT EXISTS cancel_status text,
+  ADD COLUMN IF NOT EXISTS checkpoint_date date,
+  ADD COLUMN IF NOT EXISTS checkpoint_at timestamptz,
+  ADD COLUMN IF NOT EXISTS created_at timestamptz DEFAULT now(),
+  ADD COLUMN IF NOT EXISTS note text DEFAULT '';
+
+UPDATE public.sales_checkpoints
+SET checkpoint_date = COALESCE(
+  checkpoint_date,
+  (timezone('Asia/Jakarta', COALESCE(checkpoint_at, created_at, now())))::date
+)
+WHERE checkpoint_date IS NULL;
+
 CREATE OR REPLACE FUNCTION public.hris_incentive_calculate(
   p_start_date date,
   p_end_date date,
@@ -773,6 +825,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'pg_catalog', 'public'
+SET statement_timeout TO '60s'
 AS $$
 DECLARE
   v_formula public.incentive_formula_versions%ROWTYPE;
@@ -1536,6 +1589,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'pg_catalog', 'public'
+SET statement_timeout TO '60s'
 AS $$
 DECLARE
   v_emp public.karyawan;
@@ -1694,17 +1748,33 @@ $$;
 -- 6. Ledger Migrasi
 -- ============================================================================
 DO $$
+DECLARE
+  v_note_col text;
 BEGIN
   IF to_regclass('public.hris_feature_migrations') IS NOT NULL THEN
-    INSERT INTO public.hris_feature_migrations (migration_key, applied_at, notes)
-    VALUES (
-      '20261210_checkpoint_mo_ci_audit_sync_and_area_rules',
-      now(),
-      'Checkpoint MO & CI tanpa approval, aturan beda area Clock In/Out, serta Ekstra Transport PM Pasuruan via Absensi/Checkpoint'
-    )
-    ON CONFLICT (migration_key) DO UPDATE
-      SET applied_at = EXCLUDED.applied_at,
-          notes = EXCLUDED.notes;
+    SELECT c.column_name INTO v_note_col
+    FROM information_schema.columns c
+    WHERE c.table_schema = 'public'
+      AND c.table_name = 'hris_feature_migrations'
+      AND c.column_name IN ('notes', 'note')
+    ORDER BY CASE WHEN c.column_name = 'notes' THEN 0 ELSE 1 END
+    LIMIT 1;
+
+    IF v_note_col IS NOT NULL THEN
+      EXECUTE format(
+        'INSERT INTO public.hris_feature_migrations (migration_key, applied_at, %I) VALUES ($1, now(), $2) ' ||
+        'ON CONFLICT (migration_key) DO UPDATE SET applied_at = EXCLUDED.applied_at, %I = EXCLUDED.%I',
+        v_note_col, v_note_col, v_note_col
+      )
+      USING
+        '20261210_checkpoint_mo_ci_audit_sync_and_area_rules',
+        'Checkpoint MO & CI tanpa approval, aturan beda area Clock In/Out, serta Ekstra Transport PM Pasuruan via Absensi/Checkpoint';
+    ELSE
+      INSERT INTO public.hris_feature_migrations (migration_key, applied_at)
+      VALUES ('20261210_checkpoint_mo_ci_audit_sync_and_area_rules', now())
+      ON CONFLICT (migration_key) DO UPDATE
+        SET applied_at = EXCLUDED.applied_at;
+    END IF;
   END IF;
 END
 $$;

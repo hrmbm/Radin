@@ -469,3 +469,201 @@ test('Excel column header filter & smart value comparison helpers sort Rp curren
   assert.ok(/rhExcelFilterPop/.test(indexHtml), 'Missing rhExcelFilterPop');
 });
 
+test('SQL 20261211 fixes incentive recap RPC timeout, Pasuruan boundary, schema guards & hris_feature_migrations columns', () => {
+  const sql20261210 = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261210_checkpoint_mo_ci_audit_sync_and_area_rules.sql'),
+    'utf8'
+  );
+  const sql20261211 = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261211_fix_incentive_recap_rpc_timeout_and_guards.sql'),
+    'utf8'
+  );
+
+  [sql20261210, sql20261211].forEach((sql) => {
+    const sqlNoComments = sql.replace(/--[^\n]*/g, '');
+    assert.equal(/\\bpasuruan\\b/i.test(sqlNoComments), false, 'SQL must NOT use POSIX backspace \\bpasuruan\\b');
+    assert.match(sqlNoComments, /\\ypasuruan\\y/i);
+    assert.equal(/hris_feature_migrations\s*\(\s*migration_key\s*,\s*note\s*\)/i.test(sqlNoComments), false, 'SQL must NOT insert into nonexistent note column');
+  });
+
+  assert.match(sql20261211, /excluded_components/);
+  assert.match(sql20261211, /sales_checkpoints/);
+  assert.match(sql20261211, /SET\s+statement_timeout\s+TO\s+'60s'/i);
+  assert.match(sql20261211, /GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+public\.hr_get_incentive_employee_recap/i);
+  assert.match(sql20261211, /NOTIFY\s+pgrst\s*,\s*'reload schema'/i);
+  assert.match(sql20261211, /notes/i);
+});
+
+test('Pure date helpers format dates, timestamps, periods, and Personal File XLSX exports in dd-mm-yyyy', () => {
+  const dateCtx = loadSlice('function rhFormatDateDmy(', 'function rhUpdateManageSelection(');
+  assert.equal(dateCtx.rhFormatDateDmy('2026-12-08'), '08-12-2026');
+  assert.equal(dateCtx.rhFormatDateDmy('8/12/2026'), '08-12-2026');
+  assert.equal(dateCtx.rhFormatDateDmy('2026-12-08T03:05:00Z'), '08-12-2026');
+  assert.equal(dateCtx.rhFormatDateDmy(''), '—');
+  assert.equal(dateCtx.rhFormatDateDmy(null, ''), '');
+
+  assert.equal(dateCtx.rhFormatDateTimeDmy('2026-12-08T03:05:00Z'), '08-12-2026 10:05');
+  assert.equal(
+    dateCtx.rhFormatDateTimeDmy('2026-12-08 09:15:30', { seconds: true, wib: true }),
+    '08-12-2026 09:15:30 WIB'
+  );
+  assert.equal(dateCtx.rhFormatPeriodRangeDmy('2026-11-06', '2026-12-05'), '06-11-2026 s.d. 05-12-2026');
+
+  const bounds = dateCtx.rhMonthBoundsDmy('2026-12');
+  assert.deepEqual(
+    {
+      from: bounds.from,
+      to: bounds.to,
+      fromDmy: bounds.fromDmy,
+      toDmy: bounds.toDmy,
+      label: bounds.label
+    },
+    {
+      from: '2026-11-06',
+      to: '2026-12-05',
+      fromDmy: '06-11-2026',
+      toDmy: '05-12-2026',
+      label: '06-11-2026 s.d. 05-12-2026'
+    }
+  );
+
+  const exportCtx = loadSlice('function rhBuildPersonalFileExportRows(', 'function rhBranchKeyPure(');
+  const rows = exportCtx.rhBuildPersonalFileExportRows(
+    [
+      {
+        nik: 'RH-100',
+        nama: 'Budi Santoso',
+        birth_date: '1992-04-15',
+        join_date: '2022-01-10',
+        contract_end_date: '2027-01-10'
+      }
+    ],
+    {},
+    {}
+  );
+  assert.equal(rows.length, 2);
+  const hdr = rows[0];
+  const row = rows[1];
+  assert.equal(row[hdr.indexOf('Tanggal Lahir')], '15-04-1992');
+  assert.equal(row[hdr.indexOf('Tanggal Bergabung')], '10-01-2022');
+  assert.equal(row[hdr.indexOf('Akhir Kontrak')], '10-01-2027');
+  assert.match(row[hdr.indexOf('Masa Kerja')], /\d+ tahun \d+ bulan \d+ hari/);
+});
+
+test('Incentive RPC fallback, period chips, filter Apply button contrast, and Clean UI markers hold', () => {
+  // Frontend RPC fallback helper & both callers
+  assert.match(indexHtml, /function rhFetchIncentiveEmployeeRecap\(params\)/);
+  assert.match(indexHtml, /hr_get_incentive_employee_recap__base/);
+  assert.match(indexHtml, /function loadIncentiveEmployeeRecap\(\)[\s\S]{0,1200}rhFetchIncentiveEmployeeRecap\(/);
+  assert.match(indexHtml, /function loadIncentiveAuditRecap\(\)[\s\S]{0,1200}rhFetchIncentiveEmployeeRecap\(/);
+
+  // Period chips on period-bound tables
+  [
+    'rkAttMonitorPeriod',
+    'rkSalesPeriod',
+    'rkCiPeriod',
+    'rkCalPeriod',
+    'rkCutiPeriod',
+    'rkSummaryPeriod',
+    'rkLogPeriod',
+    'rkReimRecapRange',
+    'Kontrak Berakhir (60 Hari)</h3><span class="rk-period-chip">',
+    'Rekap Insentif Karyawan</h3><span class="rk-period-chip">'
+  ].forEach((token) => {
+    assert.ok(indexHtml.includes(token), `Missing period chip token: ${token}`);
+  });
+
+  // Explicit high-contrast CSS for Terapkan button inside document.body popover
+  assert.match(indexHtml, /\.rh-xl-pop \.rk-mini\.primary\s*\{[\s\S]*?#007850\s*!important[\s\S]*?#FFFFFF\s*!important/);
+
+  // Clean UI: helper/guide DOM blocks removed from render templates
+  assert.equal(indexHtml.includes('class="rk-pin-intro"'), false, 'Pin intro guide copy should be removed');
+  assert.equal(indexHtml.includes('class="rk-pin-help"'), false, 'Pin help guide box should be removed');
+  assert.equal(indexHtml.includes('class="rk-mitra-subordinate-note"'), false, 'Mitra subordinate guide copy should be removed');
+  assert.equal(indexHtml.includes('id="rkCalSyncNote"'), false, 'Idle calendar sync note element should be removed');
+});
+
+test('Checkpoint CP2, CP3+ locks Start dari strictly to previous checkpoint coordinate in frontend & SQL', () => {
+  const ctx = loadSlice('var RH_STANDARD_AREAS = [', 'function rhUpdateManageSelection(');
+  const today = '2026-12-08';
+
+  // CP1 (no prior active checkpoint) -> empty (editable)
+  assert.equal(ctx.rhResolveNextCheckpointStartFrom([], today, 'MO', 'RH01'), '');
+  assert.equal(
+    ctx.rhResolveNextCheckpointStartFrom(
+      [{ id: 'cp0', employee_id: 'RH01', checkpoint_type: 'MO', checkpoint_date: today, status: 'DIBATALKAN', latitude: -7.2, longitude: 112.7 }],
+      today,
+      'MO',
+      'RH01'
+    ),
+    ''
+  );
+
+  // CP2 -> must return CP1 coordinate even if company_firm is present (never company_firm)
+  const cp1 = {
+    id: 'cp1',
+    employee_id: 'RH01',
+    checkpoint_type: 'MO',
+    checkpoint_date: today,
+    checkpoint_at: '2026-12-08T09:00:00+07:00',
+    sequence_no: 1,
+    company_firm: 'PT Maju Jaya',
+    latitude: -7.250000,
+    longitude: 112.740000,
+    arrived_coord: '-7.250000, 112.740000',
+    status: 'DISETUJUI'
+  };
+  assert.equal(
+    ctx.rhResolveNextCheckpointStartFrom([cp1], today, 'MO', 'RH01'),
+    '-7.250000, 112.740000'
+  );
+  // Different checkpoint type or employee remains CP1 -> ''
+  assert.equal(ctx.rhResolveNextCheckpointStartFrom([cp1], today, 'CI', 'RH01'), '');
+  assert.equal(ctx.rhResolveNextCheckpointStartFrom([cp1], today, 'MO', 'RH02'), '');
+
+  // CP3 -> must return CP2 coordinate even if CP2 only has lat/lon
+  const cp2 = {
+    id: 'cp2',
+    employee_id: 'RH01',
+    checkpoint_type: 'MO',
+    checkpoint_date: today,
+    checkpoint_at: '2026-12-08T11:30:00+07:00',
+    sequence_no: 2,
+    company_firm: 'CV Klien Dua',
+    latitude: -7.289123,
+    longitude: 112.734567,
+    status: 'DISETUJUI'
+  };
+  assert.equal(
+    ctx.rhResolveNextCheckpointStartFrom([cp1, cp2], today, 'MO', 'RH01'),
+    '-7.289123, 112.734567'
+  );
+
+  // If CP2 is cancelled, CP2 next start falls back to CP1 coordinate
+  const cp2Cancelled = Object.assign({}, cp2, { status: 'DIBATALKAN' });
+  assert.equal(
+    ctx.rhResolveNextCheckpointStartFrom([cp1, cp2Cancelled], today, 'MO', 'RH01'),
+    '-7.250000, 112.740000'
+  );
+
+  // Frontend locks #cpStartFrom readonly & enforces lockedPrevStart on submitCheckpoint
+  assert.match(indexHtml, /#s-checkpoint \.cp-field input\[readonly\],#s-checkpoint \.cp-field input\.cp-input-locked/);
+  assert.match(indexHtml, /function applyCheckpointAutoStartFrom\(rows, force\)[\s\S]{0,800}startEl\.readOnly\s*=\s*true[\s\S]{0,300}cp-input-locked/);
+  assert.match(indexHtml, /function submitCheckpoint\(\)[\s\S]{0,1600}lockedPrevStart\s*=\s*rhResolveNextCheckpointStartFrom/);
+
+  // Both SQL migrations enforce v_prev_coord on rh_submit_checkpoint
+  const sql20261210 = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261210_checkpoint_mo_ci_audit_sync_and_area_rules.sql'),
+    'utf8'
+  );
+  const sql20261211 = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261211_fix_incentive_recap_rpc_timeout_and_guards.sql'),
+    'utf8'
+  );
+  [sql20261210, sql20261211].forEach((sql) => {
+    assert.match(sql, /INTO\s+v_prev_coord[\s\S]{0,600}IF\s+NULLIF\(btrim\(coalesce\(v_prev_coord,\s*''\)\),\s*''\)\s+IS\s+NOT\s+NULL\s+THEN\s+v_start\s*:=\s*btrim\(v_prev_coord\)/i);
+  });
+});
+
+
+

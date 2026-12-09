@@ -375,17 +375,45 @@ Dokumen ini mencatat seluruh **rencana kerja**, **hasil baca/analisa**, dan **se
    - Memetakan titik-titik teks panduan berlebih (*helper/guide notes*) yang siap dibersihkan (Clean UI).
    - Memetakan batasan VM slice testing di `/tests/pure-logic.test.mjs` (baris `307–308`, `376`, `457`).
 
-#### B. Apa Saja yang BELUM Selesai Dilakukan (Pending / Backlog)
-1. **Frontend `/index.html` Belum Diubah di Disk**:
-   - **RPC Fallback & Error Handling**: Penambahan helper fallback `rhFetchIncentiveEmployeeRecap` (`hr_get_incentive_employee_recap` -> fallback `hr_get_incentive_employee_recap__base`) serta pemunculan kode/pesan error asli backend `[code]` jika gagal pada Rekap Insentif & Audit Insentif belum disuntikkan ke file.
-   - **Standardisasi Format Tanggal `dd-mm-yyyy`**: Fungsi helper global `rhFormatDateDmy`, `rhFormatDateTimeDmy`, `rhFormatPeriodRangeDmy`, `rhMonthBoundsDmy` dan standardisasi pemanggilan di baris-baris tampilan tabel/modal/notifikasi/cetak belum diaplikasikan ke file.
-   - **Badge / Chip Rentang Periode**: Elemen `<div class="rk-table-card-head">...<span class="rk-period-chip">...</span></div>` pada seluruh 14 tabel berperiode belum disuntikkan ke file.
-   - **Perbaikan CSS Tombol "Terapkan" Filter Popover**: Penguncian warna tegas (`background: #007850 !important; color: #FFFFFF !important; border-color: #007850 !important;`) untuk `.rh-xl-pop .rk-mini.primary` pada popover yang terpasang di `document.body` belum disimpan ke file.
-   - **Clean UI**: Pembersihan teks panduan redundan (seperti `.rk-mitra-subordinate-note`, `#rkCalSyncNote`, `#rkSigNotice` idle, `#rkReimbursementLimitNote` idle, `#rkFormulaNote` idle, catatan panduan pengecualian insentif, dan panduan ubah PIN) belum dihapus dari file.
-2. **Pengujian `/tests/pure-logic.test.mjs` Belum Diperbarui**:
-   - Assertion baru untuk memverifikasi migrasi SQL `20261211` (kolom `notes`, tidak ada `note`, `\ypasuruan\y`, `statement_timeout TO '60s'`), helper format `dd-mm-yyyy`, warna CSS tombol filter, fallback RPC, dan keberadaan chip periode belum ditambahkan ke test suite.
-3. **Eksekusi Pengujian & Verifikasi Akhir**:
-   - `node --check` syntax check dan `node --test tests/pure-logic.test.mjs` belum dijalankan untuk memvalidasi perubahan frontend.
-   - `compile_applet` & `lint_applet` serta verifikasi HTTP live dev server pada port 3000 belum dilakukan.
+#### B. Daftar Pekerjaan Sisa Segmen 13B — Seluruhnya Diselesaikan di Segmen 14
+- Seluruh backlog pada `/index.html`, `/tests/pure-logic.test.mjs`, dan eksekusi pengujian akhir kini telah **selesai dikerjakan dan terverifikasi** pada **Segmen 14** di bawah ini.
 
+### Segmen 14 — Implementasi Frontend v14.21, Pengujian Unit & Verifikasi Akhir (Selesai)
+- **Sub-Segmen 14A (Helper Tanggal Global `dd-mm-yyyy` & Ekspor Personal File)**:
+  - Menambahkan helper murni global `rhFormatDateDmy`, `rhFormatDateTimeDmy`, `rhFormatPeriodRangeDmy`, dan `rhMonthBoundsDmy` di `/index.html` (`8270–8362`) beserta ekspor ke `window` agar dapat dipakai oleh modul maupun blok skrip klasik serta diuji terisolasi lewat `vm`.
+  - Memperbarui `rhBuildPersonalFileExportRows` (`5350–5505`) dengan helper lokal `dateDmy` agar sel tanggal ekspor `.xlsx` Personal File (`Tanggal Lahir`, `Tanggal Bergabung`, `Tanggal Mutasi`, `Awal Kontrak`, `Akhir Kontrak`, `Tanggal Akhir Status Kerja`, riwayat keluarga/pendidikan/jabatan/kontrak) tampil sebagai `dd-mm-yyyy` sementara perhitungan `Masa Kerja` tetap memakai ISO `joinIso`.
+- **Sub-Segmen 14B (Fallback RPC Insentif & Penampilan Error Backend Asli)**:
+  - Menambahkan `rhFetchIncentiveEmployeeRecap(params)` (`23022–23040`) yang memanggil `hr_get_incentive_employee_recap`, fallback otomatis ke `hr_get_incentive_employee_recap__base` bila timeout/belum tersedia, serta meneruskan pesan `[code] message` dari `window.__RH_OPTIONAL_RPC_LAST_ERROR`.
+  - Memperbarui `loadIncentiveEmployeeRecap` (`28575`) dan `loadIncentiveAuditRecap` (`29630`) agar memakai `rhFetchIncentiveEmployeeRecap` dan menampilkan pesan error asli apabila gagal.
+- **Sub-Segmen 14C (Standardisasi Tanggal `dd-mm-yyyy` & Chip `Periode: dd-mm-yyyy s.d. dd-mm-yyyy` di 14 Tabel Berperiode)**:
+  - Menstandarisasi tampilan tanggal/waktu (`dd-mm-yyyy` / `dd-mm-yyyy HH:MM`) pada layar mobile & approval inbox, monitoring absensi (beserta kunci sort ISO mentah di `summaryV10Filtered` dan `attMonFilteredRows`), checkpoint MO/CI, aturan absensi & jadwal berlaku, kalender kerja, rekap cuti/time off (`desktopCutiRequestedDate`, `desktopCutiStageTime`), manajemen data, log aktivitas, laporan HR bulanan (`paintLap` dengan rentang kalender `01` s.d. akhir bulan), rincian & cetak slip insentif (`incentiveEmployeeDetailTable`, `incentiveEmployeePrintPages`, `incentiveLedgerDate`, `printIncentiveReimbursement`), rekap reimbursement, profil saya, notifikasi approval desktop, serta log migrasi (`migAppendLog`, `migFormatTimestampWib`). Input `<input type="date">`, parameter RPC, nama file ekspor, dan sort key internal tetap memakai format ISO.
+  - Menyematkan chip `.rk-table-card-head` / `.rk-period-chip` (`Periode: dd-mm-yyyy s.d. dd-mm-yyyy`) pada seluruh **14 tabel berperiode** termasuk yang rentangnya otomatis/read-only (Dashboard Kontrak Berakhir 60 Hari, Manajemen Data, Monitoring Absensi + modal detail metrik, Checkpoint Sales MO, Checkpoint CI, Kalender Kerja, Rekap Time Off, Laporan Absensi, Log Aktivitas, Laporan HR Bulanan, Rekap Insentif Karyawan, Rekap Reimbursement, dan kedua tabel Audit Insentif), diperbarui dinamis saat data dimuat ulang.
+- **Sub-Segmen 14D (Perbaikan Kontras Tombol Filter `Terapkan` & Clean UI)**:
+  - Menambahkan aturan CSS eksplisit pada `.rh-xl-pop .rk-mini.primary` dan `:hover` (`#007850 !important` / `#FFFFFF !important`, plus `.rk-mini.ghost` agar tombol tetap kontras meski popover `#rhExcelFilterPop` terpasang di `document.body` di luar `#rhDesk`).
+  - Menerapkan pembersihan UI (Clean UI): menghapus teks panduan yang tidak perlu (`.rk-pin-intro`, `.rk-pin-help`, `.rk-mitra-subordinate-note`, teks intro Pengecualian Insentif, teks penjelasan tanda kurung Audit Komponen), menghapus `#rkCalSyncNote`, serta menghilangkan catatan idle pada `#rkSigNotice`, `#rkReimbursementLimitNote`, `#rkFormulaNote`, dan `#rkIncEmpNotice` (didukung aturan `.rk-incentive-note:empty { display: none; }`) sembari tetap mempertahankan pesan error/peringatan aktif.
+- **Sub-Segmen 14E (Pengujian Unit & Verifikasi Akhir Aplikasi)**:
+  - Memperbarui `/tests/pure-logic.test.mjs` untuk memverifikasi `/database/migrations/20261211_fix_incentive_recap_rpc_timeout_and_guards.sql` & `20261210` (guard kolom `notes` pada `hris_feature_migrations`, `\ypasuruan\y`, `excluded_components`, `sales_checkpoints`, `statement_timeout TO '60s'`, `GRANT EXECUTE`, `NOTIFY pgrst`), helper murni `rhFormatDateDmy`/`rhFormatDateTimeDmy`/`rhFormatPeriodRangeDmy`/`rhMonthBoundsDmy`, format `dd-mm-yyyy` pada `rhBuildPersonalFileExportRows`, fallback RPC `rhFetchIncentiveEmployeeRecap`, seluruh chip `.rk-period-chip`, CSS kontras tombol `Terapkan`, dan penghapusan DOM panduan Clean UI.
+  - Hasil eksekusi verifikasi:
+    - `node --check sw.js` & `node --check server.js`: Lolos tanpa error sintaks.
+    - `node --test --test-reporter=spec tests/pure-logic.test.mjs`: **16/16 Passed (0 Failed)** (termasuk parsing `vm.Script` untuk seluruh `<script>` inline di `/index.html`).
+    - `compile_applet`: Build berhasil (`Build succeeded - the applet is compiled`).
+    - `lint_applet`: Linting berhasil (`node --check server.js`).
+    - Verifikasi HTTP lokal (`GET http://127.0.0.1:3000/`): **200 OK**.
 
+### Segmen 15 — Penguncian Field `Start dari` pada Checkpoint 2, 3, dan Seterusnya (Selesai)
+- **Sub-Segmen 15A (Analisa Alur Frontend & Backend Checkpoint)**:
+  - Membaca `/index.html` (`2944–2958`, `3640–3717`, `7740–8075`, `14141–14690`) dan `/database/migrations/20261210_checkpoint_mo_ci_audit_sync_and_area_rules.sql` (`72–250`).
+  - Ditemukan dua penyebab utama:
+    1. Fungsi `rhResolveNextCheckpointStartFrom` sebelumnya mengembalikan `latest.companyFirm || latest.arrivedCoord || ''`, sehingga pada Checkpoint MO yang mengisi kolom *Firma*, nilai `Start dari` pada CP 2+ terisi nama firma, bukan koordinat tiba checkpoint sebelumnya.
+    2. Input `#cpStartFrom` tidak pernah dikunci (`readOnly`) saat berada pada CP 2, CP 3, dst., dan pengisian otomatis masih dilewati jika `dataset.userEdited === '1'`.
+- **Sub-Segmen 15B (Perbaikan Frontend `/index.html` & Clean UI)**:
+  - Memperbarui `rhResolveNextCheckpointStartFrom(rows, dateIso, checkpointType, employeeId)` agar selalu mengembalikan koordinat tiba checkpoint aktif terakhir hari yang sama (`latest.arrivedCoord` atau fallback `rhFormatCoordPair(latest.latitude, latest.longitude)`) dan mengabaikan `companyFirm`.
+  - Memperbarui `applyCheckpointAutoStartFrom`, `bindCheckpointStartTracking`, `rhEnsureCheckpointDayFresh`, `cancelCheckpointRequest` (lokal), dan `submitCheckpoint` agar pada CP 2, CP 3, dst. field `#cpStartFrom` otomatis terisi koordinat checkpoint sebelumnya, terkunci `readOnly` dengan gaya visual `.cp-input-locked` yang bersih tanpa teks panduan tambahan, langsung terbuka kembali hanya apabila seluruh checkpoint aktif hari ini dibatalkan / berganti hari, serta menyinkronkan antrean checkpoint offline secara kronologis (`checkpoint_at` menaik).
+- **Sub-Segmen 15C (Penegakan Backend SQL & Verifikasi Akhir)**:
+  - Memperbarui `public.rh_submit_checkpoint` di `/database/migrations/20261210_checkpoint_mo_ci_audit_sync_and_area_rules.sql` dan menyinkronkannya ke `/database/migrations/20261211_fix_incentive_recap_rpc_timeout_and_guards.sql`: setelah mengunci transaksi per karyawan/jenis/hari, backend memeriksa checkpoint aktif sebelumnya (`v_prev_coord`) dan menimpa `v_start` menjadi koordinat tersebut untuk CP 2, CP 3, dst.
+  - Menambahkan unit test baru pada `/tests/pure-logic.test.mjs` untuk skenario CP1 kosong/bisa diedit, CP2+ mengabaikan `company_firm` dan mengunci koordinat sebelumnya (termasuk saat CP2 dibatalkan kembali ke koordinat CP1), serta validasi SQL `v_prev_coord`.
+  - Hasil Verifikasi:
+    - `node --check sw.js` & `node --check server.js`: Lolos tanpa error sintaks.
+    - `node --test --test-reporter=spec tests/pure-logic.test.mjs`: **17/17 Passed (0 Failed)**.
+    - `compile_applet` & `lint_applet`: Lolos bersih.
+    - Verifikasi HTTP `GET http://127.0.0.1:3000/`: **200 OK**.

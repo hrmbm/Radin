@@ -2763,6 +2763,10 @@ body.rk-printing-incentive .rk-incentive-print-page h2 { margin: 7px 0 4px; }
   body.rh-desk-on .rk-incentive-table th, body.rh-desk-on .rk-incentive-table td { padding:9px 10px; border-bottom:1px solid #E2EAE4; text-align:left; vertical-align:top; }
   body.rh-desk-on .rk-incentive-table th { background:#F1F7F3; white-space:nowrap; }
   body.rh-desk-on .rk-incentive-note { background:#FFF8E9; border-left:3px solid #B77932; padding:10px 12px; color:#75521A; font-size:12px; border-radius:5px; }
+  body.rh-desk-on .rk-incentive-note:empty { display:none !important; }
+  body.rh-desk-on .rk-table-card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  body.rh-desk-on .rk-table-card-head h3 { margin:0; font-size:15px; font-weight:800; color:#1E2B23; }
+  body.rh-desk-on .rk-period-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:#EDF6F0; border:1px solid #C8E0D1; color:#0B5C3F; font-size:11.5px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums; }
 }
 .rk-incentive-print-host { display:none; }
 @media print {
@@ -2945,6 +2949,8 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 #s-checkpoint .cp-field label{font-size:12px;font-weight:750;color:#40584A}
 #s-checkpoint .cp-field input,#s-checkpoint .cp-field select,#s-checkpoint .cp-field textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--txt);font-size:14px}
 #s-checkpoint .cp-field input:focus,#s-checkpoint .cp-field select:focus,#s-checkpoint .cp-field textarea:focus{outline:none;border-color:var(--wood);box-shadow:0 0 0 3px rgba(0,120,80,.1)}
+#s-checkpoint .cp-field input[readonly],#s-checkpoint .cp-field input.cp-input-locked{background:#EFF5F1;color:#273B30;border-color:#D2E1D7;font-variant-numeric:tabular-nums;cursor:not-allowed}
+#s-checkpoint .cp-field input[readonly]:focus,#s-checkpoint .cp-field input.cp-input-locked:focus{border-color:#D2E1D7;box-shadow:none}
 #s-checkpoint .cp-gps-row{display:flex;gap:8px;align-items:stretch}
 #s-checkpoint .cp-gps-row input{flex:1;min-width:0;font-variant-numeric:tabular-nums;background:#F7FBF8}
 #s-checkpoint .cp-gps-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:10px;background:#007850;color:#fff;font-size:13px;font-weight:700;min-height:42px;white-space:nowrap}
@@ -5348,6 +5354,11 @@ function rhBuildPersonalFileExportRows(employees, extraByNik, directoryByNik) {
     var m = String(v).match(/^(\d{4}-\d{2}-\d{2})/);
     return m ? m[1] : String(v).trim();
   }
+  function dateDmy(v) {
+    var iso = dateIso(v);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso.slice(8, 10) + '-' + iso.slice(5, 7) + '-' + iso.slice(0, 4);
+    return typeof rhFormatDateDmy === 'function' ? rhFormatDateDmy(v, '') : iso;
+  }
   function workingPeriodText(joinIso) {
     var iso = dateIso(joinIso);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
@@ -5402,9 +5413,10 @@ function rhBuildPersonalFileExportRows(employees, extraByNik, directoryByNik) {
         if (extraProfile[k] !== null && extraProfile[k] !== undefined && String(extraProfile[k]).trim() !== '') emp[k] = extraProfile[k];
       });
     }
-    var joinDate = dateIso(pick(emp, ['joinDate', 'join_date', 'tanggalBergabung']));
-    var contractEnd = dateIso(pick(emp, ['contractEndDate', 'contract_end_date']));
-    var endEmpDate = dateIso(pick(emp, ['end_employment_status_date', 'endEmploymentStatusDate'])) || contractEnd;
+    var joinIso = dateIso(pick(emp, ['joinDate', 'join_date', 'tanggalBergabung']));
+    var joinDate = dateDmy(joinIso);
+    var contractEnd = dateDmy(pick(emp, ['contractEndDate', 'contract_end_date']));
+    var endEmpDate = dateDmy(pick(emp, ['end_employment_status_date', 'endEmploymentStatusDate'])) || contractEnd;
     var atasanId = pick(emp, ['atasanId', 'approval_line_id', 'approvalLineId', 'manager_employee_id']);
     var atasanNama = pick(emp, ['atasanNama', 'approval_line_name', 'approvalLineName', 'manager_name', 'direct_manager']);
     if (!atasanNama && atasanId && dirMap[atasanId]) {
@@ -5424,7 +5436,7 @@ function rhBuildPersonalFileExportRows(employees, extraByNik, directoryByNik) {
       if (fn || fr || fp) familyArr = [{ name: fn, relationship: fr, phone: fp }];
     }
     var familyText = familyArr.map(function (f) {
-      return [pick(f, ['nama', 'name', 'full_name', 'fullName', 'family_name']), pick(f, ['relationship', 'hubungan', 'relasi', 'relation']), dateIso(pick(f, ['birth_date', 'birthDate', 'tanggal_lahir', 'tgl_lahir'])), pick(f, ['phone', 'phone_number', 'telepon', 'no_hp'])].filter(Boolean).join(' · ');
+      return [pick(f, ['nama', 'name', 'full_name', 'fullName', 'family_name']), pick(f, ['relationship', 'hubungan', 'relasi', 'relation']), dateDmy(pick(f, ['birth_date', 'birthDate', 'tanggal_lahir', 'tgl_lahir'])), pick(f, ['phone', 'phone_number', 'telepon', 'no_hp'])].filter(Boolean).join(' · ');
     }).filter(Boolean).join(' | ');
 
     var emergArr = pickArr(pack, ['emergencyContacts', 'emergency_contacts', 'emergencyContact', 'emergency_contact', 'kontakDarurat', 'kontak_darurat', 'dataKontakDarurat']);
@@ -5440,15 +5452,15 @@ function rhBuildPersonalFileExportRows(employees, extraByNik, directoryByNik) {
     }).filter(Boolean).join(' | ');
 
     var eduHist = pickArr(pack, ['educationHistory', 'education_history', 'educations', 'educationRecords', 'education_records', 'riwayatPendidikan', 'riwayat_pendidikan']).map(function (h) {
-      return [pick(h, ['education', 'qualification', 'degree', 'level', 'title', 'description', 'nama_pendidikan']), pick(h, ['institution', 'school', 'university', 'nama_instansi']), dateIso(pick(h, ['start_date', 'from_date', 'tanggal_mulai', 'mulai'])), dateIso(pick(h, ['end_date', 'to_date', 'tanggal_akhir', 'selesai']))].filter(Boolean).join(' · ');
+      return [pick(h, ['education', 'qualification', 'degree', 'level', 'title', 'description', 'nama_pendidikan']), pick(h, ['institution', 'school', 'university', 'nama_instansi']), dateDmy(pick(h, ['start_date', 'from_date', 'tanggal_mulai', 'mulai'])), dateDmy(pick(h, ['end_date', 'to_date', 'tanggal_akhir', 'selesai']))].filter(Boolean).join(' · ');
     }).filter(Boolean).join(' | ');
 
     var jobHist = pickArr(pack, ['jobHistory', 'job_history', 'riwayatJabatan', 'riwayat_jabatan', 'experienceHistory', 'experience_history', 'workExperience', 'work_experience']).map(function (h) {
-      return [pick(h, ['job_position', 'position', 'jabatan', 'title', 'description', 'nama_jabatan']), pick(h, ['company', 'organization', 'perusahaan']), dateIso(pick(h, ['start_date', 'from_date', 'tanggal_mulai', 'mulai', 'join_date'])), dateIso(pick(h, ['end_date', 'to_date', 'tanggal_akhir', 'selesai', 'contract_end_date']))].filter(Boolean).join(' · ');
+      return [pick(h, ['job_position', 'position', 'jabatan', 'title', 'description', 'nama_jabatan']), pick(h, ['company', 'organization', 'perusahaan']), dateDmy(pick(h, ['start_date', 'from_date', 'tanggal_mulai', 'mulai', 'join_date'])), dateDmy(pick(h, ['end_date', 'to_date', 'tanggal_akhir', 'selesai', 'contract_end_date']))].filter(Boolean).join(' · ');
     }).filter(Boolean).join(' | ');
 
     var contractHist = pickArr(pack, ['contractHistory', 'contract_history', 'riwayatKontrak', 'riwayat_kontrak']).map(function (h) {
-      return [pick(h, ['contract_type', 'type', 'jenis', 'description', 'status']), dateIso(pick(h, ['start_date', 'from_date', 'tanggal_mulai', 'mulai'])), dateIso(pick(h, ['end_date', 'to_date', 'tanggal_akhir', 'selesai', 'contract_end_date']))].filter(Boolean).join(' · ');
+      return [pick(h, ['contract_type', 'type', 'jenis', 'description', 'status']), dateDmy(pick(h, ['start_date', 'from_date', 'tanggal_mulai', 'mulai'])), dateDmy(pick(h, ['end_date', 'to_date', 'tanggal_akhir', 'selesai', 'contract_end_date']))].filter(Boolean).join(' · ');
     }).filter(Boolean).join(' | ');
 
     rows.push([
@@ -5457,7 +5469,7 @@ function rhBuildPersonalFileExportRows(employees, extraByNik, directoryByNik) {
       pick(emp, ['ktpNumber', 'ktp_number', 'national_id_number']),
       pick(emp, ['npwp']),
       pick(emp, ['placeOfBirth', 'place_of_birth', 'tempatLahir']),
-      dateIso(pick(emp, ['birthDate', 'birth_date', 'tanggalLahir'])),
+      dateDmy(pick(emp, ['birthDate', 'birth_date', 'tanggalLahir'])),
       formatGender(pick(emp, ['gender', 'jenisKelamin'])),
       pick(emp, ['religion', 'agama']),
       pick(emp, ['maritalStatus', 'marital_status']),
@@ -5486,9 +5498,9 @@ function rhBuildPersonalFileExportRows(employees, extraByNik, directoryByNik) {
       managerLabel,
       faceReady ? 'Terdaftar' : 'Belum',
       joinDate,
-      workingPeriodText(joinDate),
-      dateIso(pick(emp, ['transferDate', 'transfer_date'])),
-      dateIso(pick(emp, ['contractStartDate', 'contract_start_date'])),
+      workingPeriodText(joinIso),
+      dateDmy(pick(emp, ['transferDate', 'transfer_date'])),
+      dateDmy(pick(emp, ['contractStartDate', 'contract_start_date'])),
       contractEnd,
       endEmpDate,
       pick(emp, ['bpjsKesehatan', 'bpjs_kesehatan']),
@@ -5884,7 +5896,9 @@ function rhFormatManageTimeOffRow(row) {
   function fmtIsoDate(val) {
     var s = String(val || '').trim();
     var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : (s || '—');
+    if (m) return m[3] + '-' + m[2] + '-' + m[1];
+    var dmy = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+    return dmy ? (String(dmy[1]).padStart(2, '0') + '-' + String(dmy[2]).padStart(2, '0') + '-' + dmy[3]) : (s || '—');
   }
   function fmtIsoTime(val) {
     var s = String(val || '').trim();
@@ -7268,11 +7282,13 @@ function rhBuildIncentiveAuditView(rows, segmentOrSelected, employeeNik, formula
       empCountMap[nik] = 1;
       if (daySelectedVal > 0) totalEligibleCount += 1;
 
+      var rawAuditDate = String(d.date || '—').slice(0, 10);
+      var isoAuditDate = rawAuditDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
       auditRows.push({
         nik: nik,
         nama: nama,
         jobCode: jobCode,
-        date: String(d.date || '—').slice(0, 10),
+        date: isoAuditDate ? (isoAuditDate[3] + '-' + isoAuditDate[2] + '-' + isoAuditDate[1]) : rawAuditDate,
         code: stdCode,
         clockIn: d.clock_in || '—',
         clockOut: d.clock_out || '—',
@@ -7445,7 +7461,11 @@ function rhBuildSynchronizedAttendanceWorkbook(summaryRows, formulaCfg) {
       String(pick(x, ['branch','cabang'])),
       String(pick(x, ['organization','department','org'])),
       String(pick(x, ['job_position','posisi'])),
-      String(pick(x, ['date','tanggal'])).slice(0, 10),
+      (function () {
+        var s = String(pick(x, ['date','tanggal'])).slice(0, 10);
+        var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return m ? (m[3] + '-' + m[2] + '-' + m[1]) : s;
+      })(),
       String(pick(x, ['shift'])),
       String(pick(x, ['shift_code'])),
       String(pick(x, ['shift_label'])),
@@ -7717,7 +7737,7 @@ function rhFormatCheckpointDateTime(ts) {
   var d = ts instanceof Date ? ts : new Date(ts);
   if (isNaN(d.getTime())) return String(ts);
   var jkt = new Date(d.getTime() + 7 * 3600000);
-  return (jkt.getUTCMonth() + 1) + '/' + jkt.getUTCDate() + '/' + jkt.getUTCFullYear() + ' ' +
+  return String(jkt.getUTCDate()).padStart(2, '0') + '-' + String(jkt.getUTCMonth() + 1).padStart(2, '0') + '-' + jkt.getUTCFullYear() + ' ' +
     String(jkt.getUTCHours()).padStart(2, '0') + ':' + String(jkt.getUTCMinutes()).padStart(2, '0') + ':' + String(jkt.getUTCSeconds()).padStart(2, '0');
 }
 
@@ -8031,10 +8051,19 @@ function rhEnrichAttendanceSummaryRows(summaryRows, monitoringRows) {
   });
 }
 
-function rhResolveNextCheckpointStartFrom(rows, dateIso, checkpointType) {
+function rhResolveNextCheckpointStartFrom(rows, dateIso, checkpointType, employeeId) {
   var source = Array.isArray(rows) ? rows : [];
-  if (dateIso) source = rhFilterCheckpointsForDate(source, dateIso, null, checkpointType);
-  else if (checkpointType) source = rhFilterCheckpointsForType(source, checkpointType);
+  if (dateIso) source = rhFilterCheckpointsForDate(source, dateIso, employeeId || null, checkpointType);
+  else {
+    if (checkpointType) source = rhFilterCheckpointsForType(source, checkpointType);
+    if (employeeId) {
+      var targetEmp = String(employeeId).trim().toUpperCase();
+      source = source.filter(function (row, idx) {
+        var norm = (row && row.employeeId !== undefined) ? row : rhNormalizeCheckpointRow(row, idx);
+        return String(norm.employeeId || '').trim().toUpperCase() === targetEmp;
+      });
+    }
+  }
   var list = source.map(function (r, idx) {
     var norm = rhNormalizeCheckpointRow(r, idx);
     var ts = norm.timestamp ? new Date(norm.timestamp).getTime() : 0;
@@ -8050,7 +8079,11 @@ function rhResolveNextCheckpointStartFrom(rows, dateIso, checkpointType) {
     return a.idx - b.idx;
   });
   var latest = list[list.length - 1].norm;
-  return latest.companyFirm || latest.arrivedCoord || '';
+  var prevCoord = String(latest.arrivedCoord || '').trim();
+  if (!prevCoord && latest.latitude !== null && latest.longitude !== null && !(latest.latitude === 0 && latest.longitude === 0)) {
+    prevCoord = rhFormatCoordPair(latest.latitude, latest.longitude);
+  }
+  return prevCoord;
 }
 
 function rhApplyWorkRuleRowMutation(employeeAreaRules, nik, areaValue, checked, isAllToggle, standardAreaValues, defaultOptions) {
@@ -8248,6 +8281,100 @@ window.rhParseExcelSortValue = rhParseExcelSortValue;
 window.rhCompareExcelCellValues = rhCompareExcelCellValues;
 window.rhExcelFilterCollectOptions = rhExcelFilterCollectOptions;
 window.rhExcelFilterValueMatches = rhExcelFilterValueMatches;
+
+function rhFormatDateDmy(value, fallback) {
+  var fb = fallback === undefined ? '—' : fallback;
+  if (value === null || value === undefined) return fb;
+  var raw = value instanceof Date ? '' : String(value).trim();
+  if (!raw && !(value instanceof Date)) return fb;
+  if (raw && /^(?:—|–|-|n\/a|na|null|undefined)$/i.test(raw)) return fb;
+  if (raw) {
+    var iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|[\sT])/);
+    if (iso) {
+      if (/[T\s].*(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+        var parsedIso = new Date(raw);
+        if (!isNaN(parsedIso.getTime())) {
+          var jktIso = new Date(parsedIso.getTime() + 7 * 3600000);
+          return String(jktIso.getUTCDate()).padStart(2, '0') + '-' + String(jktIso.getUTCMonth() + 1).padStart(2, '0') + '-' + jktIso.getUTCFullYear();
+        }
+      }
+      return iso[3] + '-' + iso[2] + '-' + iso[1];
+    }
+    var dmy = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:\b|$)/);
+    if (dmy) {
+      var dd = Number(dmy[1]), mm = Number(dmy[2]), yy = Number(dmy[3]);
+      if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12) {
+        return String(dd).padStart(2, '0') + '-' + String(mm).padStart(2, '0') + '-' + String(yy);
+      }
+    }
+  }
+  var d = value instanceof Date ? value : new Date(raw);
+  if (isNaN(d.getTime())) return raw || fb;
+  var jkt = new Date(d.getTime() + 7 * 3600000);
+  return String(jkt.getUTCDate()).padStart(2, '0') + '-' + String(jkt.getUTCMonth() + 1).padStart(2, '0') + '-' + jkt.getUTCFullYear();
+}
+
+function rhFormatDateTimeDmy(value, opts) {
+  opts = opts || {};
+  var fb = opts.fallback === undefined ? '—' : opts.fallback;
+  if (value === null || value === undefined) return fb;
+  var raw = value instanceof Date ? '' : String(value).trim();
+  if (!raw && !(value instanceof Date)) return fb;
+  if (raw && /^(?:—|–|-|n\/a|na|null|undefined)$/i.test(raw)) return fb;
+  var sep = opts.separator || ' ';
+  var withSeconds = !!opts.seconds;
+  var suffix = opts.wib ? ' WIB' : '';
+  if (raw) {
+    var localIso = raw.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?$/);
+    if (localIso) {
+      var t = localIso[4] + ':' + localIso[5] + (withSeconds && localIso[6] ? ':' + localIso[6] : '');
+      return localIso[3] + '-' + localIso[2] + '-' + localIso[1] + sep + t + suffix;
+    }
+    var localDmy = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (localDmy) {
+      var t2 = String(localDmy[4]).padStart(2, '0') + ':' + localDmy[5] + (withSeconds && localDmy[6] ? ':' + localDmy[6] : '');
+      return String(localDmy[1]).padStart(2, '0') + '-' + String(localDmy[2]).padStart(2, '0') + '-' + localDmy[3] + sep + t2 + suffix;
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw) || /^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}$/.test(raw)) {
+      return rhFormatDateDmy(raw, fb);
+    }
+  }
+  var d = value instanceof Date ? value : new Date(raw);
+  if (isNaN(d.getTime())) return raw || fb;
+  var jkt = new Date(d.getTime() + 7 * 3600000);
+  var datePart = String(jkt.getUTCDate()).padStart(2, '0') + '-' + String(jkt.getUTCMonth() + 1).padStart(2, '0') + '-' + jkt.getUTCFullYear();
+  var timePart = String(jkt.getUTCHours()).padStart(2, '0') + ':' + String(jkt.getUTCMinutes()).padStart(2, '0') + (withSeconds ? ':' + String(jkt.getUTCSeconds()).padStart(2, '0') : '');
+  return datePart + sep + timePart + suffix;
+}
+
+function rhFormatPeriodRangeDmy(startVal, endVal) {
+  var a = rhFormatDateDmy(startVal, '');
+  var b = rhFormatDateDmy(endVal, '');
+  if (a && b) return a + ' s.d. ' + b;
+  return a || b || '—';
+}
+
+function rhMonthBoundsDmy(monthValue) {
+  var m = String(monthValue || '').trim().match(/^(\d{4})-(\d{2})$/);
+  if (!m) return null;
+  var y = Number(m[1]), mo = Number(m[2]);
+  if (mo < 1 || mo > 12) return null;
+  var start = new Date(Date.UTC(y, mo - 2, 6));
+  var end = new Date(Date.UTC(y, mo - 1, 5));
+  var fromIso = start.getUTCFullYear() + '-' + String(start.getUTCMonth() + 1).padStart(2, '0') + '-' + String(start.getUTCDate()).padStart(2, '0');
+  var toIso = end.getUTCFullYear() + '-' + String(end.getUTCMonth() + 1).padStart(2, '0') + '-' + String(end.getUTCDate()).padStart(2, '0');
+  return {
+    from: fromIso,
+    to: toIso,
+    fromDmy: rhFormatDateDmy(fromIso),
+    toDmy: rhFormatDateDmy(toIso),
+    label: rhFormatPeriodRangeDmy(fromIso, toIso)
+  };
+}
+window.rhFormatDateDmy = rhFormatDateDmy;
+window.rhFormatDateTimeDmy = rhFormatDateTimeDmy;
+window.rhFormatPeriodRangeDmy = rhFormatPeriodRangeDmy;
+window.rhMonthBoundsDmy = rhMonthBoundsDmy;
 
 function rhUpdateManageSelection(currentMap, ids, checked) {
   var next = Object.create(null);
@@ -9715,9 +9842,7 @@ function initials(n) {
 function hariID(d) { return ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][d.getDay()]; }
 function bulanID(d) { return ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][d.getMonth()]; }
 function tglID(iso) {
-  var p = iso.split('-');
-  var d = new Date(+p[0], +p[1] - 1, +p[2]);
-  return hariID(d).slice(0, 3) + ', ' + d.getDate() + ' ' + bulanID(d) + ' ' + p[0];
+  return rhFormatDateDmy(iso, String(iso || '—'));
 }
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
 function todayISO() {
@@ -11827,8 +11952,7 @@ function openAnnouncementModal() {
   if (bodyEl) bodyEl.textContent = ann.content || '-';
   if (metaEl) {
     if (ann.updatedAt) {
-      var dtTxt = '';
-      try { dtTxt = new Date(ann.updatedAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { dtTxt = ann.updatedAt; }
+      var dtTxt = rhFormatDateTimeDmy(ann.updatedAt, { separator: ' · ' });
       metaEl.textContent = 'Diperbarui ' + dtTxt + (ann.updatedBy ? ' · ' + ann.updatedBy : '');
       metaEl.style.display = '';
     } else {
@@ -14030,7 +14154,7 @@ function snapFacePhoto(v, maxDim, q) {
 }
 
 var RH_LOCAL_CHECKPOINTS_KEY = 'rh_local_checkpoints_v1';
-var CP_STATE = { type: 'MO', lat: null, lon: null, accuracy: null, coordText: '', gpsBusy: false, submitting: false, syncing: false, todayRows: [], todayDate: '' };
+var CP_STATE = { type: 'MO', lat: null, lon: null, accuracy: null, coordText: '', lockedStartFrom: '', gpsBusy: false, submitting: false, syncing: false, todayRows: [], todayDate: '' };
 
 function rhSyncCheckpointFormLayout() {
   var isCi = CP_STATE.type === 'CI';
@@ -14052,9 +14176,14 @@ function rhEnsureCheckpointDayFresh() {
     CP_STATE.lon = null;
     CP_STATE.accuracy = null;
     CP_STATE.coordText = '';
+    CP_STATE.lockedStartFrom = '';
     if ($('cpStartFrom')) {
       $('cpStartFrom').dataset.userEdited = '';
       $('cpStartFrom').value = '';
+      $('cpStartFrom').readOnly = false;
+      $('cpStartFrom').removeAttribute('readonly');
+      $('cpStartFrom').setAttribute('aria-readonly', 'false');
+      $('cpStartFrom').classList.remove('cp-input-locked');
     }
     if ($('cpArrivedCoord')) $('cpArrivedCoord').value = '';
     if ($('cpGpsStatus')) $('cpGpsStatus').textContent = '';
@@ -14144,6 +14273,7 @@ function bindCheckpointStartTracking() {
   if (!startEl || startEl.__rhTracked) return;
   startEl.__rhTracked = true;
   startEl.addEventListener('input', function() {
+    if (startEl.readOnly) return;
     startEl.dataset.userEdited = '1';
   });
 }
@@ -14151,10 +14281,31 @@ function applyCheckpointAutoStartFrom(rows, force) {
   var startEl = $('cpStartFrom');
   if (!startEl) return;
   var today = rhEnsureCheckpointDayFresh();
-  var nextVal = rhResolveNextCheckpointStartFrom(rows, today, CP_STATE.type);
-  if (!force && startEl.dataset.userEdited === '1') return;
-  if (nextVal) startEl.value = nextVal;
-  else startEl.value = '';
+  var myNik = String(S && S.user && S.user.nik || '').trim().toUpperCase();
+  var nextVal = rhResolveNextCheckpointStartFrom(rows, today, CP_STATE.type, myNik);
+  CP_STATE.lockedStartFrom = nextVal || '';
+  if (nextVal) {
+    startEl.value = nextVal;
+    startEl.readOnly = true;
+    startEl.setAttribute('readonly', 'readonly');
+    startEl.setAttribute('aria-readonly', 'true');
+    startEl.classList.add('cp-input-locked');
+    startEl.dataset.userEdited = '';
+    return;
+  }
+  var wasLocked = !!startEl.readOnly || startEl.classList.contains('cp-input-locked');
+  startEl.readOnly = false;
+  startEl.removeAttribute('readonly');
+  startEl.setAttribute('aria-readonly', 'false');
+  startEl.classList.remove('cp-input-locked');
+  if (wasLocked) {
+    startEl.value = '';
+    startEl.dataset.userEdited = '';
+  } else if (force) {
+    startEl.value = '';
+  } else if (startEl.dataset.userEdited !== '1') {
+    startEl.value = '';
+  }
 }
 function getLocalTodayCheckpointsForUser(checkpointType) {
   var today = rhEnsureCheckpointDayFresh();
@@ -14266,6 +14417,10 @@ function rhSyncPendingLocalCheckpoints() {
     if (!isLocal) return false;
     var eNik = String(r.employee_id || r.nik || '').trim().toUpperCase();
     return !myNik || !eNik || eNik === myNik;
+  }).sort(function(a, b) {
+    var ta = new Date(a.checkpoint_at || a.timestamp || a.created_at || 0).getTime() || 0;
+    var tb = new Date(b.checkpoint_at || b.timestamp || b.created_at || 0).getTime() || 0;
+    return ta - tb;
   });
   if (!pending.length) return Promise.resolve(0);
   CP_STATE.syncing = true;
@@ -14352,6 +14507,7 @@ function cancelCheckpointRequest(id, fromDesktop) {
     rhRemoveLocalCheckpointById(id);
     CP_STATE.todayRows = (CP_STATE.todayRows || []).filter(function (r) { return String(r.id || '') !== id; });
     renderTodayCheckpoints(CP_STATE.todayRows);
+    applyCheckpointAutoStartFrom(CP_STATE.todayRows, true);
     toast('Checkpoint lokal dibatalkan.');
     return Promise.resolve({ ok: true });
   }
@@ -14424,7 +14580,21 @@ function submitCheckpoint() {
     toast('Fitur Checkpoint tidak diizinkan untuk peran Anda.');
     return;
   }
-  var startFrom = ($('cpStartFrom') ? $('cpStartFrom').value.trim() : '');
+  var activeTodayRows = rhFilterCheckpointsForDate(
+    (Array.isArray(CP_STATE.todayRows) ? CP_STATE.todayRows : []).concat(getLocalTodayCheckpointsForUser(CP_STATE.type)),
+    today,
+    myNik,
+    CP_STATE.type
+  );
+  var lockedPrevStart = rhResolveNextCheckpointStartFrom(activeTodayRows, today, CP_STATE.type, myNik);
+  var startFrom = lockedPrevStart || ($('cpStartFrom') ? $('cpStartFrom').value.trim() : '');
+  if (lockedPrevStart && $('cpStartFrom')) {
+    $('cpStartFrom').value = lockedPrevStart;
+    $('cpStartFrom').readOnly = true;
+    $('cpStartFrom').setAttribute('readonly', 'readonly');
+    $('cpStartFrom').setAttribute('aria-readonly', 'true');
+    $('cpStartFrom').classList.add('cp-input-locked');
+  }
   var arrivedCoord = ($('cpArrivedCoord') ? $('cpArrivedCoord').value.trim() : '');
   var transportMode = isCi ? '-' : ($('cpTransportMode') ? String($('cpTransportMode').value || '').trim() : '');
   var remarks = isCi
@@ -14470,7 +14640,13 @@ function submitCheckpoint() {
     ['cpStartFrom', 'cpArrivedCoord', 'cpRemarks', 'cpRemarksText', 'cpNote', 'cpFirma', 'cpPicClient', 'cpPhone'].forEach(function(id) {
       if ($(id)) $(id).value = '';
     });
-    if ($('cpStartFrom')) $('cpStartFrom').dataset.userEdited = '';
+    if ($('cpStartFrom')) {
+      $('cpStartFrom').dataset.userEdited = '';
+      $('cpStartFrom').readOnly = false;
+      $('cpStartFrom').removeAttribute('readonly');
+      $('cpStartFrom').setAttribute('aria-readonly', 'false');
+      $('cpStartFrom').classList.remove('cp-input-locked');
+    }
     if ($('cpTransportMode')) $('cpTransportMode').value = '';
     if ($('cpGpsStatus')) $('cpGpsStatus').textContent = '';
     CP_STATE.lat = null; CP_STATE.lon = null; CP_STATE.accuracy = null; CP_STATE.coordText = '';
@@ -15317,7 +15493,7 @@ function renderCutiList(q) {
   list.forEach(function(x) {
     var rowId = String(x.id || x.cutiId || x.request_id || x.cuti_id || '');
     var st = cutiStatus(x);
-    var d = x.waktuPengajuan || '';
+    var d = rhFormatDateTimeDmy(x.waktuPengajuan, { fallback: '' });
     if (d !== lastDate) {
       html += '<div class="date-lbl">' + esc(d) + '</div>';
       lastDate = d;
@@ -15494,7 +15670,7 @@ function openCutiDetail(id, fromAppr, replaceHistory, focusCancel) {
     ownerCancelHtml = '<div class="rk-cuti-cancel-box"><label for="cdCancelReason">Ajukan Pembatalan Pengajuan Disetujui</label><textarea id="cdCancelReason" rows="2" placeholder="Alasan pembatalan (minimal 3 karakter)"></textarea><div class="det-actions" style="margin-top:10px"><button type="button" class="btn btn-blue" style="width:100%" onclick="submitCutiCancellationRequest(\'' + esc(x.id) + '\',null,false)">Ajukan Pembatalan</button></div></div>';
   }
   var attachmentMarkup = timeOffAttachment ? '<div class="det-row"><small>Lampiran pengajuan</small><div id="cdetFilePreview" data-request-id="' + esc(id) + '" class="rh-mobile-file-preview"><div class="rh-mobile-file-message">Memuat lampiran…</div></div><div id="cdetFileOpen"></div></div>' : '';
-  var html = '<div class="det-hero is-status-only"><div class="det-pill">' + statusBadgeHtml + '</div></div><div class="det-body"><div class="req-item" style="padding:0 0 14px;border:none"><div class="req-ava"' + faceWrap(x.nik, x.nama, faceVerOf(x.nik)) + '>' + avaInner(x.nik, x.nama, faceVerOf(x.nik)) + '</div><div class="req-body"><b style="font-size:17px">' + esc(x.nama) + '</b><div class="sub">' + esc(x.waktuPengajuan || '') + '</div></div></div><div class="det-row"><small>Time Off</small><div><b>' + esc(x.keterangan) + '</b></div><div style="color:#555">' + esc(tglID(x.tanggalMulai)) + ' sampai ' + esc(tglID(x.tanggalSelesai)) + ' (' + x.totalHari + ' hari)</div></div>' + (x.dinasLuarSakit ? '<div class="det-row"><small>Lokasi sakit</small><div>Dinas luar · ' + esc(rhNormalizeAreaDisplay(x.areaSakit, { emptyLabel: 'Area belum tersedia' })) + '</div></div>' : '') + '<div class="det-row"><small>Alasan</small><div>' + esc(x.alasan) + '</div></div>' + (cancelState.cancelReason ? '<div class="det-row"><small>Alasan pembatalan</small><div>' + esc(cancelState.cancelReason) + '</div></div>' : '') + (x.delegateTo ? '<div class="det-row"><small>Delegasi ke</small><div>' + esc(x.delegateToName || x.delegateTo) + '</div></div>' : '<div class="det-row"><small>Delegasi ke</small><div>Tanpa delegasi</div></div>') + '<div class="det-row"><small>Status pengajuan</small><div class="tl">' + tlItem('base', 'Diajukan oleh ' + esc(x.nama), x.waktuPengajuan || '') + (x.statusAtasan === 'PENDING' ? tlItem('wait', 'Menunggu persetujuan atasan langsung', '') : x.statusAtasan === 'DISETUJUI' ? tlItem('ok', 'Disetujui atasan langsung', '') : tlItem('no', 'Ditolak atasan langsung', x.alasanAtasan || '')) + (x.statusAtasan === 'DISETUJUI' ? (x.statusHR === 'PENDING' ? tlItem('wait', 'Menunggu persetujuan Superadmin', '') : x.statusHR === 'DISETUJUI' ? tlItem('ok', 'Disetujui Superadmin', '') : tlItem('no', 'Ditolak Superadmin', x.alasanHR || '')) : '') + cancelTl + '</div></div>' + (waitingForManager ? '<div class="warn-banner" style="margin:0 0 14px;border-radius:10px"><span>Pengajuan menunggu persetujuan atasan langsung. Anda dapat meninjau pengajuan ini. Tombol Setujui/Tolak tersedia setelah atasan memperbarui status.</span></div>' : '') + '<div class="field" id="cdNoteWrap" style="' + (isAppr ? '' : 'display:none') + '"><label>Catatan (opsional)</label><input id="cdNote" placeholder="Catatan keputusan"></div>' + (isAppr ? '<div class="det-actions"><button class="btn btn-blue" onclick="actCuti(\'' + esc(x.id) + '\',true)">' + (cancelState.isCancelPending ? 'Setujui Pembatalan' : 'Setujui') + '</button><button class="btn btn-ghost" onclick="actCuti(\'' + esc(x.id) + '\',false)">' + (cancelState.isCancelPending ? 'Tolak Pembatalan' : 'Tolak') + '</button></div>' : '') + ownerCancelHtml + attachmentMarkup + '</div>';
+  var html = '<div class="det-hero is-status-only"><div class="det-pill">' + statusBadgeHtml + '</div></div><div class="det-body"><div class="req-item" style="padding:0 0 14px;border:none"><div class="req-ava"' + faceWrap(x.nik, x.nama, faceVerOf(x.nik)) + '>' + avaInner(x.nik, x.nama, faceVerOf(x.nik)) + '</div><div class="req-body"><b style="font-size:17px">' + esc(x.nama) + '</b><div class="sub">' + esc(rhFormatDateTimeDmy(x.waktuPengajuan, { fallback: '' })) + '</div></div></div><div class="det-row"><small>Time Off</small><div><b>' + esc(x.keterangan) + '</b></div><div style="color:#555">' + esc(tglID(x.tanggalMulai)) + ' sampai ' + esc(tglID(x.tanggalSelesai)) + ' (' + x.totalHari + ' hari)</div></div>' + (x.dinasLuarSakit ? '<div class="det-row"><small>Lokasi sakit</small><div>Dinas luar · ' + esc(rhNormalizeAreaDisplay(x.areaSakit, { emptyLabel: 'Area belum tersedia' })) + '</div></div>' : '') + '<div class="det-row"><small>Alasan</small><div>' + esc(x.alasan) + '</div></div>' + (cancelState.cancelReason ? '<div class="det-row"><small>Alasan pembatalan</small><div>' + esc(cancelState.cancelReason) + '</div></div>' : '') + (x.delegateTo ? '<div class="det-row"><small>Delegasi ke</small><div>' + esc(x.delegateToName || x.delegateTo) + '</div></div>' : '<div class="det-row"><small>Delegasi ke</small><div>Tanpa delegasi</div></div>') + '<div class="det-row"><small>Status pengajuan</small><div class="tl">' + tlItem('base', 'Diajukan oleh ' + esc(x.nama), rhFormatDateTimeDmy(x.waktuPengajuan, { fallback: '' })) + (x.statusAtasan === 'PENDING' ? tlItem('wait', 'Menunggu persetujuan atasan langsung', '') : x.statusAtasan === 'DISETUJUI' ? tlItem('ok', 'Disetujui atasan langsung', '') : tlItem('no', 'Ditolak atasan langsung', x.alasanAtasan || '')) + (x.statusAtasan === 'DISETUJUI' ? (x.statusHR === 'PENDING' ? tlItem('wait', 'Menunggu persetujuan Superadmin', '') : x.statusHR === 'DISETUJUI' ? tlItem('ok', 'Disetujui Superadmin', '') : tlItem('no', 'Ditolak Superadmin', x.alasanHR || '')) : '') + cancelTl + '</div></div>' + (waitingForManager ? '<div class="warn-banner" style="margin:0 0 14px;border-radius:10px"><span>Pengajuan menunggu persetujuan atasan langsung. Anda dapat meninjau pengajuan ini. Tombol Setujui/Tolak tersedia setelah atasan memperbarui status.</span></div>' : '') + '<div class="field" id="cdNoteWrap" style="' + (isAppr ? '' : 'display:none') + '"><label>Catatan (opsional)</label><input id="cdNote" placeholder="Catatan keputusan"></div>' + (isAppr ? '<div class="det-actions"><button class="btn btn-blue" onclick="actCuti(\'' + esc(x.id) + '\',true)">' + (cancelState.isCancelPending ? 'Setujui Pembatalan' : 'Setujui') + '</button><button class="btn btn-ghost" onclick="actCuti(\'' + esc(x.id) + '\',false)">' + (cancelState.isCancelPending ? 'Tolak Pembatalan' : 'Tolak') + '</button></div>' : '') + ownerCancelHtml + attachmentMarkup + '</div>';
   if (RH_MOBILE_CUTI_OBJECT_URL) { try { URL.revokeObjectURL(RH_MOBILE_CUTI_OBJECT_URL); } catch (_) {} RH_MOBILE_CUTI_OBJECT_URL = ''; }
   $('cdetBody').innerHTML = html;
   go('s-cdet', replaceHistory ? 'replace' : undefined);
@@ -16540,7 +16716,7 @@ function renderNotifs(force) {
       var detail = String(n.detail || '');
       if (n.actorName || n.actor_name) detail += (detail ? ' · ' : '') + 'Diproses oleh: ' + String(n.actorName || n.actor_name);
       if (/ditolak|rejected/i.test(title) && n.reason) detail += (detail ? ' • ' : '') + 'Alasan: ' + String(n.reason);
-      if (n.createdAt) detail += (detail ? ' • ' : '') + String(n.createdAt);
+      if (n.createdAt) detail += (detail ? ' • ' : '') + rhFormatDateTimeDmy(n.createdAt, { fallback: String(n.createdAt) });
       items.push({ ic: /ditolak|rejected/i.test(title) ? 'bell' : 'check', t: title, s: detail,
         outcome: true, id: String(n.id || ''), kind: String(n.kind || ''), requestId: String(n.requestId || n.request_id || ''),
         isRead: n.isRead === true || n.is_read === true });
@@ -16563,7 +16739,7 @@ function renderNotifs(force) {
     if (st.masuk) items.push({ ic: 'check', t: 'Clock In tercatat', s: 'Status presensi diperbarui · ' + (st.jamMasuk || '').slice(0, 5), isRead: true });
     if (st.pulang) items.push({ ic: 'check', t: 'Clock Out tercatat', s: 'Status presensi diperbarui · ' + (st.jamPulang || '').slice(0, 5), isRead: true });
     localNotifs().forEach(function(n) {
-      items.push({ ic: 'bell', t: n.txt, s: new Date(n.t).toLocaleString('id-ID'), isRead: true });
+      items.push({ ic: 'bell', t: n.txt, s: rhFormatDateTimeDmy(n.t, { fallback: '' }), isRead: true });
     });
     var hasUnreadCount = notifResult && notifResult.unreadCount != null && Number.isFinite(Number(notifResult.unreadCount));
     var unread = hasUnreadCount
@@ -17001,10 +17177,7 @@ function reimbursementStatusPresentation(row){
   return {text:'Menunggu persetujuan atasan langsung',tone:'warn'};
 }
 function reimbursementDisplayDateTime(value){
-  if(!value)return '—';
-  var date=new Date(value);
-  if(Number.isNaN(date.getTime()))return String(value);
-  return date.toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'});
+  return rhFormatDateTimeDmy(value, { fallback: '—', separator: ' · ' });
 }
 function reimbursementApprovalTimeline(row,name,created){
   row=row||{};
@@ -17425,27 +17598,28 @@ function renderAbsenDetail(a, fromAppr, replaceHistory) {
   var tlHtml = '';
   var managerName = a.managerName || a.approvedByManager || 'atasan langsung';
   var superadminName = a.superadminName || a.approvedByHR || 'Superadmin';
-  var managerAt = a.managerAt || a.approvalManagerAt || '';
-  var superadminAt = a.superadminAt || a.approvalHrAt || '';
+  var managerAt = rhFormatDateTimeDmy(a.managerAt || a.approvalManagerAt || '', { fallback: '' });
+  var superadminAt = rhFormatDateTimeDmy(a.superadminAt || a.approvalHrAt || '', { fallback: '' });
+  var submittedAt = rhFormatDateTimeDmy(a.waktuPengajuan || '', { fallback: '' });
   if (a.statusApproval === 'PENDING_ATASAN') {
-    tlHtml = tlItem('wait', 'Menunggu persetujuan atasan langsung', '') + tlItem('base', 'Diajukan oleh ' + esc(a.nama), a.waktuPengajuan || '');
+    tlHtml = tlItem('wait', 'Menunggu persetujuan atasan langsung', '') + tlItem('base', 'Diajukan oleh ' + esc(a.nama), submittedAt);
   } else if (a.statusApproval === 'PENDING_HR') {
-    tlHtml = tlItem('wait', 'Menunggu persetujuan Superadmin', '') + tlItem('ok', 'Disetujui oleh ' + managerName, managerAt) + tlItem('base', 'Diajukan oleh ' + esc(a.nama), a.waktuPengajuan || '');
+    tlHtml = tlItem('wait', 'Menunggu persetujuan Superadmin', '') + tlItem('ok', 'Disetujui oleh ' + managerName, managerAt) + tlItem('base', 'Diajukan oleh ' + esc(a.nama), submittedAt);
   } else if (a.statusApproval === 'DISETUJUI') {
-    tlHtml = tlItem('ok', 'Disetujui oleh ' + superadminName, superadminAt) + tlItem('ok', 'Disetujui oleh ' + managerName, managerAt) + tlItem('base', 'Diajukan oleh ' + esc(a.nama), a.waktuPengajuan || '');
+    tlHtml = tlItem('ok', 'Disetujui oleh ' + superadminName, superadminAt) + tlItem('ok', 'Disetujui oleh ' + managerName, managerAt) + tlItem('base', 'Diajukan oleh ' + esc(a.nama), submittedAt);
   } else if (a.statusApproval === 'DITOLAK_ATASAN') {
-    tlHtml = tlItem('no', 'Ditolak atasan langsung', a.alasanApprovalAtasan || a.alasanApproval || '') + tlItem('base', 'Diajukan oleh ' + esc(a.nama), a.waktuPengajuan || '');
+    tlHtml = tlItem('no', 'Ditolak atasan langsung', a.alasanApprovalAtasan || a.alasanApproval || '') + tlItem('base', 'Diajukan oleh ' + esc(a.nama), submittedAt);
   } else if (a.statusApproval === 'DITOLAK_HR') {
-    tlHtml = tlItem('no', 'Ditolak Superadmin', a.alasanApprovalHR || a.alasanApproval || '') + tlItem('ok', 'Disetujui oleh ' + managerName, managerAt) + tlItem('base', 'Diajukan oleh ' + esc(a.nama), a.waktuPengajuan || '');
+    tlHtml = tlItem('no', 'Ditolak Superadmin', a.alasanApprovalHR || a.alasanApproval || '') + tlItem('ok', 'Disetujui oleh ' + managerName, managerAt) + tlItem('base', 'Diajukan oleh ' + esc(a.nama), submittedAt);
   } else {
-    tlHtml = tlItem('no', 'Ditolak', a.alasanApproval || '') + tlItem('base', 'Diajukan oleh ' + esc(a.nama), a.waktuPengajuan || '');
+    tlHtml = tlItem('no', 'Ditolak', a.alasanApproval || '') + tlItem('base', 'Diajukan oleh ' + esc(a.nama), submittedAt);
   }
   var locationStatus = attendanceLocationStatusLabel(a);
   var locationAddress = attendanceAddressText(a);
   var locationHtml = (a.latitude != null && a.longitude != null)
     ? '<div class="det-row"><small>Lokasi</small><div><b>' + esc(locationStatus || 'Lokasi belum dapat diverifikasi') + '</b></div>' + (locationAddress && !attendanceAreaCodeOf(a) ? '<div class="sub">Alamat GPS: ' + esc(locationAddress) + '</div>' : '') + '<a href="https://www.google.com/maps?q=' + encodeURIComponent(a.latitude) + ',' + encodeURIComponent(a.longitude) + '" target="_blank" rel="noopener noreferrer">Lihat peta</a></div>'
     : '';
-  $('adetBody').innerHTML = hero + '<div class="det-body"><div class="req-item" style="padding:0 0 14px;border:none"><div class="req-ava"' + faceWrap(a.nik, a.nama, faceVerOf(a.nik)) + '>' + avaInner(a.nik, a.nama, faceVerOf(a.nik)) + '</div><div class="req-body"><b style="font-size:17px">' + esc(a.nama) + '</b><div class="sub">' + esc(a.waktuPengajuan || '') + '</div></div></div><div class="det-row"><small>Pengajuan presensi online</small><div><b>' + esc(tglID(a.tanggal)) + '</b></div><div style="color:#555">' + esc(a.tipe === 'MASUK' ? 'Clock In' : 'Clock Out') + ': ' + (a.jam || '').slice(0, 5) + '</div></div><div class="det-row"><small>Alasan</small><div>' + esc(alasan) + '</div></div>' + locationHtml + '<div class="det-row"><small>Status pengajuan</small><div class="tl">' + tlHtml + '</div></div><div class="field" id="adNoteWrap" style="' + (canAct ? '' : 'display:none') + '"><label>Catatan (opsional)</label><input id="adNote" placeholder="Catatan keputusan"></div>' + (canAct ? '<div class="det-actions"><button class="btn btn-att-approve" onclick="actAbsen(\'' + a.id + '\',true)">Setujui</button><button class="btn btn-att-reject" onclick="actAbsen(\'' + a.id + '\',false)">Tolak</button></div>' : '') + '</div>';
+  $('adetBody').innerHTML = hero + '<div class="det-body"><div class="req-item" style="padding:0 0 14px;border:none"><div class="req-ava"' + faceWrap(a.nik, a.nama, faceVerOf(a.nik)) + '>' + avaInner(a.nik, a.nama, faceVerOf(a.nik)) + '</div><div class="req-body"><b style="font-size:17px">' + esc(a.nama) + '</b><div class="sub">' + esc(submittedAt) + '</div></div></div><div class="det-row"><small>Pengajuan presensi online</small><div><b>' + esc(tglID(a.tanggal)) + '</b></div><div style="color:#555">' + esc(a.tipe === 'MASUK' ? 'Clock In' : 'Clock Out') + ': ' + (a.jam || '').slice(0, 5) + '</div></div><div class="det-row"><small>Alasan</small><div>' + esc(alasan) + '</div></div>' + locationHtml + '<div class="det-row"><small>Status pengajuan</small><div class="tl">' + tlHtml + '</div></div><div class="field" id="adNoteWrap" style="' + (canAct ? '' : 'display:none') + '"><label>Catatan (opsional)</label><input id="adNote" placeholder="Catatan keputusan"></div>' + (canAct ? '<div class="det-actions"><button class="btn btn-att-approve" onclick="actAbsen(\'' + a.id + '\',true)">Setujui</button><button class="btn btn-att-reject" onclick="actAbsen(\'' + a.id + '\',false)">Tolak</button></div>' : '') + '</div>';
   $('adetBody').dataset.attendanceId = String(a.id || '');
   go('s-adet', replaceHistory ? 'replace' : undefined);
   hydrateFaces();
@@ -20186,7 +20360,7 @@ function downloadAppHtml() {
 
     html +=
       '<div class="rk-rules-footer">' +
-        '<div class="rk-card-sub">' + (draft.updatedAt ? ('Diperbarui: ' + escH(draft.updatedBy || 'SUPERADMIN') + ' · ' + escH(new Date(draft.updatedAt).toLocaleString('id-ID'))) : '') + '</div>' +
+        '<div class="rk-card-sub">' + (draft.updatedAt ? ('Diperbarui: ' + escH(draft.updatedBy || 'SUPERADMIN') + ' · ' + escH(rhFormatDateTimeDmy(draft.updatedAt, { separator: ' · ' }))) : '') + '</div>' +
         '<div class="rk-toolbar">' +
           '<button type="button" class="rk-btn ghost" id="rkRulesReloadBtn">Muat Ulang</button>' +
           '<button type="button" class="rk-btn" id="rkRulesSaveBtn"' + disabledAttr + '>' + (workRulesUI.saving ? 'Menyimpan…' : 'Simpan Semua Aturan, Area &amp; Lokasi') + '</button>' +
@@ -20438,8 +20612,7 @@ function downloadAppHtml() {
   var adminManageUI = { employees: null, nik: '', startDate: _manageStartIso, endDate: _manageEndIso, tab: 'attendance', q: '', loading: false, bulkDeleting: false, loadSerial: 0, selectedIds: Object.create(null), historyRows: [], timeoffRows: [], reimbursementRows: [], checkpointRows: [] };
   function manageDate(value) {
     var s = String(value || '').trim();
-    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : (s || '—');
+    return rhFormatDateDmy(s, s || '—');
   }
   function manageMoney(value) {
     var n = Number(value || 0);
@@ -20663,7 +20836,7 @@ function downloadAppHtml() {
           var dName = d.delegatorName || dEmp.nama || d.delegatorNik;
           var gName = d.delegateName || gEmp.nama || d.delegateNik;
           var scopeText = dRole === 'SUPERADMIN' ? 'Semua Persetujuan (Atasan &amp; Superadmin)' : 'Persetujuan Atasan Langsung';
-          var periodText = (d.startDate || d.endDate) ? ((d.startDate || 'Sekarang') + ' – ' + (d.endDate || 'Seterusnya')) : 'Berlaku seterusnya';
+          var periodText = (d.startDate || d.endDate) ? ((d.startDate ? rhFormatDateDmy(d.startDate, d.startDate) : 'Sekarang') + ' s.d. ' + (d.endDate ? rhFormatDateDmy(d.endDate, d.endDate) : 'Seterusnya')) : 'Berlaku seterusnya';
           var inWindow = d.active !== false && (!d.startDate || today >= d.startDate) && (!d.endDate || today <= d.endDate);
           var stPill = d.active === false
             ? '<span class="rk-pill no">Nonaktif</span>'
@@ -20683,7 +20856,7 @@ function downloadAppHtml() {
         '</tbody></table></div>' +
       '</section>' +
       '<div class="rk-rules-footer">' +
-        '<div class="rk-card-sub">' + (draft.updatedAt ? ('Diperbarui: ' + escH(draft.updatedBy || 'SUPERADMIN') + ' · ' + escH(new Date(draft.updatedAt).toLocaleString('id-ID'))) : '') + '</div>' +
+        '<div class="rk-card-sub">' + (draft.updatedAt ? ('Diperbarui: ' + escH(draft.updatedBy || 'SUPERADMIN') + ' · ' + escH(rhFormatDateTimeDmy(draft.updatedAt, { separator: ' · ' }))) : '') + '</div>' +
         '<div class="rk-toolbar">' +
           '<button type="button" class="rk-btn ghost" id="rkDelReloadBtn">Muat Ulang</button>' +
           '<button type="button" class="rk-btn" id="rkDelSaveBtn"' + disabledAttr + '>' + (delegationUI.saving ? 'Menyimpan…' : 'Simpan Perubahan') + '</button>' +
@@ -20831,7 +21004,7 @@ function downloadAppHtml() {
         '</div>' +
       '</section>' +
       '<div class="rk-rules-footer">' +
-        '<div class="rk-card-sub">' + (draft.updatedAt ? ('Diperbarui: ' + escH(draft.updatedBy || 'SUPERADMIN') + ' · ' + escH(new Date(draft.updatedAt).toLocaleString('id-ID'))) : '') + '</div>' +
+        '<div class="rk-card-sub">' + (draft.updatedAt ? ('Diperbarui: ' + escH(draft.updatedBy || 'SUPERADMIN') + ' · ' + escH(rhFormatDateTimeDmy(draft.updatedAt, { separator: ' · ' }))) : '') + '</div>' +
         '<div class="rk-toolbar">' +
           '<button type="button" class="rk-btn ghost" id="rkAnnClearBtn"' + disabledAttr + '>Nonaktifkan</button>' +
           '<button type="button" class="rk-btn ghost" id="rkAnnReloadBtn">Muat Ulang</button>' +
@@ -21638,7 +21811,8 @@ function downloadAppHtml() {
       }
       var headerExtra = headerActions.join('');
       var manageSearchHtml = rows.length ? '<input type="search" id="rkManageSearch" class="rk-in rk-table-search-in" placeholder="Cari karyawan, tanggal, status, catatan…" value="' + escH(adminManageUI.q || '') + '">' : '';
-      var html = '<div class="rk-manage-list-head"><b>' + escH(title) + '</b><div class="rk-manage-range-actions">' + manageSearchHtml + headerExtra + '</div></div>';
+      var managePeriodHtml = (startDate || endDate) ? '<span class="rk-period-chip">Periode: ' + escH(rhFormatPeriodRangeDmy(startDate, endDate)) + '</span>' : '';
+      var html = '<div class="rk-manage-list-head"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>' + escH(title) + '</b>' + managePeriodHtml + '</div><div class="rk-manage-range-actions">' + manageSearchHtml + headerExtra + '</div></div>';
       if (adminManageUI.tab === 'adjustment') {
         if (desktopRole() !== 'SUPERADMIN') { content.innerHTML = '<div class="rk-empty">Penyesuaian Data hanya tersedia untuk SUPERADMIN.</div>'; return; }
         var empSelectOpts = '<option value="">-- Pilih Karyawan Target --</option>' + (adminManageUI.employees || []).map(function (x) {
@@ -22495,7 +22669,7 @@ function downloadAppHtml() {
       });
     }
     var hasSearch = hasContractData && expiring.length > 0;
-    box.innerHTML = '<h3>Kontrak Berakhir (60 Hari)</h3>' +
+    box.innerHTML = '<div class="rk-table-card-head"><h3>Kontrak Berakhir (60 Hari)</h3><span class="rk-period-chip">Periode: ' + escH(rhFormatPeriodRangeDmy(attMonLocalISO(today), attMonLocalISO(limit))) + '</span></div>' +
       (hasSearch ? '<div class="rk-table-search-bar"><input type="search" id="rkDashKontrakSearch" class="rk-in rk-table-search-in" placeholder="Cari ID, nama karyawan, tanggal…" value="' + escH(window.__rhDashContractQuery || '') + '"></div>' : '') +
       (!hasContractData ? '<div class="rk-note">Tanggal akhir kontrak belum tersedia.</div>' :
         (expiring.length ? '<div class="rk-table-wrap"><table class="rk-table rk-contract-expiry-table"><thead><tr><th>ID Karyawan</th><th>Nama Karyawan</th><th>Tanggal Akhir Kontrak</th></tr></thead><tbody>' +
@@ -22793,7 +22967,7 @@ function downloadAppHtml() {
         if(!items.length) return '<div class="rk-empty">Tidak ada data '+kind.toLowerCase()+' untuk bulan ini.</div>';
         return items.map(function(item){
           var row=item.employee, nik=empId(row), person=empNormalize(row);
-          var dateLabel=item.date ? (kind==='Karyawan Masuk'?'Tanggal masuk: ':'Tanggal keluar: ')+(empDateText(item.date)||item.date) : 'Tanggal keluar belum tercatat';
+          var dateLabel=item.date ? (kind==='Karyawan Masuk'?'Tanggal masuk: ':'Tanggal keluar: ')+(empDateText(item.date)||rhFormatDateDmy(item.date,item.date)) : 'Tanggal keluar belum tercatat';
           return '<button type="button" class="rk-dash-movement-person" data-dash-open-profile="'+escH(nik)+'">'+empAvatarMarkup(person,false)+'<span><b>'+escH(empName(row)||'—')+'</b><small>ID Karyawan: '+escH(nik||'—')+' · '+escH(person.department||person.organization||'—')+'</small></span><strong>'+escH(dateLabel)+'</strong></button>';
         }).join('');
       }
@@ -22912,6 +23086,25 @@ function downloadAppHtml() {
       return null;
     });
   }
+  function rhFetchIncentiveEmployeeRecap(params) {
+    var args = Object.assign({}, params || {});
+    window.__RH_OPTIONAL_RPC_LAST_ERROR = null;
+    return rpcOptional('hr_get_incentive_employee_recap', args).then(function (primaryRes) {
+      if (primaryRes !== null && primaryRes !== undefined) {
+        return primaryRes;
+      }
+      var firstErr = window.__RH_OPTIONAL_RPC_LAST_ERROR;
+      return rpcOptional('hr_get_incentive_employee_recap__base', args).then(function (fallbackRes) {
+        if (fallbackRes !== null && fallbackRes !== undefined) {
+          return fallbackRes;
+        }
+        var secondErr = window.__RH_OPTIONAL_RPC_LAST_ERROR || firstErr;
+        var code = secondErr && secondErr.code ? ('[' + secondErr.code + '] ') : '';
+        var msg = (secondErr && secondErr.message) ? secondErr.message : 'RPC hr_get_incentive_employee_recap belum tersedia atau gagal.';
+        throw new Error(code + msg);
+      });
+    });
+  }
 
 
   /* ---------------- EMPLOYEE DIRECTORY (DESKTOP ONLY) ---------------- */
@@ -22996,15 +23189,13 @@ function downloadAppHtml() {
   }
   function empDateText(v) {
     var iso = empDateISO(v); if (!iso) return '—';
-    var p = iso.split('-');
-    var d = new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
-    return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+    return rhFormatDateDmy(iso, '—');
   }
   function empDateTextID(v) {
     var iso = empDateISO(v); if (!iso) return '—';
     var p = iso.split('-');
     var d = new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
-    return d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    return d.toLocaleDateString('id-ID', { weekday: 'short' }) + ', ' + rhFormatDateDmy(iso, '—');
   }
   function empWorkingPeriod(joinDate) {
     var iso = empDateISO(joinDate); if (!iso) return '—';
@@ -23663,7 +23854,7 @@ function downloadAppHtml() {
         '<section class="rk-mitra-subordinate"><h2>Bawahan</h2>' +
           '<div class="rk-mitra-subtabs" role="tablist"><button type="button" class="' + (relationTab === 'approval' ? 'on' : '') + '" ' + relationAttr + '="approval">Atasan Langsung</button><button type="button" class="' + (relationTab === 'manager' ? 'on' : '') + '" ' + relationAttr + '="manager">Atasan</button></div>' +
           (relationTab === 'approval'
-            ? '<p class="rk-mitra-subordinate-note">Daftar karyawan yang melapor langsung kepada Anda dan memerlukan persetujuan.</p>' + (subs.length ? '<div class="rk-mitra-related-list">' + subs.map(function (y) { return '<button type="button" class="rk-mitra-related-row" ' + profileAttr + '="' + escH(y.nik) + '">' + empAvatarMarkup(y, false) + '<span><b>' + escH(y.nik + ' - ' + y.nama) + '</b><small>' + escH('REHOLZ - LUCEO | ' + (y.department || '—') + ' · ' + (y.job_position || '—')) + '</small></span><i>›</i></button>'; }).join('') + '</div>' : '<div class="rk-mitra-empty">Belum ada data bawahan.</div>')
+            ? (subs.length ? '<div class="rk-mitra-related-list">' + subs.map(function (y) { return '<button type="button" class="rk-mitra-related-row" ' + profileAttr + '="' + escH(y.nik) + '">' + empAvatarMarkup(y, false) + '<span><b>' + escH(y.nik + ' - ' + y.nama) + '</b><small>' + escH('REHOLZ - LUCEO | ' + (y.department || '—') + ' · ' + (y.job_position || '—')) + '</small></span><i>›</i></button>'; }).join('') + '</div>' : '<div class="rk-mitra-empty">Belum ada data bawahan.</div>')
             : (manager ? '<button type="button" class="rk-mitra-related-row" ' + profileAttr + '="' + escH(manager.nik) + '">' + empAvatarMarkup(manager, false) + '<span><b>' + escH(manager.nik + ' - ' + manager.nama) + '</b><small>' + escH('REHOLZ - LUCEO | ' + (manager.department || '—') + ' · ' + (manager.job_position || '—')) + '</small></span><i>›</i></button>' : '<div class="rk-mitra-empty">Data atasan belum tersedia.</div>')) +
         '</section></section>';
     } else {
@@ -23998,9 +24189,7 @@ function downloadAppHtml() {
   function attMonDate(row) {
     var v = attMonFirst(row,['date','tanggal','attendance_date','tanggal_absensi','waktu','timestamp','created_at']);
     if (!v) return '—';
-    var s=String(v);
-    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
-    var d=new Date(s); return isFinite(d.getTime()) ? attMonLocalISO(d) : s;
+    return rhFormatDateDmy(v, '—');
   }
   function attMonTime(row) {
     var v=attMonFirst(row,['time','jam','attendance_time','waktu_absen','clock_time','created_at','timestamp']);
@@ -24049,7 +24238,7 @@ function downloadAppHtml() {
         attMonSummaryCard('ontime','Tepat waktu','—','green')+attMonSummaryCard('late','Terlambat Clock In','—','amber')+attMonSummaryCard('early','Clock Out lebih awal','—','blue')+attMonSummaryCard('noOut','Belum Clock Out','—','red')+attMonSummaryCard('noIn','Belum Clock In','—','gray')+
       '</div>' +
       '<div id="rkAttMetricDetails" class="rk-card" style="display:none"></div>' +
-      '<div class="rk-card rk-att-monitor-records"><div class="rk-att-monitor-title"><span id="rkAttMonitorCount" class="rk-pill info">0 data</span></div>' +
+      '<div class="rk-card rk-att-monitor-records"><div class="rk-att-monitor-title"><span id="rkAttMonitorCount" class="rk-pill info">0 data</span><span class="rk-period-chip" id="rkAttMonitorPeriod">Periode: ' + escH(rhFormatPeriodRangeDmy(today, today)) + '</span></div>' +
       '<div class="rk-table-wrap"><table class="rk-table rk-att-monitor-table"><thead><tr>'+attMonColumns.map(function(c){return '<th data-att-sort="'+c.key+'" data-sort-label="'+escH(c.label)+'" title="Urutkan berdasarkan '+escH(c.label)+'">'+escH(c.label)+'</th>';}).join('')+'</tr></thead><tbody id="rkAttMonitorBody"><tr><td colspan="20"><div class="rk-loading">Memuat data kehadiran…</div></td></tr></tbody></table></div></div>';
     document.getElementById('rkAttFetch').addEventListener('click', fetchAttendanceMonitoring);
     document.getElementById('rkAttMonitorReload').addEventListener('click', fetchAttendanceMonitoring);
@@ -24199,7 +24388,7 @@ function downloadAppHtml() {
           });
           L.marker([ci.latitude, ci.longitude], { icon: ciIcon }).addTo(layer)
             .bindTooltip(escH(ci.employeeName || grp.employeeName || 'Karyawan') + ' · Clock In' + (ci.time ? ' (' + escH(String(ci.time).slice(0, 5)) + ')' : ''), { direction: 'top', offset: [0, -6], opacity: 0.95, className: 'rk-checkpoint-clockin-label' })
-            .bindPopup('<b>' + escH(ci.employeeName || grp.employeeName || 'Karyawan') + ' (' + escH(ci.employeeId || grp.employeeId || '') + ')</b><br>Titik Awal: Clock In' + (ci.dateIso ? '<br>Tanggal: ' + escH(ci.dateIso) : '') + (ci.time ? '<br>Jam: ' + escH(String(ci.time).slice(0, 5)) : '') + (ci.branch ? '<br>Cabang: ' + escH(ci.branch) : ''));
+            .bindPopup('<b>' + escH(ci.employeeName || grp.employeeName || 'Karyawan') + ' (' + escH(ci.employeeId || grp.employeeId || '') + ')</b><br>Titik Awal: Clock In' + (ci.dateIso ? '<br>Tanggal: ' + escH(rhFormatDateDmy(ci.dateIso, ci.dateIso)) : '') + (ci.time ? '<br>Jam: ' + escH(String(ci.time).slice(0, 5)) : '') + (ci.branch ? '<br>Cabang: ' + escH(ci.branch) : ''));
         }
       }
       (grp.points || []).forEach(function (pt) {
@@ -24374,6 +24563,7 @@ function downloadAppHtml() {
           '</div>' +
         '</div>' +
         '<div class="rk-card">' +
+          '<div class="rk-table-card-head"><h3>Checkpoint Sales (MO)</h3><span class="rk-period-chip" id="rkSalesPeriod">Periode: ' + escH(rhFormatPeriodRangeDmy(salesUI.from, salesUI.to)) + '</span></div>' +
           '<div class="rk-table-wrap"><table class="rk-table rk-sales-table"><thead><tr>' +
             '<th>Nomor</th><th>Tanggal</th><th>Nama Sales</th><th>Start dari</th><th>Tiba di</th><th>Mode Transport</th><th>Remarks</th><th>Note</th><th>Firma</th><th>PIC Client</th><th>No. Telepon</th>' +
           '</tr></thead><tbody id="rkSalesBody"><tr><td colspan="11"><div class="rk-loading">Memuat data checkpoint MO…</div></td></tr></tbody></table></div>' +
@@ -24406,6 +24596,8 @@ function downloadAppHtml() {
     if (!from || !to) { rkToast('Pilih tanggal awal dan tanggal akhir.'); return; }
     if (from > to) { rkToast('Tanggal awal tidak boleh melebihi tanggal akhir.'); return; }
     salesUI.from = from; salesUI.to = to; salesUI.loaded = false;
+    var salesPeriodEl = document.getElementById('rkSalesPeriod');
+    if (salesPeriodEl) salesPeriodEl.textContent = 'Periode: ' + rhFormatPeriodRangeDmy(from, to);
     body.innerHTML = '<tr><td colspan="11"><div class="rk-loading">Memuat data checkpoint MO…</div></td></tr>';
     rhFetchCheckpointTableRows(from, to, 'MO').then(function (r) {
       var remote = (r && Array.isArray(r.records)) ? r.records : (Array.isArray(r) ? r : []);
@@ -24531,6 +24723,7 @@ function downloadAppHtml() {
           '</div>' +
         '</div>' +
         '<div class="rk-card">' +
+          '<div class="rk-table-card-head"><h3>Checkpoint Construction &amp; Instalation (CI)</h3><span class="rk-period-chip" id="rkCiPeriod">Periode: ' + escH(rhFormatPeriodRangeDmy(constructionUI.from, constructionUI.to)) + '</span></div>' +
           '<div class="rk-table-wrap"><table class="rk-table rk-construction-table"><thead><tr>' +
             '<th>Nomor</th><th>Tanggal</th><th>Nama Karyawan</th><th>Start dari</th><th>Tiba di</th><th>Remarks</th>' +
           '</tr></thead><tbody id="rkCiBody"><tr><td colspan="6"><div class="rk-loading">Memuat data checkpoint CI…</div></td></tr></tbody></table></div>' +
@@ -24563,6 +24756,8 @@ function downloadAppHtml() {
     if (!from || !to) { rkToast('Pilih tanggal awal dan tanggal akhir.'); return; }
     if (from > to) { rkToast('Tanggal awal tidak boleh melebihi tanggal akhir.'); return; }
     constructionUI.from = from; constructionUI.to = to; constructionUI.loaded = false;
+    var ciPeriodEl = document.getElementById('rkCiPeriod');
+    if (ciPeriodEl) ciPeriodEl.textContent = 'Periode: ' + rhFormatPeriodRangeDmy(from, to);
     body.innerHTML = '<tr><td colspan="6"><div class="rk-loading">Memuat data checkpoint CI…</div></td></tr>';
     rhFetchCheckpointTableRows(from, to, 'CI').then(function (r) {
       var remote = (r && Array.isArray(r.records)) ? r.records : (Array.isArray(r) ? r : []);
@@ -24657,7 +24852,7 @@ function downloadAppHtml() {
   function showAttendanceMetricDetail(metric){
     var host=document.getElementById('rkAttMetricDetails');if(!host)return;
     var labels={ontime:'Tepat Waktu',late:'Terlambat Clock In',early:'Clock Out lebih awal',noOut:'Belum Clock Out',noIn:'Belum Clock In'};
-    host.style.display='block';host.innerHTML='<div class="rk-att-monitor-title"><b>'+escH(labels[metric]||'Detail')+'</b><button type="button" class="rk-btn ghost" id="rkAttMetricClose">Tutup</button></div><div id="rkAttMetricBody" class="rk-empty">Memuat detail…</div>';
+    host.style.display='block';host.innerHTML='<div class="rk-att-monitor-title"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>'+escH(labels[metric]||'Detail')+'</b><span class="rk-period-chip">Periode: '+escH(rhFormatPeriodRangeDmy(attMonitorState.from,attMonitorState.to))+'</span></div><button type="button" class="rk-btn ghost" id="rkAttMetricClose">Tutup</button></div><div id="rkAttMetricBody" class="rk-empty">Memuat detail…</div>';
     document.getElementById('rkAttMetricClose').addEventListener('click',function(){host.style.display='none';});
     var out=document.getElementById('rkAttMetricBody'),rows=attMonitorState.rows||[],today=attMonLocalISO(new Date());
     if(metric==='noIn'){
@@ -24698,6 +24893,8 @@ function downloadAppHtml() {
     if(!from||!to){rkToast('Silakan pilih tanggal awal dan akhir.');return;}
     if(from>to){rkToast('Tanggal awal tidak boleh melewati tanggal akhir.');return;}
     attMonitorState.from=from;attMonitorState.to=to;attMonitorState.loaded=false;
+    var attPeriodEl=document.getElementById('rkAttMonitorPeriod');
+    if(attPeriodEl)attPeriodEl.textContent='Periode: '+rhFormatPeriodRangeDmy(from,to);
     attMonitorState.noInDetailKey=String(attMonitorSessionGeneration())+'|'+from+'|'+to;
     attMonitorState.noInDetailRows=null;attMonitorState.noInDetailPromise=null;
     body.innerHTML='<tr><td colspan="20"><div class="rk-loading">Memuat data kehadiran…</div></td></tr>';
@@ -24865,7 +25062,8 @@ function downloadAppHtml() {
       });
     }
     var key=attMonitorState.sortKey||'date', dir=attMonitorState.sortDir==='asc'?1:-1;
-    indexed.sort(function(a,b){var av=attMonColumnValue(a.row,key),bv=attMonColumnValue(b.row,key);var cmp=av.localeCompare(bv,undefined,{numeric:true,sensitivity:'base'});if(!cmp){cmp=attMonColumnValue(a.row,'time').localeCompare(attMonColumnValue(b.row,'time'),undefined,{numeric:true});if(!cmp)cmp=attMonColumnValue(a.row,'employee_name').localeCompare(attMonColumnValue(b.row,'employee_name'),undefined,{sensitivity:'base'});}return cmp*dir;});
+    function rawAttDateKey(r){ return String(attMonFirst(r,['date','tanggal','attendance_date','tanggal_absensi','waktu','timestamp','created_at'])||'').slice(0,10); }
+    indexed.sort(function(a,b){var av=key==='date'?rawAttDateKey(a.row):attMonColumnValue(a.row,key),bv=key==='date'?rawAttDateKey(b.row):attMonColumnValue(b.row,key);var cmp=av.localeCompare(bv,undefined,{numeric:true,sensitivity:'base'});if(!cmp){cmp=attMonColumnValue(a.row,'time').localeCompare(attMonColumnValue(b.row,'time'),undefined,{numeric:true});if(!cmp)cmp=attMonColumnValue(a.row,'employee_name').localeCompare(attMonColumnValue(b.row,'employee_name'),undefined,{sensitivity:'base'});}return cmp*dir;});
     return indexed;
   }
   function paintAttendanceMonitorSortHeaders() {
@@ -24974,7 +25172,8 @@ function downloadAppHtml() {
     var shade=document.getElementById('rkAttLocationShade');
     if(!shade){shade=document.createElement('div');shade.id='rkAttLocationShade';shade.style.cssText='position:fixed;inset:0;z-index:10080;background:rgba(8,24,17,.68);display:none;align-items:center;justify-content:center;padding:18px';shade.innerHTML='<section role="dialog" aria-modal="true" style="width:min(760px,100%);background:#fff;border-radius:16px;padding:16px;box-shadow:0 18px 60px rgba(0,0,0,.25)"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px"><div><h3 style="margin:0;color:#1E2B23">Lokasi Presensi</h3><div id="rkAttLocationMeta" style="font-size:12px;color:#5E6E63"></div></div><button type="button" data-att-location-close class="rk-btn ghost">Tutup</button></div><div id="rkAttLocationMap" style="height:min(58vh,480px);min-height:280px;border-radius:12px;overflow:hidden;background:#EEF4EF"></div><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><span id="rkAttLocationAddress" style="font-size:12px;color:#5E6E63"></span><a id="rkAttLocationExternal" class="rk-btn ghost" target="_blank" rel="noopener noreferrer">Buka di Google Maps ↗</a></div></section>';document.body.appendChild(shade);shade.addEventListener('click',function(ev){if(ev.target===shade||(ev.target.closest&&ev.target.closest('[data-att-location-close]')))closeAttendanceRowMap();});document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeAttendanceRowMap();});}
     var name=attMonFirst(row,['employee_name','nama','full_name'])||attMonFirst(row,['employee_id'])||'Karyawan';
-    var when=[attMonFirst(row,['date','tanggal']),String(attMonFirst(row,['time','jam'])||'').slice(0,5)].filter(Boolean).join(' · ');
+    var attDispDate=attMonDate(row);
+    var when=[attDispDate!=='—'?attDispDate:'',String(attMonFirst(row,['time','jam'])||'').slice(0,5)].filter(Boolean).join(' · ');
     document.getElementById('rkAttLocationMeta').textContent=name+(when?' · '+when:'');
     document.getElementById('rkAttLocationAddress').textContent=String(attMonFirst(row,['location_address','address','alamat'])||lat.toFixed(6)+', '+lon.toFixed(6));
     document.getElementById('rkAttLocationExternal').href='https://www.google.com/maps?q='+encodeURIComponent(lat+','+lon);
@@ -25002,7 +25201,7 @@ function downloadAppHtml() {
         var l = r.list || [];
         var hadir = r.hadir != null ? r.hadir : l.filter(function (x) { return x.status === 'HADIR'; }).length;
         var total = r.total != null ? r.total : l.length;
-        box.innerHTML = '<h3>Ringkasan Hari Ini</h3><div class="rk-card-sub">' + escH(r.tanggal || '') + '</div>' +
+        box.innerHTML = '<h3>Ringkasan Hari Ini</h3><div class="rk-card-sub">' + escH(rhFormatDateDmy(r.tanggal, '')) + '</div>' +
           donut([{ l: 'Hadir / Lengkap', v: hadir, c: '#007850' }, { l: 'Belum Lengkap', v: Math.max(total - hadir, 0), c: '#B77932' }], 140, 24, total, 'employees');
       } else {
         box.innerHTML = '<h3>Ringkasan Hari Ini</h3><div class="rk-note">Ringkasan presensi hari ini belum tersedia.</div>';
@@ -25013,7 +25212,7 @@ function downloadAppHtml() {
       if (!box) return;
       if (r && r.ok !== false && (r.days || r.list)) {
         var d = r.days || r.list || [];
-        box.innerHTML = bars(d.map(function (x) { return { l: x.label || x.tanggal || '-', v: x.hadir != null ? x.hadir : (x.v || 0) }; }));
+        box.innerHTML = bars(d.map(function (x) { var lbl = x.label ? (/^\d{4}-\d{2}-\d{2}/.test(String(x.label)) ? rhFormatDateDmy(x.label, x.label) : x.label) : rhFormatDateDmy(x.tanggal, '-'); return { l: lbl, v: x.hadir != null ? x.hadir : (x.v || 0) }; }));
       } else {
         box.innerHTML = '<div class="rk-note">Ringkasan mingguan belum tersedia.</div>';
       }
@@ -25033,7 +25232,7 @@ function downloadAppHtml() {
       body.innerHTML = a.map(function (v) {
         var st = (v.statusApproval || '').toUpperCase();
         var pill = st === 'APPROVED' ? '<span class="rk-pill ok">Disetujui</span>' : st === 'REJECTED' ? '<span class="rk-pill no">Ditolak</span>' : '<span class="rk-pill warn">' + escH(v.statusApproval || '-') + '</span>';
-        return '<tr><td><b>' + escH(v.tanggal || '-') + '</b></td><td>' + escH(v.tipe === 'MASUK' ? 'Clock In' : (v.tipe === 'PULANG' ? 'Clock Out' : (v.tipe || '-'))) + '</td><td>' + escH(v.jam || '-') + '</td><td>' + pill + '</td></tr>';
+        return '<tr><td><b>' + escH(rhFormatDateDmy(v.tanggal, '-')) + '</b></td><td>' + escH(v.tipe === 'MASUK' ? 'Clock In' : (v.tipe === 'PULANG' ? 'Clock Out' : (v.tipe || '-'))) + '</td><td>' + escH(v.jam || '-') + '</td><td>' + pill + '</td></tr>';
       }).join('');
     }).catch(function (e) {
       body.innerHTML = '<tr><td colspan="4"><div class="rk-empty">Gagal memuat data: ' + escH(e && e.message || e) + '</div></td></tr>';
@@ -25116,10 +25315,11 @@ function downloadAppHtml() {
     if(!rows.length){body.innerHTML='<tr><td colspan="7"><div class="rk-empty">Tidak ada pending sesuai filter.</div></td></tr>';return;}
     body.innerHTML=rows.map(function(x){
       var stage=String(x.stage||''), disp=fmtRow(x);
-      return '<tr><td style="white-space:nowrap">'+escH(x.submitted_at||'—')+'</td>'+
+      var workDateText=String(x.work_date||x.request_date||'').trim().replace(/\d{4}-\d{2}-\d{2}/g,function(m){return rhFormatDateDmy(m,m);})||'—';
+      return '<tr><td style="white-space:nowrap">'+escH(rhFormatDateTimeDmy(x.submitted_at,{fallback:'—'}))+'</td>'+
         '<td><b>'+escH(x.employee_name||'—')+'</b><div class="rk-card-sub">'+escH(x.employee_id||'')+'</div></td>'+
         '<td><span class="rk-pending-type">'+escH(disp.kindLabel)+'</span><div style="margin-top:5px">'+escH(disp.detail)+'</div></td>'+
-        '<td style="white-space:nowrap">'+escH(x.work_date||'—')+'</td>'+
+        '<td style="white-space:nowrap">'+escH(workDateText)+'</td>'+
         '<td>'+escH(disp.branch)+'</td>'+
         '<td><span class="rk-pending-stage">'+escH(stage==='HR'?'Menunggu HR':'Menunggu Atasan')+'</span></td>'+
         '<td>'+escH(x.pending_with||'—')+'</td></tr>';
@@ -25335,8 +25535,8 @@ function renderMyApprovalsPage(){
     var nik = kind==='reimbursement' ? (x.employee_id||x.nik||'') : (x.nik || x.employeeId || '');
     var reimCategory = String(x.category||'').toUpperCase()==='ENTERTAIN'?'Entertain':'Transport';
     var sub1 = kind === 'absen'
-      ? [x.tanggal, x.tipe, x.jam].filter(Boolean).join(' • ')
-      : (kind==='reimbursement' ? [x.request_date,reimCategory,incentiveMoney(x.amount||0)].filter(Boolean).join(' · ') : [(x.tanggalMulai || x.mulai), 'sampai', (x.tanggalSelesai || x.selesai), x.kode ? '(' + x.kode + ')' : ''].filter(Boolean).join(' '));
+      ? [x.tanggal ? rhFormatDateDmy(x.tanggal, x.tanggal) : '', x.tipe, x.jam].filter(Boolean).join(' • ')
+      : (kind==='reimbursement' ? [x.request_date ? rhFormatDateDmy(x.request_date, x.request_date) : '',reimCategory,incentiveMoney(x.amount||0)].filter(Boolean).join(' · ') : [(x.tanggalMulai || x.mulai) ? rhFormatDateDmy(x.tanggalMulai || x.mulai, x.tanggalMulai || x.mulai) : '', 'sampai', (x.tanggalSelesai || x.selesai) ? rhFormatDateDmy(x.tanggalSelesai || x.selesai, x.tanggalSelesai || x.selesai) : '', x.kode ? '(' + x.kode + ')' : ''].filter(Boolean).join(' '));
     var rowStatus = String(kind === 'absen' ? (x.statusApproval || x.status_approval || '') : (kind==='reimbursement' ? (x.status||'PENDING') : ((x.statusAtasan || x.status_atasan || 'PENDING') + '/' + (x.statusHR || x.status_hr || 'PENDING')))).toUpperCase();
     var isRejected = /DITOLAK|REJECTED/.test(rowStatus);
     var alasan = isRejected ? (kind === 'absen' ? (x.alasanApprovalHR || x.alasanApprovalAtasan || x.alasanApproval || '') : (x.alasanAtasan || x.alasanHR || '')) : '';
@@ -25510,7 +25710,7 @@ function renderMyApprovalsPage(){
       var finalName = String(row.superadminName || row.approvedByHR || 'Superadmin');
       var whenManager = typeof desktopCutiStageTime === 'function' ? desktopCutiStageTime(row.managerAt || row.approval_manager_at || '') : String(row.managerAt || '');
       var whenFinal = typeof desktopCutiStageTime === 'function' ? desktopCutiStageTime(row.superadminAt || row.approval_hr_at || '') : String(row.superadminAt || '');
-      var submitted = String(row.waktuPengajuan || '');
+      var submitted = rhFormatDateTimeDmy(row.waktuPengajuan, { fallback: '' });
       var rejectReason = status === 'DITOLAK_ATASAN' ? (row.alasanApprovalAtasan || row.alasanApproval || '') : (status === 'DITOLAK_HR' ? (row.alasanApprovalHR || row.alasanApproval || '') : '');
       var timeline = '';
       if (status === 'PENDING_ATASAN') timeline = '<div class="rk-att-tl-item pending"><i>⌛</i><span><b>Menunggu persetujuan atasan langsung</b></span></div><div class="rk-att-tl-item done"><i>●</i><span><b>Diajukan oleh ' + escH(row.nama || row.nik || 'Karyawan') + '</b><small>' + escH(submitted) + '</small></span></div>';
@@ -25532,7 +25732,7 @@ function renderMyApprovalsPage(){
         '<div><small>ID PENGAJUAN</small><span>' + escH(row.id || id) + '</span></div>' +
         '<div><small>TANGGAL PENGAJUAN</small><span>' + escH(submitted || '—') + '</span></div>' +
         '<div><small>JENIS PRESENSI</small><span>' + escH(row.tipe === 'MASUK' ? 'Clock In' : (row.tipe === 'PULANG' ? 'Clock Out' : row.tipe || '—')) + '</span></div>' +
-        '<div><small>TANGGAL / WAKTU PRESENSI</small><span>' + escH(row.tanggal || '—') + ' · ' + escH(String(row.jam || '').slice(0,5) || '—') + '</span></div>' +
+        '<div><small>TANGGAL / WAKTU PRESENSI</small><span>' + escH(rhFormatDateDmy(row.tanggal, '—')) + ' · ' + escH(String(row.jam || '').slice(0,5) || '—') + '</span></div>' +
         '<div><small>LOKASI</small><span>' + escH(locationDisplayText) + '</span>' + (locationText && !hasAreaMarker ? '<small>Alamat GPS: ' + escH(locationText) + '</small>' : '') + '</div>' +
         '<div class="rk-att-reason"><small>ALASAN</small><span>' + escH(reason || '—') + '</span></div></div>' +
         '<div class="rk-att-status-title">Status pengajuan</div><div class="rk-att-timeline">' + timeline + '</div>' +
@@ -25884,7 +26084,7 @@ function renderMyApprovalsPage(){
   }
   function loadAttendanceRulesV10(){
     var body=document.getElementById('rkRuleBody');if(body)body.innerHTML='<tr><td colspan="12"><div class="rk-loading">Memuat jadwal...</div></td></tr>';
-    rpcOptional('hr_get_attendance_schedule',{}).then(function(r){var rows=r&&(r.records||r.rows||r.list);if(!Array.isArray(rows)){attendanceRulesUi.loaded=false;attendanceRulesUi.records=[];if(body)body.innerHTML='<tr><td colspan="12">'+optNote('hr_get_attendance_schedule')+'</td></tr>';return;}attendanceRulesUi.loaded=true;attendanceRulesUi.records=rows;if(!body)return;if(!rows.length){body.innerHTML='<tr><td colspan="12"><div class="rk-empty">Belum ada jadwal.</div></td></tr>';return;}body.innerHTML=rows.map(function(x,i){var day=ISO_DAYS.find(function(d){return d.v===Number(x.day_of_week);});return '<tr><td>'+escH(x.branch)+'</td><td>'+escH(day?day.t:x.day_of_week)+'</td><td>'+ (x.is_workday?'Ya':'Hari Libur')+'</td><td>'+escH(x.shift_name||'—')+'</td><td>'+escH(x.shift_code||'—')+'</td><td>'+escH(String(x.scheduled_check_in||'').slice(0,5)||'—')+'</td><td>'+escH(String(x.scheduled_check_out||'').slice(0,5)||'—')+'</td><td>'+escH(x.early_window_minutes==null?30:x.early_window_minutes)+' min</td><td>'+escH(x.late_tolerance_minutes==null?5:x.late_tolerance_minutes)+' min</td><td>'+escH(x.effective_from||'—')+'</td><td>'+escH(x.effective_to||'—')+'</td><td><button type="button" class="rk-mini" data-rule-edit="'+i+'">Ubah</button></td></tr>';}).join('');rhAttachTableSearch('rkRuleScheduleSearch',function(){return body.closest('table');});});
+    rpcOptional('hr_get_attendance_schedule',{}).then(function(r){var rows=r&&(r.records||r.rows||r.list);if(!Array.isArray(rows)){attendanceRulesUi.loaded=false;attendanceRulesUi.records=[];if(body)body.innerHTML='<tr><td colspan="12">'+optNote('hr_get_attendance_schedule')+'</td></tr>';return;}attendanceRulesUi.loaded=true;attendanceRulesUi.records=rows;if(!body)return;if(!rows.length){body.innerHTML='<tr><td colspan="12"><div class="rk-empty">Belum ada jadwal.</div></td></tr>';return;}body.innerHTML=rows.map(function(x,i){var day=ISO_DAYS.find(function(d){return d.v===Number(x.day_of_week);});return '<tr><td>'+escH(x.branch)+'</td><td>'+escH(day?day.t:x.day_of_week)+'</td><td>'+ (x.is_workday?'Ya':'Hari Libur')+'</td><td>'+escH(x.shift_name||'—')+'</td><td>'+escH(x.shift_code||'—')+'</td><td>'+escH(String(x.scheduled_check_in||'').slice(0,5)||'—')+'</td><td>'+escH(String(x.scheduled_check_out||'').slice(0,5)||'—')+'</td><td>'+escH(x.early_window_minutes==null?30:x.early_window_minutes)+' min</td><td>'+escH(x.late_tolerance_minutes==null?5:x.late_tolerance_minutes)+' min</td><td>'+escH(rhFormatDateDmy(x.effective_from,'—'))+'</td><td>'+escH(rhFormatDateDmy(x.effective_to,'—'))+'</td><td><button type="button" class="rk-mini" data-rule-edit="'+i+'">Ubah</button></td></tr>';}).join('');rhAttachTableSearch('rkRuleScheduleSearch',function(){return body.closest('table');});});
   }
   function saveAttendanceRuleV10(){
     if(!canEditMasterData()){rkToast('Akses ubah jadwal tidak diizinkan untuk role Anda.');return;}
@@ -25897,11 +26097,10 @@ function renderMyApprovalsPage(){
     var el=document.getElementById('rkp-calendar');if(!el)return;
     var today=attMonLocalISO(new Date()), year=today.slice(0,4), start=year+'-01-01', end=year+'-12-31';
     el.innerHTML='<div class="rk-card"><h3>Kalender Kerja</h3>'+
-      '<div class="rk-attset-form"><label>Tanggal mulai<input class="rk-in" id="rkCalFrom" type="date" value="'+start+'"></label><label>Tanggal selesai<input class="rk-in" id="rkCalTo" type="date" value="'+end+'"></label><label>Cakupan cabang<select class="rk-in" id="rkCalBranch">'+profileBranchOptions('*',true)+'</select></label><div class="rk-attset-actions"><button class="rk-btn" id="rkCalLoad" type="button">Muat Kalender</button><button class="rk-btn ghost" id="rkCalImport" type="button" '+(canEditMasterData()?'':'disabled')+'>Impor Hari Libur Nasional</button></div></div>'+
-      '<div id="rkCalSyncNote" class="rk-card-sub" style="margin-top:10px"></div></div>'+
+      '<div class="rk-attset-form"><label>Tanggal mulai<input class="rk-in" id="rkCalFrom" type="date" value="'+start+'"></label><label>Tanggal selesai<input class="rk-in" id="rkCalTo" type="date" value="'+end+'"></label><label>Cakupan cabang<select class="rk-in" id="rkCalBranch">'+profileBranchOptions('*',true)+'</select></label><div class="rk-attset-actions"><button class="rk-btn" id="rkCalLoad" type="button">Muat Kalender</button><button class="rk-btn ghost" id="rkCalImport" type="button" '+(canEditMasterData()?'':'disabled')+'>Impor Hari Libur Nasional</button></div></div></div>'+
       '<div class="rk-card"><h3>Pengaturan Hari</h3>'+
       '<div class="rk-attset-form"><label>Tanggal<input class="rk-in" id="rkCalOverrideDate" type="date" value="'+today+'"></label><label>Cakupan<select class="rk-in" id="rkCalOverrideBranch">'+profileBranchOptions('*',true)+'</select></label><label>Jenis hari<select class="rk-in" id="rkCalOverrideType"><option value="WORKING_DAY">Hari Kerja</option><option value="DAY_OFF">Hari Libur</option><option value="NATIONAL_HOLIDAY">Hari Libur Nasional</option><option value="JOINT_LEAVE">Cuti Bersama</option></select></label><label>Nama hari<input class="rk-in" id="rkCalOverrideLabel" placeholder="Contoh: Libur perusahaan"></label><label class="rk-attset-wide">Alasan<input class="rk-in" id="rkCalOverrideReason" placeholder="Alasan / keputusan manajemen"></label><div class="rk-attset-actions"><button class="rk-btn" id="rkCalSaveOverride" type="button" '+(canEditMasterData()?'':'disabled')+'>Simpan Perubahan Hari</button></div></div></div>'+
-      '<div class="rk-card"><h3>Kalender Berlaku</h3><div class="rk-table-search-bar"><input type="search" id="rkCalSearch" class="rk-in rk-table-search-in" placeholder="Cari tanggal, hari, jenis hari, label, alasan…"></div><div class="rk-table-wrap"><table class="rk-table"><thead><tr><th>Tanggal</th><th>Hari</th><th>Jenis Hari</th><th>Label</th><th>Cakupan</th><th>Perubahan Manual</th><th>Alasan</th></tr></thead><tbody id="rkCalBody"><tr><td colspan="7"><div class="rk-loading">Muat kalender untuk memulai.</div></td></tr></tbody></table></div></div>';
+      '<div class="rk-card"><div class="rk-table-card-head"><h3>Kalender Berlaku</h3><span class="rk-period-chip" id="rkCalPeriod">Periode: '+escH(rhFormatPeriodRangeDmy(start,end))+'</span></div><div class="rk-table-search-bar"><input type="search" id="rkCalSearch" class="rk-in rk-table-search-in" placeholder="Cari tanggal, hari, jenis hari, label, alasan…"></div><div class="rk-table-wrap"><table class="rk-table"><thead><tr><th>Tanggal</th><th>Hari</th><th>Jenis Hari</th><th>Label</th><th>Cakupan</th><th>Perubahan Manual</th><th>Alasan</th></tr></thead><tbody id="rkCalBody"><tr><td colspan="7"><div class="rk-loading">Muat kalender untuk memulai.</div></td></tr></tbody></table></div></div>';
     rhAttachTableSearch('rkCalSearch', function () { var b = document.getElementById('rkCalBody'); return b ? b.closest('table') : null; });
     document.getElementById('rkCalBranch').addEventListener('change',function(){workingCalendarUi.branch=this.value;});
     document.getElementById('rkCalLoad').addEventListener('click',loadWorkingCalendarV10);
@@ -25914,7 +26113,8 @@ function renderMyApprovalsPage(){
     if(!from.value||!to.value||from.value>to.value){rkToast('Pilih rentang tanggal kalender yang valid.');return;}
     if((new Date(to.value+'T00:00:00Z')-new Date(from.value+'T00:00:00Z'))/86400000>400){rkToast('Rentang kalender maksimal 401 hari.');return;}
     workingCalendarUi.from=from.value;workingCalendarUi.to=to.value;workingCalendarUi.branch=br.value;body.innerHTML='<tr><td colspan="7"><div class="rk-loading">Memuat kalender...</div></td></tr>';
-    rpcOptional('hr_get_working_calendar',{p_start_date:from.value,p_end_date:to.value,p_branch:br.value}).then(function(r){var rows=r&&(r.records||r.rows);if(!Array.isArray(rows)){workingCalendarUi.loaded=false;workingCalendarUi.records=[];body.innerHTML='<tr><td colspan="7">'+optNote('hr_get_working_calendar')+'</td></tr>';return;}workingCalendarUi.loaded=true;workingCalendarUi.records=rows;body.innerHTML=rows.map(function(x){return '<tr><td>'+escH(x.calendar_date)+'</td><td>'+escH(x.day_name)+'</td><td>'+escH(x.effective_day_type)+'</td><td>'+escH(x.label||'—')+'</td><td>'+escH(x.scope_branch||'*')+'</td><td>'+(x.has_override?'Ya':'Tidak')+'</td><td>'+escH(x.reason||'—')+'</td></tr>';}).join('')||'<tr><td colspan="7"><div class="rk-empty">Tidak ada data kalender.</div></td></tr>';rhAttachTableSearch('rkCalSearch',function(){return body.closest('table');});var note=document.getElementById('rkCalSyncNote');if(note)note.textContent=rows.length+' tanggal dimuat untuk '+br.value+' ('+from.value+' s.d. '+to.value+').';});
+    var cp=document.getElementById('rkCalPeriod');if(cp)cp.textContent='Periode: '+rhFormatPeriodRangeDmy(from.value,to.value);
+    rpcOptional('hr_get_working_calendar',{p_start_date:from.value,p_end_date:to.value,p_branch:br.value}).then(function(r){var rows=r&&(r.records||r.rows);if(!Array.isArray(rows)){workingCalendarUi.loaded=false;workingCalendarUi.records=[];body.innerHTML='<tr><td colspan="7">'+optNote('hr_get_working_calendar')+'</td></tr>';return;}workingCalendarUi.loaded=true;workingCalendarUi.records=rows;body.innerHTML=rows.map(function(x){return '<tr><td>'+escH(rhFormatDateDmy(x.calendar_date,'—'))+'</td><td>'+escH(x.day_name)+'</td><td>'+escH(x.effective_day_type)+'</td><td>'+escH(x.label||'—')+'</td><td>'+escH(x.scope_branch||'*')+'</td><td>'+(x.has_override?'Ya':'Tidak')+'</td><td>'+escH(x.reason||'—')+'</td></tr>';}).join('')||'<tr><td colspan="7"><div class="rk-empty">Tidak ada data kalender.</div></td></tr>';rhAttachTableSearch('rkCalSearch',function(){return body.closest('table');});});
   }
   function saveCalendarOverrideV10(){
     if(!canEditMasterData()){rkToast('Akses ubah kalender tidak diizinkan untuk role Anda.');return;}
@@ -26050,6 +26250,7 @@ function renderMyApprovalsPage(){
           '' +
         '</div>' +
         '<div class="rk-card rk-cuti-recap-card">' +
+        '<div class="rk-table-card-head"><h3>Rekap Time Off</h3><span class="rk-period-chip" id="rkCutiPeriod">Periode: ' + escH(rhFormatPeriodRangeDmy(cutiUI.y + '-01-01', cutiUI.y + '-12-31')) + '</span></div>' +
         '<div class="rk-table-wrap"><table class="rk-table rk-timeoff-table"><thead><tr>' +
           '<th>Nama Karyawan</th><th>ID Pengajuan</th><th>Tanggal Pengajuan</th><th>Kebijakan</th><th>Tanggal Time Off</th><th>Status</th><th data-no-auto-sort="1">Aksi</th>' +
         '</tr></thead><tbody id="rkCutiBody"><tr><td colspan="7"><div class="rk-loading">Memuat data Time Off…</div></td></tr></tbody></table></div></div>'; 
@@ -26471,6 +26672,8 @@ function renderMyApprovalsPage(){
       var queue = results[1] && Array.isArray(results[1].cuti) ? results[1].cuti : [];
       cutiUI.data = mergeCutiRequests(baseRows || [], queue, cutiUI.y);
       cutiUI.dataYear = cutiUI.y; cutiUI.fallback = !baseRows;
+      var cPeriod = document.getElementById('rkCutiPeriod');
+      if (cPeriod) cPeriod.textContent = 'Periode: ' + rhFormatPeriodRangeDmy(cutiUI.y + '-01-01', cutiUI.y + '-12-31');
       if (!baseRows && !queue.length) {
         if (body) body.innerHTML = '<tr><td colspan="7"><div class="rk-empty">Data Time Off belum dapat dimuat. Periksa akses daftar HR dan antrean persetujuan.</div></td></tr>';
         return cutiUI.data;
@@ -26540,16 +26743,7 @@ function renderMyApprovalsPage(){
   }
   function desktopCutiRequestedDate(v) {
     if (cutiIsPlaceholder(v)) return '';
-    var s = String(v).trim();
-    var m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](20\d{2})(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/);
-    if (m) {
-      var months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-      var month = Number(m[2]);
-      if (month >= 1 && month <= 12) return String(m[1]).padStart(2,'0') + ' ' + months[month-1] + ' ' + m[3];
-    }
-    var d = new Date(v);
-    if (!isFinite(d.getTime())) { var fallback = empDateText(v); return fallback && fallback !== '—' ? fallback : ''; }
-    return d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'});
+    return rhFormatDateDmy(v, '');
   }
   function desktopCutiStatusName(x) {
     var c = typeof window.rhNormalizeCancelState === 'function' ? window.rhNormalizeCancelState(x) : { isCancelled: false, isCancelPending: false };
@@ -26601,15 +26795,7 @@ function renderMyApprovalsPage(){
   }
   function desktopCutiStageTime(v) {
     if (cutiIsPlaceholder(v)) return '';
-    var s=String(v).trim();
-    var m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](20\d{2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
-    var d;
-    if(m){
-      var day=Number(m[1]),month=Number(m[2]),year=Number(m[3]),hour=Number(m[4]||0),minute=Number(m[5]||0),second=Number(m[6]||0);
-      d=new Date(year,month-1,day,hour,minute,second);
-      if(d.getFullYear()!==year||d.getMonth()!==month-1||d.getDate()!==day)return s;
-    } else d=new Date(s);
-    return isFinite(d.getTime()) ? d.toLocaleString('id-ID', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) : s;
+    return rhFormatDateTimeDmy(v, { fallback: String(v).trim() });
   }
   function cleanupDesktopCutiPreview(shade) {
     shade = shade || document.getElementById('rkCutiDetailShade');
@@ -26897,7 +27083,7 @@ function renderMyApprovalsPage(){
           '<label>Cabang<select class="rk-in" id="rkSummaryBranch"><option value="">Semua Cabang</option>'+profileBranchOptions('',false)+'</select></label>'+
           '<button class="rk-btn" id="rkSummaryFetch" type="button">Tampilkan Laporan</button>'+
         '</div><div class="rk-att-monitor-search"><input class="rk-in" id="rkSummarySearch" type="search" placeholder="Cari karyawan, NIK, cabang, kode..." aria-label="Cari data laporan absensi"><button class="rk-btn ghost" id="rkSummaryReload" type="button">↻ Muat Ulang</button><button class="rk-btn" id="rkSummaryXlsx" type="button">Ekspor Excel</button></div></div>'+
-        '<div class="rk-card rk-att-monitor-records"><div class="rk-att-monitor-title"><span id="rkSummaryCount" class="rk-pill info">0 data</span></div>'+
+        '<div class="rk-card rk-att-monitor-records"><div class="rk-att-monitor-title"><span id="rkSummaryCount" class="rk-pill info">0 data</span><span class="rk-period-chip" id="rkSummaryPeriod">Periode: '+escH(rhFormatPeriodRangeDmy(summaryFromDefault,summaryToDefault))+'</span></div>'+
         '<div class="rk-table-wrap"><table class="rk-table rk-att-summary-table"><thead><tr>'+summaryV10Headers().map(function(h,i){var k=summaryV10Keys()[i];return '<th data-summary-sort="'+k+'" data-sort-label="'+escH(h)+'" title="Urutkan berdasarkan '+escH(h)+'">'+escH(h)+'</th>';}).join('')+'</tr></thead><tbody id="rkSummaryBody"><tr><td colspan="17"><div class="rk-loading">Memuat rekap presensi...</div></td></tr></tbody></table></div></div>';
       document.getElementById('rkSummaryFetch').addEventListener('click', fetchAttendanceSummaryV10);
       document.getElementById('rkSummaryReload').addEventListener('click', fetchAttendanceSummaryV10);
@@ -26922,6 +27108,7 @@ function renderMyApprovalsPage(){
     var daySpan=(new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/86400000;
     if(daySpan>400){rkToast('Pilih periode maksimal 401 hari.');return;}
     summaryV10.from=from;summaryV10.to=to;summaryV10.loaded=false;body.innerHTML='<tr><td colspan="17"><div class="rk-loading">Memuat ringkasan harian...</div></td></tr>';
+    var sumPeriodEl=document.getElementById('rkSummaryPeriod');if(sumPeriodEl)sumPeriodEl.textContent='Periode: '+rhFormatPeriodRangeDmy(from,to);
     if(btn){btn.disabled=true;btn.textContent='Memuat…';}
     var monPromise=(daySpan<=65 && typeof window.rhRpc==='function')
       ? window.rhRpc('hr_get_attendance_monitoring',{p_start_date:from,p_end_date:to},60000).catch(function(){return null;})
@@ -26954,7 +27141,7 @@ function renderMyApprovalsPage(){
       return summaryV10Keys().every(function(k,i){var f=String(filters[k]||'').trim().toLowerCase();return !f||String(values[i]==null?'':values[i]).toLowerCase().indexOf(f)>=0;});
     });
     var key=summaryV10.sortKey||'date',idx=summaryV10Keys().indexOf(key);if(idx<0)idx=5;var dir=summaryV10.sortDir==='desc'?-1:1;
-    rows.sort(function(a,b){var av=String(summaryV10RowCached(a,memo)[idx]||''),bv=String(summaryV10RowCached(b,memo)[idx]||'');var c=av.localeCompare(bv,undefined,{numeric:true,sensitivity:'base'});if(!c)c=String(summaryV10Value(a,['date'])||'').localeCompare(String(summaryV10Value(b,['date'])||''));return c*dir;});
+    rows.sort(function(a,b){var av=idx===5?String(summaryV10Value(a,['date'])||'').slice(0,10):String(summaryV10RowCached(a,memo)[idx]||''),bv=idx===5?String(summaryV10Value(b,['date'])||'').slice(0,10):String(summaryV10RowCached(b,memo)[idx]||'');var c=av.localeCompare(bv,undefined,{numeric:true,sensitivity:'base'});if(!c)c=String(summaryV10Value(a,['date'])||'').localeCompare(String(summaryV10Value(b,['date'])||''));return c*dir;});
     return rows;
   }
   function summaryV10AttendanceCode(x,hasCheckIn,hasCheckOut) {
@@ -26976,7 +27163,7 @@ function renderMyApprovalsPage(){
     }
     if (!hasCheckIn) checkIn = 'Belum Clock In';
     if (!hasCheckOut) checkOut = 'Belum Clock Out';
-    return [summaryV10Value(x,['employee_id']),summaryV10Value(x,['full_name']),summaryV10Value(x,['branch']),summaryV10Value(x,['organization']),summaryV10Value(x,['job_position']),summaryV10Value(x,['date']),summaryV10Value(x,['shift']),summaryV10Value(x,['shift_code']),summaryV10Value(x,['shift_label']),summaryV10Value(x,['schedule_check_in']),summaryV10Value(x,['schedule_check_out']),code,summaryV10Value(x,['time_off_code']),summaryV10Value(x,['hourly_time_off_breakdown']),checkIn,checkOut,ket];
+    return [summaryV10Value(x,['employee_id']),summaryV10Value(x,['full_name']),summaryV10Value(x,['branch']),summaryV10Value(x,['organization']),summaryV10Value(x,['job_position']),rhFormatDateDmy(summaryV10Value(x,['date']),''),summaryV10Value(x,['shift']),summaryV10Value(x,['shift_code']),summaryV10Value(x,['shift_label']),summaryV10Value(x,['schedule_check_in']),summaryV10Value(x,['schedule_check_out']),code,summaryV10Value(x,['time_off_code']),summaryV10Value(x,['hourly_time_off_breakdown']),checkIn,checkOut,ket];
   }
   function paintAttendanceSummaryV10() {
     var body=document.getElementById('rkSummaryBody');if(!body)return;
@@ -27370,7 +27557,7 @@ function renderMyApprovalsPage(){
           '<button class="rk-btn" id="rkLogApply">Terapkan</button>' +
           '<button class="rk-btn ghost" id="rkLogReload">↻</button>' +
         '</div>' +
-        '<div class="rk-card"><h3>Log Aktivitas</h3>' +
+        '<div class="rk-card"><div class="rk-table-card-head"><h3>Log Aktivitas</h3><span class="rk-period-chip" id="rkLogPeriod">Periode: Semua Aktivitas (200 Terbaru)</span></div>' +
         '<div class="rk-table-wrap"><table class="rk-table"><thead><tr>' +
           '<th>Waktu</th><th>Pengguna</th><th>Peran</th><th>Aktivitas</th><th>Modul</th><th>Target</th><th>Detail</th><th>Status</th>' +
         '</tr></thead><tbody id="rkLogBody"><tr><td colspan="8"><div class="rk-loading">Memuat...</div></td></tr></tbody></table></div></div>' +
@@ -27401,12 +27588,14 @@ function renderMyApprovalsPage(){
     if (!rows.length) { body.className = 'rk-empty'; body.textContent = 'Belum ada error.'; return; }
     body.className = 'rk-table-wrap';
     body.innerHTML = '<table class="rk-table"><thead><tr><th>Waktu</th><th>Jenis</th><th>Pesan</th></tr></thead><tbody>' + rows.map(function (x) {
-      return '<tr><td style="white-space:nowrap">' + escH(x.waktu || '—') + '</td><td>' + escH(x.jenis || '—') + '</td><td>' + escH(x.pesan || '—') + '</td></tr>';
+      return '<tr><td style="white-space:nowrap">' + escH(rhFormatDateTimeDmy(x.waktu, { fallback: '—' })) + '</td><td>' + escH(x.jenis || '—') + '</td><td>' + escH(x.pesan || '—') + '</td></tr>';
     }).join('') + '</tbody></table>';
     rhAttachTableSearch('rkErrorSearch', function () { return body.querySelector('table'); });
   }
   function loadActivityLog() {
     var body = document.getElementById('rkLogBody');
+    var lp = document.getElementById('rkLogPeriod');
+    if (lp) lp.textContent = (logUI.from || logUI.to) ? ('Periode: ' + (logUI.from ? rhFormatDateDmy(logUI.from) : 'Awal') + ' s.d. ' + (logUI.to ? rhFormatDateDmy(logUI.to) : 'Terbaru')) : 'Periode: Semua Aktivitas (200 Terbaru)';
     if (body) body.innerHTML = '<tr><td colspan="8"><div class="rk-loading">Memuat log aktivitas...</div></td></tr>';
     rpcOptional('hr_get_activity_log', {
       p_q: logUI.q || null, p_module: logUI.module || null, p_status: logUI.status || null,
@@ -27417,7 +27606,7 @@ function renderMyApprovalsPage(){
       if (!arr) { body.innerHTML = '<tr><td colspan="8">' + optNote('hr_get_activity_log') + '</td></tr>'; return; }
       if (!arr.length) { body.innerHTML = '<tr><td colspan="8"><div class="rk-empty">Belum ada aktivitas.</div></td></tr>'; return; }
       body.innerHTML = arr.map(function (x) {
-        return '<tr><td style="white-space:nowrap">' + escH(x.waktu || x.created_at || '-') + '</td>' +
+        return '<tr><td style="white-space:nowrap">' + escH(rhFormatDateTimeDmy(x.waktu || x.created_at, { fallback: '-' })) + '</td>' +
           '<td><b>' + escH(x.nama || x.employee_id || '-') + '</b></td>' +
           '<td>' + escH(x.role || '-') + '</td>' +
           '<td>' + escH(x.aktivitas || x.action || '-') + '</td>' +
@@ -27480,39 +27669,43 @@ function renderMyApprovalsPage(){
     var kontrak = r.kontrak || [];
     var cuti = r.cuti || [];
     var inout = r.inout || [];
-    var h = '<div class="rk-card" style="margin-bottom:16px"><h3>Laporan HR Bulanan · ' + BULAN_ID[lapUI.m - 1] + ' ' + lapUI.y + '</h3>' +
+    var lapLastDay = new Date(Date.UTC(lapUI.y, lapUI.m, 0)).getUTCDate();
+    var lapStartIso = lapUI.y + '-' + String(lapUI.m).padStart(2, '0') + '-01';
+    var lapEndIso = lapUI.y + '-' + String(lapUI.m).padStart(2, '0') + '-' + String(lapLastDay).padStart(2, '0');
+    var lapPeriodChip = '<span class="rk-period-chip">Periode: ' + escH(rhFormatPeriodRangeDmy(lapStartIso, lapEndIso)) + '</span>';
+    var h = '<div class="rk-card" style="margin-bottom:16px"><div class="rk-table-card-head"><h3>Laporan HR Bulanan · ' + BULAN_ID[lapUI.m - 1] + ' ' + lapUI.y + '</h3>' + lapPeriodChip + '</div>' +
       '<div class="rk-grid rk-g4">' +
         statCard('g', 'Karyawan Aktif', rk.karyawanAktif != null ? rk.karyawanAktif : '-', 'Jumlah pada akhir periode') +
         statCard('b', 'Total Catatan Presensi', rk.totalAbsensi != null ? rk.totalAbsensi : '-', 'Ringkasan bulan terpilih') +
         statCard('a', 'Tanggal Akhir Kontrak', rk.kontrakBerakhir != null ? rk.kontrakBerakhir : '-', 'Memerlukan pemantauan HR') +
         statCard('r', 'Pengajuan Time Off', rk.pengambilanCuti != null ? rk.pengambilanCuti : '-', 'Jumlah pengajuan Time Off') +
       '</div></div>';
-    h += '<div class="rk-card" style="margin-bottom:16px"><h3>Ringkasan Presensi Bulanan</h3>' +
+    h += '<div class="rk-card" style="margin-bottom:16px"><div class="rk-table-card-head"><h3>Ringkasan Presensi Bulanan</h3>' + lapPeriodChip + '</div>' +
       (rekap.length
         ? '<div class="rk-table-search-bar rk-no-print"><input type="search" id="rkLapRekapSearch" class="rk-in rk-table-search-in" placeholder="Cari kategori, jumlah, keterangan…"></div><div class="rk-table-wrap"><table class="rk-table" data-lap-table="rekap"><thead><tr><th>Kategori</th><th>Jumlah</th><th>Keterangan</th></tr></thead><tbody>' +
           rekap.map(function (x) { return '<tr><td><b>' + escH(x.kategori || '-') + '</b></td><td>' + escH(x.jumlah != null ? x.jumlah : '-') + '</td><td>' + escH(x.keterangan || '-') + '</td></tr>'; }).join('') +
           '</tbody></table></div>'
         : '<div class="rk-empty">Belum ada data.</div>') + '</div>';
     h += '<div class="rk-grid rk-g2">';
-    h += '<div class="rk-card"><h3>Tanggal Akhir Kontrak</h3>' +
+    h += '<div class="rk-card"><div class="rk-table-card-head"><h3>Tanggal Akhir Kontrak</h3>' + lapPeriodChip + '</div>' +
       (kontrak.length
         ? '<div class="rk-table-search-bar rk-no-print"><input type="search" id="rkLapKontrakSearch" class="rk-in rk-table-search-in" placeholder="Cari ID, nama, departemen…"></div><div class="rk-table-wrap"><table class="rk-table" data-lap-table="kontrak"><thead><tr><th>ID Karyawan</th><th>Nama Karyawan</th><th>Departemen</th><th>Tanggal Akhir</th></tr></thead><tbody>' +
-          kontrak.map(function (x) { return '<tr><td>' + escH(x.nik || '-') + '</td><td><b>' + escH(x.nama || '-') + '</b></td><td>' + escH(x.bagian || '-') + '</td><td>' + escH(x.tanggal || x.contractEnd || '-') + '</td></tr>'; }).join('') +
+          kontrak.map(function (x) { return '<tr><td>' + escH(x.nik || '-') + '</td><td><b>' + escH(x.nama || '-') + '</b></td><td>' + escH(x.bagian || '-') + '</td><td>' + escH(rhFormatDateDmy(x.tanggal || x.contractEnd, '-')) + '</td></tr>'; }).join('') +
           '</tbody></table></div>'
         : '<div class="rk-empty">Tidak ada data.</div>') + '</div>';
-    h += '<div class="rk-card"><h3>Ringkasan Time Off</h3>' +
+    h += '<div class="rk-card"><div class="rk-table-card-head"><h3>Ringkasan Time Off</h3>' + lapPeriodChip + '</div>' +
       (cuti.length
         ? '<div class="rk-table-search-bar rk-no-print"><input type="search" id="rkLapCutiSearch" class="rk-in rk-table-search-in" placeholder="Cari nama, departemen, jenis…"></div><div class="rk-table-wrap"><table class="rk-table" data-lap-table="cuti"><thead><tr><th>Nama Karyawan</th><th>Departemen</th><th>Jenis Time Off</th><th>Tanggal</th></tr></thead><tbody>' +
           cuti.map(function (x) {
             var jenis = (x.kode || '') + (x.keterangan ? ' · ' + x.keterangan : '');
-            return '<tr><td><b>' + escH(x.nama || '-') + '</b></td><td>' + escH(x.departemen || x.bagian || '-') + '</td><td>' + escH(jenis || '-') + '</td><td>' + escH((x.tanggalMulai || '') + (x.tanggalSelesai ? ' sampai ' + x.tanggalSelesai : '')) + '</td></tr>';
+            return '<tr><td><b>' + escH(x.nama || '-') + '</b></td><td>' + escH(x.departemen || x.bagian || '-') + '</td><td>' + escH(jenis || '-') + '</td><td>' + escH((x.tanggalMulai ? rhFormatDateDmy(x.tanggalMulai, '') : '') + (x.tanggalSelesai ? ' s.d. ' + rhFormatDateDmy(x.tanggalSelesai, '') : '')) + '</td></tr>';
           }).join('') + '</tbody></table></div>'
         : '<div class="rk-empty">Tidak ada data.</div>') + '</div>';
     h += '</div>';
-    h += '<div class="rk-card" style="margin-top:16px"><h3>Pergerakan Karyawan</h3>' +
+    h += '<div class="rk-card" style="margin-top:16px"><div class="rk-table-card-head"><h3>Pergerakan Karyawan</h3>' + lapPeriodChip + '</div>' +
       (inout.length
         ? '<div class="rk-table-search-bar rk-no-print"><input type="search" id="rkLapInoutSearch" class="rk-in rk-table-search-in" placeholder="Cari status, ID, nama, departemen…"></div><div class="rk-table-wrap"><table class="rk-table" data-lap-table="inout"><thead><tr><th>Status</th><th>ID Karyawan</th><th>Nama Karyawan</th><th>Departemen</th><th>Tanggal</th></tr></thead><tbody>' +
-          inout.map(function (x) { var movementLabel = x.status === 'MASUK' ? 'Clock In' : (x.status === 'PULANG' ? 'Clock Out' : (x.status || '-')); return '<tr><td>' + pillSt(x.status === 'MASUK' ? 'AKTIF' : 'NONAKTIF') + ' ' + escH(movementLabel) + '</td><td>' + escH(x.nik || '-') + '</td><td><b>' + escH(x.nama || '-') + '</b></td><td>' + escH(x.bagian || '-') + '</td><td>' + escH(x.tanggal || '-') + '</td></tr>'; }).join('') +
+          inout.map(function (x) { var movementLabel = x.status === 'MASUK' ? 'Clock In' : (x.status === 'PULANG' ? 'Clock Out' : (x.status || '-')); return '<tr><td>' + pillSt(x.status === 'MASUK' ? 'AKTIF' : 'NONAKTIF') + ' ' + escH(movementLabel) + '</td><td>' + escH(x.nik || '-') + '</td><td><b>' + escH(x.nama || '-') + '</b></td><td>' + escH(x.bagian || '-') + '</td><td>' + escH(rhFormatDateDmy(x.tanggal, '-')) + '</td></tr>'; }).join('') +
           '</tbody></table></div>'
         : '<div class="rk-empty">Tidak ada pergerakan karyawan.</div>') + '</div>';
     body.innerHTML = h;
@@ -27616,7 +27809,7 @@ function renderMyApprovalsPage(){
         '<section class="rk-card rk-sig-person-card"><div class="rk-sig-number">02</div><h3>Disetujui oleh</h3><label>Nama penyetuju<select class="rk-in" id="rkSigApprovedBy" '+(canWrite?'':'disabled')+'>'+signatoryEmployeeOptions(incentiveUI.signatoryIds.approved,true)+'</select></label></section>'+
         '<section class="rk-card rk-sig-person-card"><div class="rk-sig-number">03</div><h3>Diterima oleh</h3><label>Nama penerima<input class="rk-in" id="rkSigReceivedBy" readonly value="Otomatis mengikuti karyawan yang sedang diproses"></label></section></div>'+
         '<section class="rk-card rk-sig-card" style="margin-top:14px"><div class="rk-sig-section-head"><div><h3>Penandatangan Cetak Rekap &amp; Reimbursement</h3></div><span class="rk-sig-lock">'+(canWrite?'Mode Ubah':'Hanya lihat')+'</span></div><div class="rk-incentive-grid"><label>Dibuat oleh<select class="rk-in" id="rkSigRecapPreparedBy" '+(canWrite?'' :'disabled')+'>'+signatoryEmployeeOptions(incentiveUI.signatoryRecapIds.prepared,true)+'</select></label><label>Disetujui oleh<select class="rk-in" id="rkSigRecapApprovedBy" '+(canWrite?'' :'disabled')+'>'+signatoryEmployeeOptions(incentiveUI.signatoryRecapIds.approved,true)+'</select></label></div></section>'+
-        '<div class="rk-toolbar rk-sig-actions"><div id="rkSigNotice" class="rk-incentive-note" aria-live="polite">Memuat setting dokumen...</div><span style="flex:1"></span><button class="rk-btn ghost" id="rkSigReload" type="button">Muat Ulang</button><button class="rk-btn" id="rkSigSave" type="button" '+(canWrite?'':'disabled')+'>Simpan Setting</button></div>';
+        '<div class="rk-toolbar rk-sig-actions"><div id="rkSigNotice" class="rk-incentive-note" aria-live="polite"></div><span style="flex:1"></span><button class="rk-btn ghost" id="rkSigReload" type="button">Muat Ulang</button><button class="rk-btn" id="rkSigSave" type="button" '+(canWrite?'':'disabled')+'>Simpan Setting</button></div>';
       var scope=document.getElementById('rkSigScope');
       if(scope){scope.value=incentiveUI.signatoryScope||'ALL';scope.addEventListener('change',function(){incentiveUI.signatoryScope=this.value||'ALL';updateSignatoryRecipient();loadIncentiveSignatories();});}
       var prep=document.getElementById('rkSigPreparedBy');if(prep)prep.addEventListener('change',function(){incentiveUI.signatoryIds.prepared=this.value;});
@@ -27662,7 +27855,7 @@ function renderMyApprovalsPage(){
       updateSignatoryRecipient();
       var recapPreparedText=String(globalCfg.recap_prepared_by||globalCfg.prepared_by||''),recapApprovedText=String(globalCfg.recap_approved_by||globalCfg.approved_by||'');
       var configured=!!(preparedId&&approvedId&&preparedText&&approvedText&&recapPreparedId&&recapApprovedId&&recapPreparedText&&recapApprovedText);
-      if(note)note.textContent=configured?'Setting slip, Cetak Rekap, dan Reimbursement dimuat dari backend.':'Sebagian konfigurasi penandatangan belum lengkap. Nama contoh tidak akan dipakai saat cetak PDF.';
+      if(note)note.textContent=configured?'':'Sebagian konfigurasi penandatangan belum lengkap. Nama contoh tidak akan dipakai saat cetak PDF.';
       return root;
     }).catch(function(e){incentiveUI.signatoryConfig=null;if(note)note.textContent='Gagal memuat setting dokumen: '+(e&&e.message||e);return null;});
   }
@@ -27798,7 +27991,7 @@ function renderMyApprovalsPage(){
     if(!r||r.ok===false){var er=window.__RH_OPTIONAL_RPC_LAST_ERROR;if(note)note.textContent='Gagal memuat batas: '+(er&&er.message||'RPC belum tersedia.');return null;}
     var cfg=r.limits||r.data||r,ent=Number(cfg.entertain_limit??cfg.entertain??1800000),tr=Number(cfg.transport_limit??cfg.transport??1200000);
     var a=document.getElementById('rkReimbursementEntertainLimit'),b=document.getElementById('rkReimbursementTransportLimit');if(a)a.value=String(ent);if(b)b.value=String(tr);
-    if(note)note.textContent='Batas aktif: Entertain '+incentiveMoney(ent)+' · Transport '+incentiveMoney(tr)+' per periode payroll.';
+    if(note)note.textContent='';
     return cfg;
   });
 }
@@ -27818,7 +28011,7 @@ function renderIncentiveLimitsPage(){
   var el=document.getElementById('rkp-incentive-reimbursement');if(!el)return;
   var canWrite=canEditMasterData();
   el.innerHTML='<div class="rk-formula-intro"><div><h2>Batas Reimbursement</h2></div><div class="rk-formula-role-pill">'+(canWrite?'MODE UBAH':'MODE LIHAT')+'</div></div>'+
-    '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>Batas bulanan per kategori</h3></div><span class="rk-formula-tag">HYBRID &amp; SUPERADMIN</span></div><div class="rk-incentive-grid"><label>Entertain per periode payroll (Rp)<input class="rk-in" id="rkReimbursementEntertainLimit" type="number" min="0" step="1000" value="1800000" '+(canWrite?'':'disabled')+'></label><label>Transport per periode payroll (Rp)<input class="rk-in" id="rkReimbursementTransportLimit" type="number" min="0" step="1000" value="1200000" '+(canWrite?'':'disabled')+'></label></div><div class="rk-toolbar"><div id="rkReimbursementLimitNote" class="rk-incentive-note">Memuat batas tersimpan...</div><span style="flex:1"></span><button class="rk-btn" id="rkReimbursementLimitSave" type="button" '+(canWrite?'':'disabled')+'>Simpan Batas Reimbursement</button></div></section>';
+    '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>Batas bulanan per kategori</h3></div><span class="rk-formula-tag">HYBRID &amp; SUPERADMIN</span></div><div class="rk-incentive-grid"><label>Entertain per periode payroll (Rp)<input class="rk-in" id="rkReimbursementEntertainLimit" type="number" min="0" step="1000" value="1800000" '+(canWrite?'':'disabled')+'></label><label>Transport per periode payroll (Rp)<input class="rk-in" id="rkReimbursementTransportLimit" type="number" min="0" step="1000" value="1200000" '+(canWrite?'':'disabled')+'></label></div><div class="rk-toolbar"><div id="rkReimbursementLimitNote" class="rk-incentive-note"></div><span style="flex:1"></span><button class="rk-btn" id="rkReimbursementLimitSave" type="button" '+(canWrite?'':'disabled')+'>Simpan Batas Reimbursement</button></div></section>';
   loadReimbursementLimits();
   var save=document.getElementById('rkReimbursementLimitSave');if(save)save.addEventListener('click',saveReimbursementLimits);
 }
@@ -27905,7 +28098,7 @@ function renderIncentiveFormulaPage(){
 
     var html='<div class="rk-formula-intro"><div><h2>Formula &amp; Skema Insentif</h2></div><div class="rk-formula-role-pill">'+(canWrite?'MODE UBAH':'MODE LIHAT')+'</div></div>'+
       flowHtml + jobMatrixHtml + '<div class="rk-formula-grid">' + rulesHtml + subsidiHtml + '</div>' + ratesHtml + extrasHtml +
-      '<div class="rk-formula-footer"><div class="rk-incentive-note" id="rkFormulaNote">Memuat formula…</div><div class="rk-toolbar"><button class="rk-btn ghost" id="rkFormulaReload" type="button">Muat Formula Tersimpan</button><span style="flex:1"></span><button class="rk-btn" id="rkFormulaSave" type="button" '+dis+'>Simpan Formula</button></div></div>';
+      '<div class="rk-formula-footer"><div class="rk-incentive-note" id="rkFormulaNote"></div><div class="rk-toolbar"><button class="rk-btn ghost" id="rkFormulaReload" type="button">Muat Formula Tersimpan</button><span style="flex:1"></span><button class="rk-btn" id="rkFormulaSave" type="button" '+dis+'>Simpan Formula</button></div></div>';
     el.innerHTML=html;
     rhAttachTableSearch('rkFormulaMatrixSearch',function(){return document.querySelector('#rkFormulaSecMatrix table');});
     rhAttachTableSearch('rkFormulaSubsidiSearch',function(){return document.querySelector('#rkFormulaSecSubsidi table');});
@@ -27945,9 +28138,9 @@ function renderIncentiveFormulaPage(){
   function loadIncentiveFormula(force){
     var note=document.getElementById('rkFormulaNote');
     if(force&&incentiveUI.formulaDirty&&!confirm('Muat ulang formula dari backend? Perubahan angka/centang yang belum disimpan akan dibuang.'))return;
-    if(note)note.textContent='Memuat formula…';
+    if(note)note.textContent='';
     return rpcOptional('hr_get_incentive_formula',{}).then(function(r){
-      if(r){incentiveUI.formula=r.config||r.formula||r;incentiveUI.formulaLoaded=true;applyIncentiveFormula(incentiveUI.formula);incentiveUI.formulaDirty=false;if(note)note.textContent='Formula aktif.';}
+      if(r){incentiveUI.formula=r.config||r.formula||r;incentiveUI.formulaLoaded=true;applyIncentiveFormula(incentiveUI.formula);incentiveUI.formulaDirty=false;if(note)note.textContent='';}
       else{incentiveUI.formula=INCENTIVE_DEFAULTS;incentiveUI.formulaLoaded=false;incentiveUI.formulaDirty=false;applyIncentiveFormula(INCENTIVE_DEFAULTS);if(note)note.textContent='Menggunakan nilai default (belum tersimpan).';}
       return r;
     }).catch(function(e){if(note)note.textContent='Gagal memuat formula: '+(e&&e.message||e);return null;});
@@ -27968,7 +28161,7 @@ function renderIncentiveFormulaPage(){
   function incentiveEmployeeDetailTable(row){
     var details=Array.isArray(row.details)?row.details:[];
     if(!details.length)return '<div class="rk-empty">Belum ada rincian event absensi untuk karyawan ini pada periode terpilih.</div>';
-    return '<div class="rk-table-wrap"><table class="rk-incentive-table"><thead><tr><th>Tanggal</th><th>Kode</th><th>Clock In</th><th>Clock Out</th><th>Ketepatan</th><th>Area</th><th>Makan</th><th>Transport</th><th>Pulsa</th><th>Dinas luar</th><th>Piket</th><th>Catatan audit</th></tr></thead><tbody>'+details.map(function(d){var warns=Array.isArray(d.warnings)?d.warnings.join(' · '):String(d.warnings||'');var locHint=[d.office_branch,d.officeBranch,d.branch,d.location_name,d.lokasi,d.office].filter(Boolean).join(' ');var isPasuruanVisit=d.extra_transport_eligible===true||d.pasuruan_visit===true||/\bpasuruan\b/i.test(locHint)||(/\bpasuruan\b/i.test(String(d.area||''))&&!/^area\s*[1-4]/i.test(String(d.area||'')));var extraNoteHtml=isPasuruanVisit?'<small style="display:block;color:#007850;font-weight:700">Kunjungan Kantor Pasuruan · Ekstra Transport</small>':'';var areaLabel=typeof window.rhNormalizeAreaDisplay==='function'?window.rhNormalizeAreaDisplay(d.area,{recapLabel:false,fallback:'—'}):(d.area||'—');var stdCode=typeof window.rhResolveStandardAttendanceCode==='function'?window.rhResolveStandardAttendanceCode(d):(d.attendance_code||'—');var rateMeta=d.outside_rate_key?String(d.outside_rate_key)+' · '+String(d.outside_job_code||row.job_code||'Kode Jabatan kosong'):'';var rateMissing=(d.outside_eligible===true&&d.outside_rate_configured===false)?'<br><small style="color:#a33;font-weight:700">Tarif belum diatur</small>':'';return '<tr><td>'+escH(d.date||'—')+'</td><td>'+escH(stdCode)+'</td><td>'+escH(d.clock_in||'—')+'<br><small>'+escH(d.clock_in_status||'')+'</small></td><td>'+escH(d.clock_out||'—')+'<br><small>'+escH(d.clock_out_status||'')+'</small></td><td>'+escH(d.punctuality_status||'—')+'</td><td>'+escH(areaLabel)+'</td><td>'+incentiveMoney(d.meal_amount)+'</td><td>'+((d.transport_eligible===true)?'Ya':'—')+'</td><td>'+((d.phone_eligible===true)?'Ya':'—')+'</td><td>'+incentiveMoney(d.outside_amount)+(rateMeta?'<br><small>'+escH(rateMeta)+'</small>':'')+rateMissing+'</td><td>'+escH(d.picket_hours_paid||0)+' jam<br>'+incentiveMoney(d.picket_amount)+'</td><td>'+escH(warns||(extraNoteHtml?'':'—'))+extraNoteHtml+'</td></tr>';}).join('')+'</tbody></table></div>';
+    return '<div class="rk-table-wrap"><table class="rk-incentive-table"><thead><tr><th>Tanggal</th><th>Kode</th><th>Clock In</th><th>Clock Out</th><th>Ketepatan</th><th>Area</th><th>Makan</th><th>Transport</th><th>Pulsa</th><th>Dinas luar</th><th>Piket</th><th>Catatan audit</th></tr></thead><tbody>'+details.map(function(d){var warns=Array.isArray(d.warnings)?d.warnings.join(' · '):String(d.warnings||'');var locHint=[d.office_branch,d.officeBranch,d.branch,d.location_name,d.lokasi,d.office].filter(Boolean).join(' ');var isPasuruanVisit=d.extra_transport_eligible===true||d.pasuruan_visit===true||/\bpasuruan\b/i.test(locHint)||(/\bpasuruan\b/i.test(String(d.area||''))&&!/^area\s*[1-4]/i.test(String(d.area||'')));var extraNoteHtml=isPasuruanVisit?'<small style="display:block;color:#007850;font-weight:700">Kunjungan Kantor Pasuruan · Ekstra Transport</small>':'';var areaLabel=typeof window.rhNormalizeAreaDisplay==='function'?window.rhNormalizeAreaDisplay(d.area,{recapLabel:false,fallback:'—'}):(d.area||'—');var stdCode=typeof window.rhResolveStandardAttendanceCode==='function'?window.rhResolveStandardAttendanceCode(d):(d.attendance_code||'—');var rateMeta=d.outside_rate_key?String(d.outside_rate_key)+' · '+String(d.outside_job_code||row.job_code||'Kode Jabatan kosong'):'';var rateMissing=(d.outside_eligible===true&&d.outside_rate_configured===false)?'<br><small style="color:#a33;font-weight:700">Tarif belum diatur</small>':'';return '<tr><td>'+escH(rhFormatDateDmy(d.date,'—'))+'</td><td>'+escH(stdCode)+'</td><td>'+escH(d.clock_in||'—')+'<br><small>'+escH(d.clock_in_status||'')+'</small></td><td>'+escH(d.clock_out||'—')+'<br><small>'+escH(d.clock_out_status||'')+'</small></td><td>'+escH(d.punctuality_status||'—')+'</td><td>'+escH(areaLabel)+'</td><td>'+incentiveMoney(d.meal_amount)+'</td><td>'+((d.transport_eligible===true)?'Ya':'—')+'</td><td>'+((d.phone_eligible===true)?'Ya':'—')+'</td><td>'+incentiveMoney(d.outside_amount)+(rateMeta?'<br><small>'+escH(rateMeta)+'</small>':'')+rateMissing+'</td><td>'+escH(d.picket_hours_paid||0)+' jam<br>'+incentiveMoney(d.picket_amount)+'</td><td>'+escH(warns||(extraNoteHtml?'':'—'))+extraNoteHtml+'</td></tr>';}).join('')+'</tbody></table></div>';
   }
   function incentiveEmployeeSignatory(root, employeeId){
     root=root||{};var map=root.by_employee_id||root.byEmployeeId||root.employee_overrides||{};
@@ -28037,14 +28230,10 @@ function renderIncentiveFormulaPage(){
       return {rate:rate===null?0:rate,count:count,amount:num(amountValue)===null?0:num(amountValue),notes:notes};
     }
     function dateParts(iso){
-      var m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return String(iso||'');
-      var months=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sept','Okt','Nov','Des'];
-      return Number(m[3])+' '+months[Number(m[2])-1]+' '+m[1];
+      return rhFormatDateDmy(iso,String(iso||''));
     }
     function periodLabel(from,to){
-      var a=dateParts(from),b=dateParts(to),ma=a.match(/^(\d+) (.+) (\d{4})$/),mb=b.match(/^(\d+) (.+) (\d{4})$/);
-      if(ma&&mb&&ma[3]===mb[3])return ma[1]+' '+ma[2]+' - '+mb[1]+' '+mb[2]+' '+mb[3];
-      return a+' - '+b;
+      return rhFormatPeriodRangeDmy(from,to);
     }
     function terbilang(n){
       n=Math.floor(Math.abs(Number(n)||0));
@@ -28322,7 +28511,7 @@ function renderIncentiveFormulaPage(){
     var compChecks = INCENTIVE_EXCLUSION_COMPONENTS.map(function (c) {
       return '<label class="rk-inc-excl-comp"><input type="checkbox" data-inc-excl-comp="' + escH(c.key) + '" ' + (canWrite ? '' : 'disabled') + '> <span>' + escH(c.label) + '</span></label>';
     }).join('');
-    el.innerHTML = '<div class="rk-sig-intro"><h2>Pengecualian Insentif</h2><p class="rk-muted" style="margin:4px 0 0;font-size:12px">Atur pengecualian secara fleksibel per karyawan: seluruh insentif atau hanya komponen tertentu seperti Uang Makan, Transport, Pulsa, Dinas Luar, dan lainnya.</p></div>' +
+    el.innerHTML = '<div class="rk-sig-intro"><h2>Pengecualian Insentif</h2></div>' +
       '<section class="rk-card rk-sig-card"><div class="rk-sig-section-head"><div><h3>Atur pengecualian karyawan</h3></div><span class="rk-sig-lock">' + (canWrite ? 'Mode Ubah' : 'Hanya lihat') + '</span></div>' +
       '<div class="rk-incentive-exclusion-toolbar"><label>Nama karyawan<select class="rk-in" id="rkIncExclusionEmployee" ' + (canWrite ? '' : 'disabled') + '><option value="">Memuat karyawan...</option></select></label>' +
       '<label>Alasan / Catatan<input class="rk-in" id="rkIncExclusionReason" type="text" placeholder="Contoh: Bebas uang makan/transport sesuai kontrak" ' + (canWrite ? '' : 'disabled') + '></label></div>' +
@@ -28450,12 +28639,12 @@ function renderIncentiveFormulaPage(){
     if(btn){btn.disabled=true;btn.textContent='Memuat...';}if(btnLedger){btnLedger.disabled=true;btnLedger.textContent='Memuat...';}
     if(note)note.textContent='';if(box)box.innerHTML='<div class="rk-loading">Menghitung insentif...</div>';
     return Promise.all([
-      rpcOptional('hr_get_incentive_employee_recap',{p_start_date:p.from,p_end_date:p.to,p_employee_id:selected==='ALL'?null:selected}),
+      rhFetchIncentiveEmployeeRecap({p_start_date:p.from,p_end_date:p.to,p_employee_id:selected==='ALL'?null:selected}),
       incentiveUI.formulaLoaded ? Promise.resolve(incentiveUI.formula) : rpcOptional('hr_get_incentive_formula',{}).catch(function(){return null;})
     ]).then(function(pair){
       var r=pair[0], fResp=pair[1];
       if(fResp && !incentiveUI.formulaLoaded){incentiveUI.formula=fResp.config||fResp.formula||fResp;incentiveUI.formulaLoaded=true;}
-      if(!r){incentiveUI.employeeRecap=null;incentiveUI.employeeRecapParams=null;if(box)box.innerHTML='<div class="rk-note">RPC hr_get_incentive_employee_recap belum tersedia atau gagal. Jalankan patch backend terlebih dahulu.</div>';if(note)note.textContent='';return null;}
+      if(!r){incentiveUI.employeeRecap=null;incentiveUI.employeeRecapParams=null;if(box)box.innerHTML='<div class="rk-note">RPC hr_get_incentive_employee_recap belum tersedia atau gagal.</div>';if(note)note.textContent='';return null;}
       var rawRows=incentiveRows(r);
       var rows=rhEnrichIncentiveExtraTransport(rawRows, incentiveUI.formula||INCENTIVE_DEFAULTS, empCurrentList());
       var normalizedPack=Array.isArray(r)?rows:Object.assign({},r,{records:rows,rows:undefined,list:undefined,rekap:undefined});
@@ -28464,13 +28653,12 @@ function renderIncentiveFormulaPage(){
       if(!Array.isArray(r) && Array.isArray(r.rekap)) normalizedPack.rekap=rows;
       if(!Array.isArray(r) && Array.isArray(r.data)) normalizedPack.data=rows;
       incentiveUI.employeeRecap=normalizedPack;incentiveUI.employeeRecapParams={from:p.from,to:p.to,employeeId:selected};
-      var hasClientPreview=rows.some(function(x){return x&&x.extra_transport_preview===true;});
       if(box){
         incentiveUI._detailRows=rows;
-        box.innerHTML=incentiveRecapTable(rows);
+        box.innerHTML='<div class="rk-table-card-head"><h3>Rekap Insentif Karyawan</h3><span class="rk-period-chip">Periode: '+escH(rhFormatPeriodRangeDmy(p.from,p.to))+'</span></div>'+incentiveRecapTable(rows);
         rhAttachTableSearch('rkIncEmpSearch',function(){return box.querySelector('.rk-incentive-factor-table');},{onQuery:function(q){incentiveUI.tableQuery=q;}});
       }
-      if(note)note.textContent=hasClientPreview?'Catatan: Sebagian nilai Ekstra Transport PM ke Pasuruan dihitung dari Formula Insentif.':'';
+      if(note)note.textContent='';
       if(btn){btn.disabled=!rows.length;btn.textContent='Cetak PDF';}if(btnLedger){btnLedger.disabled=!rows.length;btnLedger.textContent='Cetak Rekap';}var bkk=document.getElementById('rkIncEmpPrintBkk'),reim=document.getElementById('rkIncEmpPrintReimburse');if(bkk)bkk.disabled=!rows.length;if(reim)reim.disabled=!rows.length;return normalizedPack;
     }).catch(function(e){incentiveUI.employeeRecap=null;incentiveUI.employeeRecapParams=null;if(box)box.innerHTML='<div class="rk-note">Gagal memuat rekap: '+escH(e&&e.message||e)+'</div>';if(note)note.textContent='';if(btn){btn.disabled=true;btn.textContent='Cetak PDF';}if(btnLedger){btnLedger.disabled=true;btnLedger.textContent='Cetak Rekap';}var bkk=document.getElementById('rkIncEmpPrintBkk'),reim=document.getElementById('rkIncEmpPrintReimburse');if(bkk)bkk.disabled=true;if(reim)reim.disabled=true;return null;});
   }
@@ -28483,8 +28671,7 @@ function renderIncentiveFormulaPage(){
     return a.day+' '+a.month+' '+a.year+' - '+b.day+' '+b.month+' '+b.year;
   }
   function incentiveLedgerDate(v){
-    var m=String(v||'').slice(0,10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    return m?(m[3]+'/'+m[2]+'/'+m[1]):String(v||'');
+    return rhFormatDateDmy(v,String(v||''));
   }
   function incentiveLedgerLongDate(v){
     var m=String(v||'').slice(0,10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -28659,12 +28846,7 @@ function renderIncentiveFormulaPage(){
       return 0;
     }
     function dateValue(value){
-      if(!value)return '—';
-      var text=String(value);
-      var match=text.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if(match)return match[3]+'/'+match[2]+'/'+match[1];
-      var date=new Date(value);
-      return Number.isNaN(date.getTime())?text:date.toLocaleDateString('id-ID',{day:'2-digit',month:'2-digit',year:'numeric'});
+      return rhFormatDateDmy(value,'—');
     }
     function escapeCell(value){return escH(value===null||value===undefined||value===''?'—':String(value));}
     // This printer lives in a classic script, separate from the module that owns
@@ -29208,10 +29390,10 @@ function renderIncentiveFormulaPage(){
     var pYear = pParts ? pParts[1] : String(incentiveJakartaParts().year);
     var pMonth = pParts ? pParts[2] : '01';
     var pBounds = incentiveBounds(reimRecapUI.period);
-    var rangeTxt = pBounds ? ('Periode payroll: ' + pBounds.from + ' s.d. ' + pBounds.to) : '';
+    var rangeTxt = pBounds ? ('Periode: ' + rhFormatPeriodRangeDmy(pBounds.from, pBounds.to)) : '';
     el.innerHTML =
       '<div class="rk-card rk-reim-recap-toolbar">' +
-        '<div class="rk-reim-recap-head"><div><h2>Rekap Reimbursement</h2><small id="rkReimRecapRange">' + escH(rangeTxt) + '</small></div>' +
+        '<div class="rk-reim-recap-head"><div><h2>Rekap Reimbursement</h2><small id="rkReimRecapRange" class="rk-period-chip">' + escH(rangeTxt) + '</small></div>' +
         '<div class="rk-toolbar" style="margin:0"><button type="button" class="rk-btn ghost" id="rkReimRecapReload">Muat Ulang</button><button type="button" class="rk-btn" id="rkReimRecapPrint">Cetak Reimbursement</button></div></div>' +
         '<div class="rk-reim-recap-filters">' +
           '<label>Bulan<select class="rk-in" id="rkReimRecapMonth">' + incentiveMonthOptions(reimRecapUI.period) + '</select></label>' +
@@ -29245,7 +29427,7 @@ function renderIncentiveFormulaPage(){
       incentiveUI.period = reimRecapUI.period;
       var b = incentiveBounds(reimRecapUI.period);
       var rEl = document.getElementById('rkReimRecapRange');
-      if (rEl) rEl.textContent = b ? ('Periode payroll: ' + b.from + ' s.d. ' + b.to) : '';
+      if (rEl) rEl.textContent = b ? ('Periode: ' + rhFormatPeriodRangeDmy(b.from, b.to)) : '';
       loadReimbursementRecap(true);
     }
     if (mEl) mEl.addEventListener('change', syncPeriod);
@@ -29353,7 +29535,7 @@ function renderIncentiveFormulaPage(){
     var rowsHtml = filtered.map(function (row) {
       var id = reimbursementRequestId(row);
       var tglRaw = String(row.request_date || row.tanggal || '').slice(0, 10);
-      var tglDisp = tglRaw && /^\d{4}-\d{2}-\d{2}$/.test(tglRaw) ? (tglRaw.slice(8, 10) + '/' + tglRaw.slice(5, 7) + '/' + tglRaw.slice(0, 4)) : (tglRaw || '—');
+      var tglDisp = rhFormatDateDmy(tglRaw, '—');
       var nama = row.employee_name || row.nama || '—';
       var nik = row.nik || row.employee_id || '—';
       var cat = String(row.category || '').trim().toUpperCase();
@@ -29379,7 +29561,9 @@ function renderIncentiveFormulaPage(){
       '</tr>';
     }).join('');
 
+    var pRec = incentiveBounds(reimRecapUI.period || incentiveMonthDefault());
     body.innerHTML =
+      '<div class="rk-table-card-head"><h3>Daftar Pengajuan Reimbursement</h3>' + (pRec ? '<span class="rk-period-chip">Periode: ' + escH(rhFormatPeriodRangeDmy(pRec.from, pRec.to)) + '</span>' : '') + '</div>' +
       '<div class="rk-table-wrap"><table class="rk-table rk-reim-recap-table"><thead><tr>' +
         '<th>Tanggal</th><th>Nama</th><th>NIK</th><th>Nominal</th><th>Keterangan</th><th>Status Budget</th><th>Status Approval</th><th>Aksi</th>' +
       '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
@@ -29435,7 +29619,7 @@ function renderIncentiveFormulaPage(){
           '</div>' +
           '<div class="rk-audit-comp-panel">' +
             '<div class="rk-audit-comp-head">' +
-              '<span>Komponen Audit (Centang Komponen yang Diperlukan)</span>' +
+              '<span>Komponen Audit</span>' +
               '<div class="rk-audit-comp-presets">' +
                 '<button type="button" class="rk-mini" data-rk-audit-preset="ALL">Semua Komponen</button>' +
                 '<button type="button" class="rk-mini ghost" data-rk-audit-preset="SUBSIDI">Subsidi (Makan/Transport/Pulsa)</button>' +
@@ -29510,7 +29694,7 @@ function renderIncentiveFormulaPage(){
     if (kpis) kpis.innerHTML = '';
     var selected = incentiveAuditUI.employeeNik || 'ALL';
     return Promise.all([
-      rpcOptional('hr_get_incentive_employee_recap', { p_start_date: p.from, p_end_date: p.to, p_employee_id: selected === 'ALL' ? null : selected }),
+      rhFetchIncentiveEmployeeRecap({ p_start_date: p.from, p_end_date: p.to, p_employee_id: selected === 'ALL' ? null : selected }),
       incentiveUI.formulaLoaded ? Promise.resolve(incentiveUI.formula) : rpcOptional('hr_get_incentive_formula', {}).catch(function () { return null; })
     ]).then(function (pair) {
       var r = pair[0], fResp = pair[1];
@@ -29596,10 +29780,12 @@ function renderIncentiveFormulaPage(){
     var summaryFootCells = view.activeComponents.map(function (c) {
       return '<td style="text-align:right"><b>' + incentiveMoney(gtComp[c.key]) + '</b></td>';
     }).join('');
+    var auditBounds = incentiveBounds(incentiveAuditUI.period || incentiveMonthDefault());
+    var auditPeriodChip = auditBounds ? '<span class="rk-period-chip">Periode: ' + escH(rhFormatPeriodRangeDmy(auditBounds.from, auditBounds.to)) + '</span>' : '';
     var summaryTableHtml =
       '<div class="rk-card" style="margin-bottom:14px">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">' +
-          '<h3 style="margin:0;font-size:15px">Rekonsiliasi Audit per Karyawan</h3>' +
+        '<div class="rk-table-card-head" style="flex-wrap:wrap">' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;font-size:15px">Rekonsiliasi Audit per Karyawan</h3>' + auditPeriodChip + '</div>' +
           '<span class="rk-pill ' + (view.kpis.diffAmount === 0 ? 'ok' : 'info') + '">' + (view.kpis.diffAmount === 0 ? '100% Sinkron dengan Rekap Insentif' : (view.activeComponents.length + ' Komponen Terpilih')) + '</span>' +
         '</div>' +
         '<div class="rk-table-wrap"><table class="rk-incentive-table rk-audit-summary-table"><thead><tr>' +
@@ -29631,7 +29817,7 @@ function renderIncentiveFormulaPage(){
 
     var detailTableHtml =
       '<div class="rk-card">' +
-        '<h3 style="margin:0 0 10px;font-size:15px">Rincian Harian &amp; Penyesuaian Komponen (' + view.rows.length + ' baris)</h3>' +
+        '<div class="rk-table-card-head"><h3 style="margin:0;font-size:15px">Rincian Harian &amp; Penyesuaian Komponen (' + view.rows.length + ' baris)</h3>' + auditPeriodChip + '</div>' +
         '<div class="rk-table-wrap"><table class="rk-incentive-table rk-audit-table"><thead><tr>' +
           '<th>Karyawan</th><th>Jabatan</th><th>Tanggal</th><th>Kode</th><th>Jam Absen</th><th>Ketepatan</th><th>Area</th><th>Nominal Terpilih</th><th>Komponen</th><th>Audit Rumus &amp; Penjelasan</th>' +
         '</tr></thead><tbody>' + detailBodyHtml + '</tbody></table></div>' +
@@ -29801,7 +29987,7 @@ function renderIncentiveFormulaPage(){
       ['Level', e.level],
       ['Status Kerja', e.statusKerja || e.employmentStatus || e.status_kerja],
       ['Atasan Langsung', e.atasanNama || e.directManager || e.manager],
-      ['Tanggal Bergabung', e.joinDate || e.startDate || e.tanggalMasuk],
+      ['Tanggal Bergabung', empDateText(e.joinDate || e.startDate || e.tanggalMasuk)],
       ['Email', e.email],
       ['Nomor Telepon', e.phone || e.telepon || e.noHp],
       ['Jenis Kelamin', e.gender],
@@ -29884,7 +30070,6 @@ function renderIncentiveFormulaPage(){
     el.innerHTML =
       '<div class="rk-card rk-desktop-pin">' +
         '<h2>Ubah PIN</h2>' +
-        '<p class="rk-pin-intro">Masukkan PIN lama dan PIN baru untuk mengganti PIN akun.</p>' +
         '<form class="rk-pin-form" id="rkDeskPinForm" autocomplete="off">' +
           '<div class="rk-pin-field"><label for="rkDeskPinOld">PIN Lama</label><input id="rkDeskPinOld" name="currentPin" type="password" inputmode="numeric" autocomplete="current-password" required></div>' +
           '<div class="rk-pin-field"><label for="rkDeskPinNew">PIN Baru</label><input id="rkDeskPinNew" name="newPin" type="password" inputmode="numeric" autocomplete="new-password" required></div>' +
@@ -29892,7 +30077,6 @@ function renderIncentiveFormulaPage(){
           '<div class="rk-pin-error" id="rkDeskPinErr" role="alert" aria-live="polite"></div>' +
           '<div class="rk-pin-actions"><button class="rk-btn" type="submit" id="rkDeskPinSubmit">Simpan PIN Baru</button><button class="rk-btn ghost" type="button" id="rkDeskPinCancel">Batal</button></div>' +
         '</form>' +
-        '<div class="rk-pin-help">Jaga kerahasiaan PIN. Jangan bagikan kepada siapa pun.</div>' +
       '</div>';
     var form = document.getElementById('rkDeskPinForm');
     if (form) form.addEventListener('submit', function (e) { e.preventDefault(); submitDesktopPinChange(); });
@@ -30016,7 +30200,7 @@ function renderIncentiveFormulaPage(){
       if (!desktopCanActApprovalRow('absen', a)) return;
       approvalItems.push({
         icon: '◷', tone: 'blue', title: 'Persetujuan absensi menunggu',
-        detail: (a.nama || a.employeeName || a.nik || 'Karyawan') + ' · ' + [a.tanggal, a.tipe === 'MASUK' ? 'Masuk' : (a.tipe === 'PULANG' ? 'Pulang' : a.tipe), a.jam].filter(Boolean).join(' · '),
+        detail: (a.nama || a.employeeName || a.nik || 'Karyawan') + ' · ' + [rhFormatDateDmy(a.tanggal, ''), a.tipe === 'MASUK' ? 'Masuk' : (a.tipe === 'PULANG' ? 'Pulang' : a.tipe), a.jam].filter(Boolean).join(' · '),
         page: 'apr', kind: 'absen', requestId: id, isRead: true
       });
     });
@@ -30027,7 +30211,7 @@ function renderIncentiveFormulaPage(){
       var cs = typeof window.rhNormalizeCancelState === 'function' ? window.rhNormalizeCancelState(x) : { isCancelPending: false };
       approvalItems.push({
         icon: '▦', tone: 'amber', title: cs.isCancelPending ? 'Pembatalan Time Off menunggu' : 'Persetujuan Time Off menunggu',
-        detail: (x.nama || x.employeeName || x.nik || 'Karyawan') + ' · ' + [x.tanggalMulai || x.tanggal_mulai || x.mulai, x.tanggalSelesai || x.tanggal_selesai || x.selesai, x.kode || x.kode_cuti].filter(Boolean).join(' · '),
+        detail: (x.nama || x.employeeName || x.nik || 'Karyawan') + ' · ' + [rhFormatDateDmy(x.tanggalMulai || x.tanggal_mulai || x.mulai, ''), rhFormatDateDmy(x.tanggalSelesai || x.tanggal_selesai || x.selesai, ''), x.kode || x.kode_cuti].filter(Boolean).join(' · '),
         page: 'timeoff-detail', kind: 'cuti', requestId: id, isRead: true
       });
     });
@@ -30040,7 +30224,7 @@ function renderIncentiveFormulaPage(){
         : (String(x.status || '').toUpperCase() === 'PENDING_HR' || String(x.pending_stage || '').toUpperCase() === 'HR' ? 'Menunggu Superadmin' : 'Menunggu atasan langsung');
       approvalItems.push({
         icon: '◈', tone: 'amber', title: cs.isCancelPending ? 'Pembatalan Reimbursement menunggu' : 'Persetujuan Reimbursement menunggu',
-        detail: (x.employee_name || x.nama || x.employee_id || 'Karyawan') + ' · ' + (x.request_date || '') + ' · ' + incentiveMoney(x.amount || 0) + ' · ' + stage,
+        detail: (x.employee_name || x.nama || x.employee_id || 'Karyawan') + ' · ' + rhFormatDateDmy(x.request_date, '') + ' · ' + incentiveMoney(x.amount || 0) + ' · ' + stage,
         page: 'apr', kind: 'reimbursement', requestId: id, isRead: true
       });
     });
@@ -30164,7 +30348,7 @@ function renderIncentiveFormulaPage(){
         var detail = String(n.detail || '');
         if (n.actorName || n.actor_name) detail += (detail ? ' · ' : '') + 'Diproses oleh: ' + String(n.actorName || n.actor_name);
         if (/ditolak|rejected/i.test(title) && n.reason) detail += (detail ? ' · ' : '') + 'Alasan: ' + String(n.reason);
-        if (n.createdAt) detail += (detail ? ' · ' : '') + String(n.createdAt);
+        if (n.createdAt) detail += (detail ? ' · ' : '') + rhFormatDateTimeDmy(n.createdAt, { fallback: String(n.createdAt) });
         var outcomeKind = String(n.kind || '').toLowerCase();
         personal.push({ id: String(n.id || ''), requestId: String(n.requestId || n.request_id || ''), kind: outcomeKind,
           icon: /ditolak|rejected/i.test(title) ? '×' : '✓', tone: /ditolak|rejected/i.test(title) ? 'amber' : '', title: title, detail: detail,
@@ -30172,12 +30356,12 @@ function renderIncentiveFormulaPage(){
       });
       (requests.absensi || []).forEach(function (a) {
         var id = String(a.id || a.absensiId || a.requestId || ''); if (id) deskNotifAttendanceRows[id] = a;
-        personal.push({ icon: '◷', tone: 'blue', title: 'Pengajuan absensi Anda', detail: (a.tipe === 'MASUK' ? 'Masuk' : 'Pulang') + ' · ' + (a.tanggal || '') + (a.jam ? ' · ' + String(a.jam).slice(0, 5) : '') + ' · Menunggu keputusan',
+        personal.push({ icon: '◷', tone: 'blue', title: 'Pengajuan absensi Anda', detail: (a.tipe === 'MASUK' ? 'Masuk' : 'Pulang') + ' · ' + rhFormatDateDmy(a.tanggal, '') + (a.jam ? ' · ' + String(a.jam).slice(0, 5) : '') + ' · Menunggu keputusan',
           page: 'att', kind: 'absen', requestId: id, outcome: false, isRead: true });
       });
       (requests.cuti || []).forEach(function (x) {
         var id = String(x.id || x.request_id || x.cuti_id || ''); if (id) deskNotifTimeOffRows[id] = x;
-        personal.push({ icon: '▦', tone: 'amber', title: 'Pengajuan Time Off Anda', detail: (x.keterangan || x.kode || 'Time Off') + ' · ' + (x.tanggalMulai || x.tanggal_mulai || '') + (x.totalHari != null ? ' · ' + x.totalHari + ' hari' : '') + ' · Menunggu keputusan',
+        personal.push({ icon: '▦', tone: 'amber', title: 'Pengajuan Time Off Anda', detail: (x.keterangan || x.kode || 'Time Off') + ' · ' + rhFormatDateDmy(x.tanggalMulai || x.tanggal_mulai, '') + (x.totalHari != null ? ' · ' + x.totalHari + ' hari' : '') + ' · Menunggu keputusan',
           page: 'timeoff-detail', kind: 'cuti', requestId: id, outcome: false, isRead: true });
       });
       var isReimPending = typeof window.reimbursementRequestIsPending === 'function' ? window.reimbursementRequestIsPending : function () { return false; };
@@ -30185,13 +30369,13 @@ function renderIncentiveFormulaPage(){
         var id = reimbursementRequestId(x); if (!id) return; deskNotifReimbursementRows[id] = x;
         var cat = String(x.category || '').toUpperCase() === 'ENTERTAIN' ? 'Entertain' : 'Transport';
         var stage = String(x.status || '').toUpperCase() === 'PENDING_HR' || String(x.pending_stage || '').toUpperCase() === 'HR' ? 'Menunggu Superadmin' : 'Menunggu atasan';
-        personal.push({ icon: '◈', tone: 'amber', title: 'Pengajuan Reimbursement Anda', detail: cat + ' · ' + (x.request_date || x.tanggal || '') + ' · ' + incentiveMoney(x.amount || x.nominal || 0) + ' · ' + stage, page: 'reimbursement', kind: 'reimbursement', requestId: id, outcome: false, isRead: true });
+        personal.push({ icon: '◈', tone: 'amber', title: 'Pengajuan Reimbursement Anda', detail: cat + ' · ' + rhFormatDateDmy(x.request_date || x.tanggal, '') + ' · ' + incentiveMoney(x.amount || x.nominal || 0) + ' · ' + stage, page: 'reimbursement', kind: 'reimbursement', requestId: id, outcome: false, isRead: true });
       });
       var status = window.S && S.status ? S.status : {};
       if (status.masuk) personal.push({ icon: '✓', tone: '', title: 'Presensi masuk tercatat', detail: 'Status presensi diperbarui' + (status.jamMasuk ? ' · ' + String(status.jamMasuk).slice(0, 5) : ''), page: 'att', isRead: true });
       if (status.pulang) personal.push({ icon: '✓', tone: '', title: 'Presensi pulang tercatat', detail: 'Status presensi diperbarui' + (status.jamPulang ? ' · ' + String(status.jamPulang).slice(0, 5) : ''), page: 'att', isRead: true });
       if (typeof window.localNotifs === 'function') window.localNotifs().forEach(function (n) {
-        personal.push({ icon: '•', tone: '', title: String(n.txt || 'Pemberitahuan aplikasi'), detail: n.t ? new Date(n.t).toLocaleString('id-ID') : '', page: 'log', isRead: true });
+        personal.push({ icon: '•', tone: '', title: String(n.txt || 'Pemberitahuan aplikasi'), detail: n.t ? rhFormatDateTimeDmy(n.t, { fallback: '' }) : '', page: 'log', isRead: true });
       });
       var serverUnread = (outcomeResult && outcomeResult.unreadCount != null && Number.isFinite(Number(outcomeResult.unreadCount)))
         ? Math.max(0, Number(outcomeResult.unreadCount))
@@ -31233,8 +31417,7 @@ function renderIncentiveFormulaPage(){
   function migAppendLog(action, status, detail) {
     try {
       var arr = migReadLogs();
-      var jkt = new Date(Date.now() + 7 * 3600000);
-      var waktu = jkt.toISOString().slice(0, 10) + ' ' + String(jkt.getUTCHours()).padStart(2, '0') + ':' + String(jkt.getUTCMinutes()).padStart(2, '0') + ':' + String(jkt.getUTCSeconds()).padStart(2, '0') + ' WIB';
+      var waktu = rhFormatDateTimeDmy(new Date(), { seconds: true, wib: true, fallback: '' });
       arr.unshift({ waktu: waktu, action: action, status: status, detail: String(detail || '') });
       localStorage.setItem('rh_migration_logs_v1', JSON.stringify(arr.slice(0, 60)));
     } catch (e) {}
@@ -31258,12 +31441,7 @@ function renderIncentiveFormulaPage(){
   }
   function migFormatTimestampWib(iso) {
     if (!iso) return '';
-    try {
-      var t = new Date(iso).getTime();
-      if (!isFinite(t)) return '';
-      var jkt = new Date(t + 7 * 3600000);
-      return jkt.toISOString().slice(0, 10) + ' ' + jkt.toISOString().slice(11, 16) + ' WIB';
-    } catch (e) { return ''; }
+    return rhFormatDateTimeDmy(iso, { wib: true, fallback: '' });
   }
   function migCurrentConfigPayload(srcRef, srcUrl) {
     return {
@@ -34872,8 +35050,45 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
     display: flex;
     align-items: center;
     gap: 6px;
-    padding-top: 4px;
+    padding-top: 6px;
     border-top: 1px solid #E4ECE6;
+  }
+  .rh-xl-pop .rk-mini {
+    border: 1.5px solid #D3E1D8;
+    background: #FFFFFF;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 10px;
+    cursor: pointer;
+    color: #33503F;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .rh-xl-pop .rk-mini:hover {
+    border-color: #007850;
+    color: #007850;
+    background: #F0F7F2;
+  }
+  .rh-xl-pop .rk-mini.primary {
+    background: #007850 !important;
+    border-color: #007850 !important;
+    color: #FFFFFF !important;
+  }
+  .rh-xl-pop .rk-mini.primary:hover {
+    background: #00553A !important;
+    border-color: #00553A !important;
+    color: #FFFFFF !important;
+  }
+  .rh-xl-pop .rk-mini.ghost {
+    background: #FFFFFF !important;
+    border: 1.5px solid #D3E1D8 !important;
+    color: #33503F !important;
+  }
+  .rh-xl-pop .rk-mini.ghost:hover {
+    border-color: #007850 !important;
+    color: #007850 !important;
+    background: #F0F7F2 !important;
   }
   @media print {
     .rh-xl-tools, .rh-xl-btn, .rh-xl-sort-ind, .rh-xl-pop { display: none !important; }
