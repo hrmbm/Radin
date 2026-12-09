@@ -1099,7 +1099,7 @@ BEGIN
           regexp_replace(upper(btrim(coalesce(a.branch_target,''))), '\s+', ' ', 'g') = 'PASURUAN'
           OR (
             COALESCE(a.outside_location, FALSE) = FALSE
-            AND regexp_replace(upper(btrim(coalesce(a.catatan,''))), '\s+', ' ', 'g') ~* '\bpasuruan\b'
+            AND regexp_replace(upper(btrim(coalesce(a.catatan,''))), '\s+', ' ', 'g') ~* '\ypasuruan\y'
           )
           OR (
             a.latitude IS NOT NULL AND a.longitude IS NOT NULL
@@ -1128,7 +1128,7 @@ BEGIN
           )
           OR (
             coalesce(sc.start_from,'') || ' ' || coalesce(sc.remarks,'') || ' ' || coalesce(sc.note,'') || ' ' || coalesce(sc.company_firm,'')
-            ~* '(kantor\s*pasuruan|\bpasuruan\b)'
+            ~* '(kantor\s*pasuruan|\ypasuruan\y)'
           )
         )
     ) visits

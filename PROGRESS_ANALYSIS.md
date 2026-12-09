@@ -286,3 +286,106 @@ Dokumen ini mencatat seluruh **rencana kerja**, **hasil baca/analisa**, dan **se
   - `node --test --test-reporter=spec tests/pure-logic.test.mjs`: **13/13 Passed (0 Failed)**.
   - `compile_applet` & `lint_applet`: Lolos bersih.
   - Verifikasi HTTP `GET http://127.0.0.1:3000/`: **200 OK**.
+
+---
+
+## Rencana Kerja & Progress Detail (Putaran Perbaikan v14.21 — RPC Insentif, Periode Tabel, Format `dd-mm-yyyy`, Tombol Filter `Terapkan`, & Clean UI)
+
+### Rencana (Plan)
+1. **Perbaikan Kegagalan RPC `Rekap Insentif` (`hr_get_incentive_employee_recap`)**:
+   - Menyediakan migrasi SQL baru `/database/migrations/20261211_fix_incentive_recap_rpc_timeout_and_guards.sql` agar idempoten menjaga skema (`incentive_employee_exclusions.excluded_components`, kolom `sales_checkpoints`), mengganti regex `\bpasuruan\b` (backspace ASCII di PostgreSQL) menjadi `\ypasuruan\y`, menaikkan `statement_timeout` menjadi `60s`, menghilangkan atribut `STABLE` dari `hr_get_incentive_employee_recap`, memulihkan `GRANT EXECUTE` ke `anon, authenticated, service_role`, dan mengirim `NOTIFY pgrst, 'reload schema'`.
+   - Memperbarui pemanggilan RPC di frontend (`index.html`) melalui helper `rhFetchIncentiveEmployeeRecap(params)` untuk mencoba `hr_get_incentive_employee_recap`, fallback otomatis ke `hr_get_incentive_employee_recap__base` bila timeout/belum tersedia, serta menampilkan kode & pesan error asli backend pada **Rekap Insentif** maupun **Audit Insentif**.
+2. **Menampilkan Rentang Periode pada Setiap Tabel Berperiode**:
+   - Menambahkan badge/chip periode seragam (`.rk-table-card-head` & `.rk-period-chip`) dengan format `Periode: dd-mm-yyyy s.d. dd-mm-yyyy` pada seluruh tabel yang memiliki rentang periode (termasuk tabel dengan periode otomatis/read-only seperti Dashboard Kontrak Berakhir 60 Hari, Laporan HR Bulanan, Rekap Time Off, Monitoring Absensi + modal detail, Manajemen Data, Checkpoint Sales MO, Checkpoint CI, Kalender Kerja, Laporan Absensi, Riwayat Presensi, Log Aktivitas, Rekap Insentif, Rekap Reimbursement, serta kedua tabel Audit Insentif).
+3. **Standardisasi Seluruh Tanggal ke Format `dd-mm-yyyy`**:
+   - Menambahkan helper global murni (`rhFormatDateDmy`, `rhFormatDateTimeDmy`, `rhFormatPeriodRangeDmy`, `rhMonthBoundsDmy`) serta memperbarui seluruh formatter desktop, mobile, modal, tabel, notifikasi, XLSX detail tanggal, dan cetakan (menjaga format ISO hanya di `<input type="date">`, parameter RPC, nama file ekspor, dan kunci pengurutan kronologis internal).
+4. **Perbaikan Tombol `Terapkan` Popover Filter Kolom**:
+   - Memperbaiki cakupan variabel CSS `--rk-green` / `--rk-green-dark` dan aturan eksplisit `#007850` / `#FFFFFF` pada `.rh-xl-pop` dan `.rh-xl-pop .rk-mini` agar tombol `Terapkan` (`#rhXlApplyBtn`) serta `Batal` / `Reset Tabel` kontras dan terlihat jelas.
+5. **Pembersihan UI (Clean UI Tanpa Panduan Berlebih)**:
+   - Menghapus teks panduan/pengantar dan note idle status yang tidak diperlukan (Ubah PIN, Daftar Bawahan Mitra, Pengecualian Insentif, Note Sinkron Kalender Kerja, Subtitle Panduan Komponen Audit, serta idle status note pada Setting Dokumen/Batas Reimbursement/Formula/Rekap Insentif yang tetap disembunyikan otomatis melalui `.rk-incentive-note:empty`).
+6. **Pengujian & Verifikasi Menyeluruh**:
+   - Memperbarui `/tests/pure-logic.test.mjs`, menjalankan `node --check`, `node --test`, `compile_applet`, `lint_applet`, dan memverifikasi server port `3000`.
+
+### Segmen 11 — Hasil Reading & Analisa Lengkap per Segmen & Sub-Segmen (Selesai)
+- **Sub-Segmen 11A (Analisa Skema SQL `schema.sql`, `20261208`, & `20261210` untuk Kegagalan RPC `hr_get_incentive_employee_recap`)**:
+  - Membaca `/database/Schema/database/schema.sql` baris `4340–4395` dan menemukan bahwa `public.hr_get_incentive_employee_recap(text, date, date, text)` dideklarasikan `STABLE SECURITY DEFINER` tanpa `SET statement_timeout`, berbeda dari `public.hr_get_incentive_employee_recap__base` yang non-`STABLE` dan memiliki `SET statement_timeout TO '30s'`. Pada periode bulanan dengan banyak karyawan aktif, eksekusi `hris_incentive_calculate` melebihi timeout default API PostgREST (`57014`).
+  - Membaca `/database/migrations/20261210_checkpoint_mo_ci_audit_sync_and_area_rules.sql` baris `750–1713`:
+    - Baris `842` melakukan query langsung ke `x.excluded_components` pada `public.incentive_employee_exclusions`; jika migrasi `20261208` terlewat atau belum diterapkan penuh, query gagal dengan `42703` (`column x.excluded_components does not exist`).
+    - Baris `1102` dan `1131` memakai pola regex `\bpasuruan\b` — dalam PostgreSQL POSIX regex, `\b` berarti ASCII backspace (`0x08`), bukan word boundary (harus `\y`), sehingga pencocokan kata `pasuruan` via teks gagal diam-diam.
+    - Baris `1118–1120` membaca `sc.checkpoint_date`, `sc.status`, dan `sc.cancel_status` dari `public.sales_checkpoints`; perlu guard idempoten `ADD COLUMN IF NOT EXISTS` sebelum kompilasi/eksekusi fungsi.
+    - Migrasi `20261210` tidak mendeklarasikan ulang wrapper `hr_get_incentive_employee_recap` dengan timeout lebih panjang (`60s`) maupun memanggil `GRANT EXECUTE` ulang.
+- **Sub-Segmen 11B (Analisa Frontend Error Masking di `loadIncentiveEmployeeRecap` & `loadIncentiveAuditRecap`)**:
+  - Membaca `/index.html` baris `22895–22915` (`rpcOptionalDirect`), `28444–28476` (`loadIncentiveEmployeeRecap`), dan `29504–29531` (`loadIncentiveAuditRecap`).
+  - Ditemukan bahwa `rpcOptionalDirect` sebenarnya menyimpan error asli di `window.__RH_OPTIONAL_RPC_LAST_ERROR = { function, message, code }` lalu mengembalikan `null`, tetapi `loadIncentiveEmployeeRecap` (`28458`) langsung menimpa dengan pesan statis `"RPC hr_get_incentive_employee_recap belum tersedia atau gagal. Jalankan patch backend terlebih dahulu."` tanpa menampilkan penyebab sebenarnya (`57014`, `42703`, `42501`, `P0002`, dll.) dan tanpa fallback ke `hr_get_incentive_employee_recap__base`.
+- **Sub-Segmen 11C (Analisa Popover Filter Header `#rhExcelFilterPop` & Tombol `Terapkan`)**:
+  - Membaca `/index.html` baris `18117–18124`, `18281–18291`, `30660–30692`, dan `34730–34880`.
+  - Teridentifikasi penyebab tombol `Terapkan` (`#rhXlApplyBtn`) tidak terlihat: `#rhXlApplyBtn` memakai kelas `rk-mini primary` yang mengacu pada `var(--rk-green)`, namun variabel CSS `--rk-green` dan `--rk-green-dark` hanya didefinisikan di dalam selektor `#rhDesk`, sedangkan `rhEnsureExcelFilterPopover()` menempelkan `#rhExcelFilterPop` langsung ke `document.body` (di luar `#rhDesk`). Akibatnya `background` dan `border-color` tidak terdefinisi (transparan/putih) dengan teks `#fff` di atas background putih popover.
+- **Sub-Segmen 11D (Analisa Format Tanggal Global Menuju `dd-mm-yyyy`)**:
+  - Membaca & melakukan `grep` di `/index.html` pada formatter pure helpers (`5882–5920`, `7275`, `7448`, `7715–7722`, `8182–8215`), mobile & inbox (`9717–9721`, `15320–15336`, `16540–16568`, `17003–17075`, `17355–17450`), desktop management/delegation/announcement/directory/mitra (`20189`, `20439–20443`, `20666`, `20686`, `20834`, `22997–23008`), monitoring/checkpoint/approval/kalender/timeoff/rekap (`23998–24004`, `24202`, `24857–24870`, `24977`, `25005`, `25036`, `25119–25122`, `25338–25339`, `25511–25535`, `25887`, `25917`, `26541–26613`, `26950–26989`), log & laporan & insentif/reimbursement/cetak (`27404`, `27420`, `27500–27515`, `27971`, `28039–28128`, `28477–28494`, `28661–28743`, `29211–29248`, `29356`, `29620`, `30194`, `31237`, `31265`).
+  - Memastikan pengurutan tanggal pada tabel kustom (`attMonFilteredRows` baris `24868`, `summaryV10Filtered` baris `26957`, dan `rhParseExcelSortValue` baris `8200–8210`) tetap memakai nilai kronologis ISO/UTC meski teks tampilan diubah ke `dd-mm-yyyy`.
+- **Sub-Segmen 11E (Audit Seluruh Tabel yang Memiliki Rentang Periode)**:
+  - Membaca dan mendata 14 area tabel berperiode yang perlu menampilkan chip periode eksplisit `Periode: dd-mm-yyyy s.d. dd-mm-yyyy`:
+    1. Dashboard `Kontrak Berakhir (60 Hari)` (`#rkDashKontrak`, rentang hari ini s.d. +60 hari).
+    2. `Manajemen Data` (`#rkp-manage`, untuk tab berdata rentang seperti Presensi, Penyesuaian, Time Off, Reimbursement, Checkpoint).
+    3. `Monitoring Absensi` (`#rkp-att`) dan modal detail metriknya (`#rkAttMetricDetails`).
+    4. `Checkpoint >> Sales (MO)` (`#rkp-sales`).
+    5. `Checkpoint >> Construction & Instalation (CI)` (`#rkp-construction`).
+    6. `Kalender Kerja` (`#rkp-calendar`).
+    7. `Rekap Time Off` (`#rkp-cuti`, periode tahunan `01-01-YYYY s.d. 31-12-YYYY`).
+    8. `Laporan Absensi` (`#rkp-rekap`).
+    9. `Log Aktivitas` (`#rkp-log`, sesuai rentang tanggal filter atau keterangan aktif).
+    10. `Laporan HR Bulanan` (`#rkp-lap`, ringkasan periode bulan & keempat sub-tabel laporan).
+    11. `Rekap Insentif` (`#rkp-incentive-employee`, di atas tabel pratinjau `#rkIncEmpPreview`).
+    12. `Rekap Reimbursement` (`#rkp-reimbursementRecap`, pada toolbar & header kartu tabel).
+    13. `Audit Insentif` (`#rkp-incentive-audit`, pada kedua kartu tabel: Rekonsiliasi per Karyawan dan Rincian Harian & Penyesuaian Komponen).
+    14. `Jadwal Terkonfigurasi` (`#rkp-attset`) / `Daftar Delegasi Approval` (`#rkp-delegation`) memakai rentang berlaku per baris berformat `dd-mm-yyyy`.
+- **Sub-Segmen 11F (Audit Elemen Panduan Berlebih untuk Clean UI & Pengujian Eksisting)**:
+  - Membaca `/tests/pure-logic.test.mjs` baris `1–472` untuk memastikan perubahan tidak merusak kontrak pengujian yang ada.
+  - Mengidentifikasi elemen panduan/note idle di `/index.html`: paragraf intro `.rk-mitra-subordinate-note` (`23666`), `#rkCalSyncNote` (`25901`, `25917`), `#rkSigNotice` (`27619`, `27665`), `#rkReimbursementLimitNote` (`27801`, `27821`), `#rkFormulaNote` (`27908`, `27950`), paragraf penjelasan `.rk-sig-intro p` di Pengecualian Insentif (`28325`), catatan default `#rkIncEmpNotice` (`28473`), teks tanda kurung pada header Komponen Audit (`29438`), serta `.rk-pin-intro` & `.rk-pin-help` di `renderChangePinPage` (`29887`, `29895`).
+
+### Segmen 12 — Perbaikan Backend SQL RPC Rekap & Audit Insentif (Selesai)
+- **Sub-Segmen 12A (Pembuatan Migrasi `/database/migrations/20261211_fix_incentive_recap_rpc_timeout_and_guards.sql`)**:
+  - Menambahkan guard idempoten `ADD COLUMN IF NOT EXISTS excluded_components jsonb NOT NULL DEFAULT '["ALL"]'::jsonb` pada `public.incentive_employee_exclusions` beserta backfill array kosong/null.
+  - Menambahkan guard idempoten kolom `checkpoint_type`, `status`, `cancel_status`, `checkpoint_date`, `checkpoint_at`, `created_at` pada `public.sales_checkpoints` dan backfill `checkpoint_date`.
+- **Sub-Segmen 12B (Perbaikan `hris_incentive_calculate` & Wrapper RPC)**:
+  - Mengganti pola regex `\bpasuruan\b` menjadi `\ypasuruan\y` agar word boundary POSIX PostgreSQL bekerja akurat untuk absensi maupun checkpoint PM Pasuruan.
+  - Mendeklarasikan ulang `public.hr_get_incentive_employee_recap`, `public.hr_get_incentive_employee_recap__base`, dan `public.hris_incentive_calculate` **tanpa** atribut `STABLE` serta menetapkan `SET statement_timeout TO '60s'` untuk mencegah kegagalan timeout (`57014`) saat perhitungan lintas banyak karyawan.
+- **Sub-Segmen 12C (Hak Akses & Penyegaran Schema Cache)**:
+  - Menambahkan `GRANT EXECUTE` kepada `anon`, `authenticated`, dan `service_role`, mencatat `20261211_fix_incentive_recap_rpc_timeout_and_guards` di `public.hris_feature_migrations`, dan memicu `NOTIFY pgrst, 'reload schema';`.
+- **Sub-Segmen 12D (Perbaikan Error Kolom "note" pada `hris_feature_migrations`)**:
+  - Mendiagnosa dan mengatasi error `ERROR: 42703: column "note" of relation "hris_feature_migrations" does not exist`:
+    - Pada tabel `public.hris_feature_migrations`, nama kolom catatan adalah `notes` (bukan `note`).
+    - Memperbaiki pernyataan `INSERT` di `/database/migrations/20261211_fix_incentive_recap_rpc_timeout_and_guards.sql` agar menggunakan kolom `notes` serta dibungkus guard aman `to_regclass('public.hris_feature_migrations')` dan pengecekan nama kolom sebelum insert dilakukan.
+    - Memastikan file migrasi `20261210` dan `20261211` bersih dari referensi `note` tunggal yang memicu error saat dijalankan di Supabase SQL Editor.
+
+### Segmen 13 — Rekap Status Terakhir & Pekerjaan yang Belum Dilakukan (Pending Items)
+
+#### A. Apa Saja yang SUDAH Selesai Dilakukan
+1. **Perbaikan SQL Backend (`/database/migrations/20261211_fix_incentive_recap_rpc_timeout_and_guards.sql`)**:
+   - Guard idempoten kolom `excluded_components` pada tabel `incentive_employee_exclusions`.
+   - Guard idempoten kolom `sales_checkpoints` (`checkpoint_date`, `status`, `cancel_status`, dll.).
+   - Perbaikan POSIX regex PostgreSQL dari `\bpasuruan\b` (salah/backspace) menjadi `\ypasuruan\y` (word boundary valid) pada migrasi `20261210` dan `20261211`.
+   - Penghapusan `STABLE` dan penetapan `SET statement_timeout TO '60s'` pada RPC `hr_get_incentive_employee_recap`, `hr_get_incentive_employee_recap__base`, dan `hris_incentive_calculate`.
+   - Perbaikan error 42703 `column "note"` menjadi `notes` terguard di `hris_feature_migrations`.
+   - `GRANT EXECUTE` dan `NOTIFY pgrst, 'reload schema';`.
+2. **Audit & Analisa Kode Menyeluruh (Reading/Inspection Selesai)**:
+   - Selesai membaca dan memetakan verbatim baris-baris kritis di `/index.html` (termasuk irisan `28425–28550` fungsi `loadIncentiveEmployeeRecap`, `incentiveRecapTable`, dan tombol aksi).
+   - Memetakan 14 tabel yang memerlukan chip periode (`Periode: dd-mm-yyyy s.d. dd-mm-yyyy`).
+   - Memetakan akar masalah tombol `Terapkan` pada filter popover (`#rhXlApplyBtn`) di CSS baris `18281`, `30690`, dan `34870`.
+   - Memetakan titik-titik teks panduan berlebih (*helper/guide notes*) yang siap dibersihkan (Clean UI).
+   - Memetakan batasan VM slice testing di `/tests/pure-logic.test.mjs` (baris `307–308`, `376`, `457`).
+
+#### B. Apa Saja yang BELUM Selesai Dilakukan (Pending / Backlog)
+1. **Frontend `/index.html` Belum Diubah di Disk**:
+   - **RPC Fallback & Error Handling**: Penambahan helper fallback `rhFetchIncentiveEmployeeRecap` (`hr_get_incentive_employee_recap` -> fallback `hr_get_incentive_employee_recap__base`) serta pemunculan kode/pesan error asli backend `[code]` jika gagal pada Rekap Insentif & Audit Insentif belum disuntikkan ke file.
+   - **Standardisasi Format Tanggal `dd-mm-yyyy`**: Fungsi helper global `rhFormatDateDmy`, `rhFormatDateTimeDmy`, `rhFormatPeriodRangeDmy`, `rhMonthBoundsDmy` dan standardisasi pemanggilan di baris-baris tampilan tabel/modal/notifikasi/cetak belum diaplikasikan ke file.
+   - **Badge / Chip Rentang Periode**: Elemen `<div class="rk-table-card-head">...<span class="rk-period-chip">...</span></div>` pada seluruh 14 tabel berperiode belum disuntikkan ke file.
+   - **Perbaikan CSS Tombol "Terapkan" Filter Popover**: Penguncian warna tegas (`background: #007850 !important; color: #FFFFFF !important; border-color: #007850 !important;`) untuk `.rh-xl-pop .rk-mini.primary` pada popover yang terpasang di `document.body` belum disimpan ke file.
+   - **Clean UI**: Pembersihan teks panduan redundan (seperti `.rk-mitra-subordinate-note`, `#rkCalSyncNote`, `#rkSigNotice` idle, `#rkReimbursementLimitNote` idle, `#rkFormulaNote` idle, catatan panduan pengecualian insentif, dan panduan ubah PIN) belum dihapus dari file.
+2. **Pengujian `/tests/pure-logic.test.mjs` Belum Diperbarui**:
+   - Assertion baru untuk memverifikasi migrasi SQL `20261211` (kolom `notes`, tidak ada `note`, `\ypasuruan\y`, `statement_timeout TO '60s'`), helper format `dd-mm-yyyy`, warna CSS tombol filter, fallback RPC, dan keberadaan chip periode belum ditambahkan ke test suite.
+3. **Eksekusi Pengujian & Verifikasi Akhir**:
+   - `node --check` syntax check dan `node --test tests/pure-logic.test.mjs` belum dijalankan untuk memvalidasi perubahan frontend.
+   - `compile_applet` & `lint_applet` serta verifikasi HTTP live dev server pada port 3000 belum dilakukan.
+
+
