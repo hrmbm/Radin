@@ -6905,6 +6905,8 @@ function rhComputeIncentiveRowTotals(row, formula) {
     }
   }
 
+  var extraHomeBranchNorm = String(row.home_branch || row.homeBranch || row.branch || row.cabang || '').trim().replace(/\s+/g, ' ').toUpperCase();
+  var extraTransportEligible = !isExcl('EXTRA_TRANSPORT') && ((job === 'PM' && extraHomeBranchNorm !== 'PASURUAN') || extraTransport > 0);
   var extraCfgRateRaw = (cfg.extra_transport_pm_pasuruan !== undefined && cfg.extra_transport_pm_pasuruan !== null && cfg.extra_transport_pm_pasuruan !== '')
     ? cfg.extra_transport_pm_pasuruan
     : (cfg.extras && cfg.extras.extra_transport !== undefined && cfg.extras.extra_transport !== null && cfg.extras.extra_transport !== '' ? cfg.extras.extra_transport : null);
@@ -6915,7 +6917,7 @@ function rhComputeIncentiveRowTotals(row, formula) {
   var extraDetailsCount = details.filter(function (d) {
     return d && (d.extra_transport_eligible === true || d.pasuruan_visit === true || d.pasuruan_checkpoint === true);
   }).length;
-  var extraTransportDays = isExcl('EXTRA_TRANSPORT') ? 0 : (
+  var extraTransportDays = !extraTransportEligible ? 0 : (
     (extraDaysRaw !== null && (extraDaysRaw > 0 || extraTransport === 0))
       ? extraDaysRaw
       : (extraDatesArr.length > 0
@@ -6926,8 +6928,8 @@ function rhComputeIncentiveRowTotals(row, formula) {
                   ? Math.max(1, Math.round(extraTransport / extraCfgRate))
                   : (extraTransport > 0 ? 1 : 0))))
   );
-  var extraTransportRate = extraCfgRate !== null ? extraCfgRate : 0;
-  if (!isExcl('EXTRA_TRANSPORT') && extraTransport > 0 && extraTransportDays > 0) {
+  var extraTransportRate = extraTransportEligible && extraCfgRate !== null ? extraCfgRate : 0;
+  if (extraTransportEligible && extraTransport > 0 && extraTransportDays > 0) {
     if (extraTransportRate <= 0 || Math.abs(extraTransportRate * extraTransportDays - extraTransport) > 5) {
       extraTransportRate = Math.round(extraTransport / extraTransportDays);
     }
@@ -6946,6 +6948,7 @@ function rhComputeIncentiveRowTotals(row, formula) {
     familyTrip: familyTrip,
     picket: picket,
     extraTransport: extraTransport,
+    extraTransportEligible: extraTransportEligible,
     reimEntertain: reimEntertain,
     reimTransport: reimTransport,
     reimOverbudget: reimOverbudget,
@@ -29102,15 +29105,27 @@ function renderIncentiveFormulaPage(){
       });
       return allDetailDates(rows);
     }
+    var calc=(typeof window.rhComputeIncentiveRowTotals==='function')?window.rhComputeIncentiveRowTotals(row,cfg):null;
+    var extraRaw=val(['extra_transport_amount','extra_transport_subsidy_amount','subsidi_ekstra_transport']);
+    var extraAmount=calc?calc.extraTransport:(extraRaw===null?0:(num(extraRaw)||0));
+    var extraBranchNorm=String(row.home_branch||row.homeBranch||row.branch||row.cabang||'').trim().replace(/\s+/g,' ').toUpperCase();
+    var extraExcl=(function(){
+      var exRaw=row.excluded_components||row.excludedComponents||[];
+      var exArr=Array.isArray(exRaw)?exRaw:(typeof exRaw==='string'?exRaw.split(',').map(function(s){return s.trim();}).filter(Boolean):[]);
+      var exUp=exArr.map(function(k){return String(k||'').trim().toUpperCase();});
+      return (row.is_excluded===true&&!exUp.length)||exUp.indexOf('ALL')>=0||exUp.indexOf('EXTRA_TRANSPORT')>=0;
+    })();
+    var extraEligible=calc?(calc.extraTransportEligible===true):(!extraExcl&&((job==='PM'&&extraBranchNorm!=='PASURUAN')||extraAmount>0));
     var picketDetailDates=allDetailDates(details.filter(function(d){return (num(d.picket_amount)||0)>0||(num(d.picket_hours_paid)||0)>0;}));
     var extraDatesSet=new Set();
-    (Array.isArray(row.extra_transport_dates)?row.extra_transport_dates:[]).forEach(function(d){var iso=String(d||'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(iso))extraDatesSet.add(iso);});
-    details.forEach(function(d){if(d&&(d.extra_transport_eligible===true||d.pasuruan_visit===true||d.pasuruan_checkpoint===true)){var iso=String(d.date||'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(iso))extraDatesSet.add(iso);}});
-    var extraDetailDates=Array.from(extraDatesSet).sort().map(dateParts).join(', ');
+    if(extraEligible){
+      (Array.isArray(row.extra_transport_dates)?row.extra_transport_dates:[]).forEach(function(d){var iso=String(d||'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(iso))extraDatesSet.add(iso);});
+      details.forEach(function(d){if(d&&(d.extra_transport_eligible===true||d.pasuruan_visit===true||d.pasuruan_checkpoint===true)){var iso=String(d.date||'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(iso))extraDatesSet.add(iso);}});
+    }
+    var extraDetailDates=extraEligible?Array.from(extraDatesSet).sort().map(dateParts).join(', '):'';
     function rowHtml(label,rate,qty,total,noteHtml,klass){
       return '<tr class="'+(klass||'')+'"><td>'+label+'</td><td class="num">'+(rate===null||rate===undefined?'':fmt(rate))+'</td><td class="num">'+(qty===null||qty===undefined?'':fmt(qty))+'</td><td class="num">'+(total===null||total===undefined?'':fmt(total))+'</td><td>'+(noteHtml||'')+'</td></tr>';
     }
-    var calc=(typeof window.rhComputeIncentiveRowTotals==='function')?window.rhComputeIncentiveRowTotals(row,cfg):null;
     var mealDays=calc?calc.mealDays:(num(val(['meal_days','punctual_days']))||0);
     var transportDays=calc?calc.transportDays:(num(val(['transport_days']))||0);
     var phoneDays=calc?calc.phoneDays:(num(val(['phone_days']))||0);
@@ -29125,13 +29140,10 @@ function renderIncentiveFormulaPage(){
     var picketAmount=calc?calc.picket:(num(val(['picket_amount','uang_piket_amount']))||0);
     var picketHours=calc?calc.picketHours:(num(val(['picket_hours']))||0);
     var picketRate=(calc&&calc.picketRate!=null)?calc.picketRate:(num(cfg.piket_hourly_rate)||15000);
-    var extraRaw=val(['extra_transport_amount','extra_transport_subsidy_amount','subsidi_ekstra_transport']);
-    var extraAmount=calc?calc.extraTransport:(extraRaw===null?0:(num(extraRaw)||0));
-    var extraDays=calc?calc.extraTransportDays:(num(val(['extra_transport_days']))||extraDatesSet.size||0);
-    var extraRate=(calc&&calc.extraTransportRate!=null)?calc.extraTransportRate:(num(cfg.extra_transport_pm_pasuruan)!=null?num(cfg.extra_transport_pm_pasuruan):(cfg.extras&&num(cfg.extras.extra_transport)!=null?num(cfg.extras.extra_transport):0));
-    if(extraAmount>0&&extraDays<=0)extraDays=1;
-    if(extraAmount>0&&(extraRate<=0||Math.abs(extraRate*extraDays-extraAmount)>5))extraRate=Math.round(extraAmount/extraDays);
-    var showExtraMeta=(extraAmount>0||extraDays>0||extraRate>0);
+    var extraDays=extraEligible?(calc?calc.extraTransportDays:(num(val(['extra_transport_days']))||extraDatesSet.size||0)):0;
+    var extraRate=extraEligible?((calc&&calc.extraTransportRate!=null)?calc.extraTransportRate:(num(cfg.extra_transport_pm_pasuruan)!=null?num(cfg.extra_transport_pm_pasuruan):(cfg.extras&&num(cfg.extras.extra_transport)!=null?num(cfg.extras.extra_transport):0))):0;
+    if(extraEligible&&extraAmount>0&&extraDays<=0)extraDays=1;
+    if(extraEligible&&extraAmount>0&&(extraRate<=0||Math.abs(extraRate*extraDays-extraAmount)>5))extraRate=Math.round(extraAmount/extraDays);
     var total=calc?calc.total:(num(val(['total_amount','total','grand_total']))||0);
     var jobPosition=String(row.job_code||row.job_position||'');
     var sign=signatory||{};
@@ -29155,7 +29167,7 @@ function renderIncentiveFormulaPage(){
       rowHtml('Kompensasi pulang ke keluarga','','',val(['family_trip_amount','family_compensation_amount','kompensasi_pulang_keluarga'])===null?'':(calc?calc.familyTrip:val(['family_trip_amount','family_compensation_amount','kompensasi_pulang_keluarga'])),'','')+
       rowHtml('Lain - lain','','','','','section')+
       rowHtml('- Uang piket',picketRate,picketHours,picketAmount,incentiveFitKeteranganTag(picketDetailDates),'')+
-      rowHtml('- Subsidi ekstra transport',showExtraMeta?extraRate:'',showExtraMeta?extraDays:'',extraRaw===null&&extraAmount===0?'':extraAmount,incentiveFitKeteranganTag(extraDetailDates),'')+
+      rowHtml('- Subsidi ekstra transport',extraRate,extraDays,extraAmount,incentiveFitKeteranganTag(extraDetailDates),'')+
       rowHtml('Reimbursement','','','','','section')+
       rowHtml('- Entertain','','',calc?calc.reimEntertain:(val(['reimbursement_entertain_amount'])===null?0:val(['reimbursement_entertain_amount'])),'','')+
       rowHtml('- Transport','','',calc?calc.reimTransport:(val(['reimbursement_transport_amount'])===null?0:val(['reimbursement_transport_amount'])),'','')+

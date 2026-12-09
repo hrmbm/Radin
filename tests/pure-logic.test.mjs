@@ -869,7 +869,7 @@ test('Incentive PDF slip displays piket/extra-transport unit rate & qty, 2-Dec d
   assert.match(indexHtml, /\.rk-incentive-exact-table td\s*\{[^\n]*height:9\.13pt!important;\s*min-height:9\.13pt!important;\s*max-height:9\.13pt!important;[^\n]*overflow:hidden!important/);
   assert.match(indexHtml, /\.rk-ket-fit\s*\{[^\n]*max-height:9\.0pt!important;\s*overflow:hidden!important/);
   assert.match(indexHtml, /rowHtml\('- Uang piket',\s*picketRate,\s*picketHours,\s*picketAmount,\s*incentiveFitKeteranganTag\(picketDetailDates\)/);
-  assert.match(indexHtml, /rowHtml\('- Subsidi ekstra transport',\s*showExtraMeta\s*\?\s*extraRate\s*:\s*'',\s*showExtraMeta\s*\?\s*extraDays\s*:\s*'',[^\n]*incentiveFitKeteranganTag\(extraDetailDates\)/);
+  assert.match(indexHtml, /rowHtml\('- Subsidi ekstra transport',\s*extraRate,\s*extraDays,\s*extraAmount,\s*incentiveFitKeteranganTag\(extraDetailDates\)/);
   assert.match(indexHtml, /incentiveFitKeteranganTag\(note\)|incentiveFitKeteranganTag\(picketDetailDates\)/);
 });
 
@@ -1032,6 +1032,118 @@ test('Private profile-photos & employee-documents buckets, legacy backfill, sign
   assert.match(indexHtml, /fn === 'hrDeleteEmployeeDoc'/);
   assert.match(indexHtml, /fn === 'migrateLegacyBlobsToBuckets'/);
 });
+
+test('Incentive PDF slip shows Subsidi ekstra transport rate only for eligible staff (PM non-Pasuruan & not excluded), matching Area', () => {
+  const incCtx = loadSlice(
+    'function rhComputeIncentiveRowTotals(',
+    'function rhComputeIncentiveBkkBreakdown('
+  );
+  const formulaCfg = {
+    extra_transport_pm_pasuruan: 50000,
+    outside_rates: {
+      'AREA 1': { PM: 100000, ST: 0 }
+    }
+  };
+
+  // 1. PM Surabaya with 0 Pasuruan visits: eligible -> rate 50,000 shown (0 days, 0 total), just like Area
+  const pmSbyZero = incCtx.rhComputeIncentiveRowTotals({
+    job_code: 'PM',
+    branch: 'SURABAYA',
+    extra_transport_amount: 0
+  }, formulaCfg);
+  assert.equal(pmSbyZero.extraTransportEligible, true);
+  assert.equal(pmSbyZero.extraTransportRate, 50000);
+  assert.equal(pmSbyZero.extraTransportDays, 0);
+  assert.equal(pmSbyZero.extraTransport, 0);
+
+  // 2. PM Surabaya with 2 Pasuruan visits: eligible -> rate 50,000, 2 days, 100,000
+  const pmSbyVisit = incCtx.rhComputeIncentiveRowTotals({
+    job_code: 'PM',
+    home_branch: 'Surabaya',
+    extra_transport_amount: 100000,
+    extra_transport_dates: ['2026-12-02', '2026-12-10']
+  }, formulaCfg);
+  assert.equal(pmSbyVisit.extraTransportEligible, true);
+  assert.equal(pmSbyVisit.extraTransportRate, 50000);
+  assert.equal(pmSbyVisit.extraTransportDays, 2);
+  assert.equal(pmSbyVisit.extraTransport, 100000);
+
+  // 3. PM home base Pasuruan: NOT eligible -> rate 0, days 0, total 0 (no 50,000 rate shown)
+  const pmPasuruan = incCtx.rhComputeIncentiveRowTotals({
+    job_code: 'PM',
+    branch: 'PASURUAN',
+    extra_transport_amount: 0,
+    details: [{ date: '2026-12-03', pasuruan_visit: true }]
+  }, formulaCfg);
+  assert.equal(pmPasuruan.extraTransportEligible, false);
+  assert.equal(pmPasuruan.extraTransportRate, 0);
+  assert.equal(pmPasuruan.extraTransportDays, 0);
+  assert.equal(pmPasuruan.extraTransport, 0);
+
+  // 4. Non-PM (e.g. ST / SM / OB): NOT eligible even with pasuruan_visit detail -> rate 0, days 0
+  ['ST', 'SM', 'OB', 'WFA'].forEach((jobCode) => {
+    const res = incCtx.rhComputeIncentiveRowTotals({
+      job_code: jobCode,
+      branch: 'SURABAYA',
+      extra_transport_amount: 0,
+      details: [{ date: '2026-12-04', pasuruan_visit: true }]
+    }, formulaCfg);
+    assert.equal(res.extraTransportEligible, false, `${jobCode} must not be eligible`);
+    assert.equal(res.extraTransportRate, 0, `${jobCode} extraTransportRate must be 0`);
+    assert.equal(res.extraTransportDays, 0, `${jobCode} extraTransportDays must be 0`);
+  });
+
+  // 5. Excluded PM Surabaya -> NOT eligible -> rate 0, days 0
+  const pmExcluded = incCtx.rhComputeIncentiveRowTotals({
+    job_code: 'PM',
+    branch: 'SURABAYA',
+    excluded_components: ['EXTRA_TRANSPORT'],
+    extra_transport_amount: 100000,
+    extra_transport_dates: ['2026-12-02']
+  }, formulaCfg);
+  assert.equal(pmExcluded.extraTransportEligible, false);
+  assert.equal(pmExcluded.extraTransportRate, 0);
+  assert.equal(pmExcluded.extraTransportDays, 0);
+  assert.equal(pmExcluded.extraTransport, 0);
+
+  // 6. Rendered print HTML matches Area behavior: PM Surabaya shows 50,000; ST & PM Pasuruan show 0
+  const slipCtx = loadSlice(
+    'function rhFormatDateDmy(',
+    'window.rhFormatSlipShortDate = rhFormatSlipShortDate;'
+  );
+  const printSlice = loadSlice(
+    '  function incentiveFitSlipNoteLayout(',
+    '  var INCENTIVE_EXCLUSION_COMPONENTS =',
+    {
+      window: {
+        rhComputeIncentiveRowTotals: incCtx.rhComputeIncentiveRowTotals,
+        rhFormatSlipShortDate: slipCtx.rhFormatSlipShortDate,
+        rhFormatPeriodRangeDmy: () => '21-11-2026 - 20-12-2026',
+        rhNormalizeAreaDisplay: (a) => String(a || '')
+      },
+      incentiveUI: { formula: formulaCfg },
+      INCENTIVE_DEFAULTS: formulaCfg,
+      incentiveLogoHtml: () => '',
+      incentiveSignatureNameTag: (n) => String(n || ''),
+      incentiveLedgerLongDate: () => '21 Desember 2026',
+      incentiveLedgerNextDate: () => '2026-12-21',
+      escH: (s) => String(s ?? ''),
+      rhFormatSlipShortDate: slipCtx.rhFormatSlipShortDate,
+      rhFormatPeriodRangeDmy: () => '21-11-2026 - 20-12-2026',
+      rhMeasureSlipTextPt: () => 20,
+      rhSlipWrappedLinesCount: () => 1
+    }
+  );
+  const period = { from: '2026-11-21', to: '2026-12-20' };
+  const pmHtml = printSlice.incentiveEmployeePrintPages({ nama: 'Budi', employee_id: 'RH01', job_code: 'PM', branch: 'SURABAYA', extra_transport_amount: 0 }, period, formulaCfg, {}).slip;
+  const stHtml = printSlice.incentiveEmployeePrintPages({ nama: 'Ani', employee_id: 'RH02', job_code: 'ST', branch: 'SURABAYA', extra_transport_amount: 0, details: [{ date: '2026-12-02', pasuruan_visit: true }] }, period, formulaCfg, {}).slip;
+  const pasHtml = printSlice.incentiveEmployeePrintPages({ nama: 'Cici', employee_id: 'RH03', job_code: 'PM', branch: 'PASURUAN', extra_transport_amount: 0, details: [{ date: '2026-12-02', pasuruan_visit: true }] }, period, formulaCfg, {}).slip;
+
+  assert.match(pmHtml, /<tr class=""><td>- Subsidi ekstra transport<\/td><td class="num">50,000<\/td><td class="num">0<\/td><td class="num">0<\/td><td><\/td><\/tr>/);
+  assert.match(stHtml, /<tr class=""><td>- Subsidi ekstra transport<\/td><td class="num">0<\/td><td class="num">0<\/td><td class="num">0<\/td><td><\/td><\/tr>/);
+  assert.match(pasHtml, /<tr class=""><td>- Subsidi ekstra transport<\/td><td class="num">0<\/td><td class="num">0<\/td><td class="num">0<\/td><td><\/td><\/tr>/);
+});
+
 
 
 

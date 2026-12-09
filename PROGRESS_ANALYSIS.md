@@ -581,3 +581,18 @@ Dokumen ini mencatat seluruh **rencana kerja**, **hasil baca/analisa**, dan **se
   - `node --check sw.js && node --check server.js`: lolos tanpa error.
   - `node --test --test-reporter=spec tests/pure-logic.test.mjs`: **23/23 PASS**.
   - Menjalankan `compile_applet` dan `lint_applet` sebagai verifikasi akhir serta menyiapkan panduan eksekusi migrasi SQL/Edge Function/backfill untuk user.
+
+### Segmen 21 — Menampilkan Nilai Tarif Subsidi Ekstra Transport Pada Cetak PDF Hanya Untuk Karyawan yang Berhak (Selesai)
+- **Plan Segmen 21**:
+  1. Menyelaraskan perilaku baris `- Subsidi ekstra transport` pada `rhComputeIncentiveRowTotals` & `incentiveEmployeePrintPages` (`/index.html`) agar mengikuti konsep yang sama dengan baris `Area 1..4 & Area Lain`: tarif satuan (`extraTransportRate`, mis. `50,000`) hanya dimunculkan untuk karyawan yang berhak, dan bernilai `0` untuk karyawan yang tidak berhak.
+  2. Kriteria karyawan berhak `Subsidi ekstra transport` (sesuai SQL `20261211`, Settings formula, & `rhEnrichIncentiveExtraTransport`): bukan komponen yang dikecualikan (`!isExcl('EXTRA_TRANSPORT')`), dan (`job_code === 'PM'` dengan `home_branch` bukan `'PASURUAN'`), atau memiliki nominal `extraTransport > 0` yang memang dibayarkan.
+  3. Menjaga tanggal `Keterangan` (`extraDetailDates`) pada slip cetak agar tidak ikut terisi bila karyawan tersebut tidak berhak atau dikecualikan dari `EXTRA_TRANSPORT`.
+  4. Menambahkan unit test di `/tests/pure-logic.test.mjs` (menguji PM non-Pasuruan, PM home base Pasuruan, non-PM seperti ST/SM/OB, serta pengecualian `EXTRA_TRANSPORT`), mencatat progres di `/PROGRESS_ANALYSIS.md`, serta memverifikasi `node --test`, `compile_applet`, dan `lint_applet`.
+- **Sub-Segmen 21A (Reading & Analisa)**:
+  - Pemeriksaan `/index.html` (`6908–6935` & `29106–29158`) dan `/database/migrations/20261211_fix_incentive_recap_rpc_timeout_and_guards.sql` (`762–767`, `825–834`) menemukan penyebab nilai subsidi ekstra transport tampil ke semua karyawan:
+    - `rhComputeIncentiveRowTotals` mengisi `extraTransportRate = extraCfgRate` (`50,000`) secara global untuk seluruh karyawan tanpa mengecek apakah karyawan tersebut berhak (`PM` non-Pasuruan & tidak dikecualikan), dan `incentiveEmployeePrintPages` kemudian menampilkan `extraRate` selama `extraRate > 0`.
+    - Berbeda dengan `Area 1..4` (`areaInfo`), di mana tarif hanya muncul untuk `job_code` yang memiliki tarif aktif dan bernilai `0` jika tidak berhak.
+- **Sub-Segmen 21B (Implementasi & Verifikasi)**:
+  - Memperbarui `rhComputeIncentiveRowTotals` (`/index.html:6908–6950`) untuk menghitung `extraTransportEligible` (`!isExcl('EXTRA_TRANSPORT') && ((job === 'PM' && extraHomeBranchNorm !== 'PASURUAN') || extraTransport > 0)`), sehingga `extraTransportRate`, `extraTransportDays`, dan `extraTransportEligible` otomatis bernilai `0` / `false` bagi karyawan yang tidak berhak.
+  - Memperbarui `incentiveEmployeePrintPages` (`/index.html:29100–29153`) agar `extraRate`, `extraDays`, dan `extraDetailDates` mengikuti `extraEligible` serta mencetak format konsisten dengan `Area 1..4` (`50,000 | Jml | Total` untuk PM non-Pasuruan yang berhak; `0 | 0 | 0` tanpa tanggal Keterangan untuk karyawan yang tidak berhak atau dikecualikan).
+  - Menambahkan suite test Segmen 21 di `/tests/pure-logic.test.mjs` dan memverifikasi hasil HTML slip PDF serta `node --test`, `compile_applet`, dan `lint_applet`.
