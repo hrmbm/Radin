@@ -552,10 +552,10 @@ test('Pure date helpers format dates, timestamps, periods, and Personal File XLS
 
 test('Incentive RPC fallback, period chips, filter Apply button contrast, and Clean UI markers hold', () => {
   // Frontend RPC fallback helper & both callers
-  assert.match(indexHtml, /function rhFetchIncentiveEmployeeRecap\(params\)/);
+  assert.match(indexHtml, /function rhFetchIncentiveEmployeeRecap\(params,\s*opts\)/);
   assert.match(indexHtml, /hr_get_incentive_employee_recap__base/);
-  assert.match(indexHtml, /function loadIncentiveEmployeeRecap\(\)[\s\S]{0,1200}rhFetchIncentiveEmployeeRecap\(/);
-  assert.match(indexHtml, /function loadIncentiveAuditRecap\(\)[\s\S]{0,1200}rhFetchIncentiveEmployeeRecap\(/);
+  assert.match(indexHtml, /function loadIncentiveEmployeeRecap\(force\)[\s\S]{0,1400}rhFetchIncentiveEmployeeRecap\(/);
+  assert.match(indexHtml, /function loadIncentiveAuditRecap\(force\)[\s\S]{0,1400}rhFetchIncentiveEmployeeRecap\(/);
 
   // Period chips on period-bound tables
   [
@@ -665,5 +665,66 @@ test('Checkpoint CP2, CP3+ locks Start dari strictly to previous checkpoint coor
   });
 });
 
+test('SQL 42804 UNION fix, DB indexes, read-only period date range fields, and recap/audit optimizations hold', () => {
+  const sql20261210 = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261210_checkpoint_mo_ci_audit_sync_and_area_rules.sql'),
+    'utf8'
+  );
+  const sql20261211 = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261211_fix_incentive_recap_rpc_timeout_and_guards.sql'),
+    'utf8'
+  );
 
+  // 1. SQL 42804 UNION alignment & CTE optimizations in both 20261210 and 20261211
+  [sql20261210, sql20261211].forEach((sql) => {
+    const dailySeedMatch = sql.match(/,\s*daily_seed AS \([\s\S]*?\)\s*,\s*day0 AS \(/);
+    assert.ok(dailySeedMatch, 'Missing daily_seed CTE');
+    assert.equal(/SELECT\s+d\.\*/i.test(dailySeedMatch[0]), false, 'daily_seed must not use bare SELECT d.*');
+    assert.match(dailySeedMatch[0], /d\.area_count::bigint AS area_count/);
+    assert.match(dailySeedMatch[0], /d\.attendance_marker::text AS attendance_marker/);
+    assert.match(dailySeedMatch[0], /sd\.area_count::bigint AS area_count/);
+    assert.match(dailySeedMatch[0], /sd\.attendance_marker::text AS attendance_marker/);
+    assert.match(sql, /approved_period_leave AS \(/);
+    assert.match(sql, /raw_rhatt_tag/);
+    assert.match(sql, /norm_area/);
+  });
 
+  // 2. Composite DB indexes in 20261211
+  [
+    'idx_absensi_emp_tgl',
+    'idx_sales_cp_date_emp',
+    'idx_pengajuan_cuti_approved_dates',
+    'idx_reim_req_period_emp'
+  ].forEach((idxName) => {
+    assert.ok(sql20261211.includes(idxName), `Missing index ${idxName} in 20261211`);
+  });
+
+  // 3. Read-only Rentang Tanggal inputs on Rekap Insentif, Audit Insentif, and Rekap Reimbursement
+  ['rkIncEmpPeriodRange', 'rkIncAuditPeriodRange', 'rkReimRecapPeriodRange'].forEach((id) => {
+    assert.match(indexHtml, new RegExp(`id="${id}"[^>]*readonly\\s+aria-readonly="true"`));
+  });
+  assert.match(indexHtml, /\.rk-in\.rk-period-readonly/);
+
+  // 4. Optimization helpers, race guards, cache slicing & deterministic SQL error classification
+  assert.match(indexHtml, /function rhInvalidateIncentiveRecapCache\(\)/);
+  assert.match(indexHtml, /window\.__RH_INC_ALL_RECAP_CACHE/);
+  assert.match(indexHtml, /window\.__RH_INC_INFLIGHT/);
+  assert.match(indexHtml, /reqSeq\s*!==\s*incentiveUI\._reqSeq/);
+  assert.match(indexHtml, /reqSeq\s*!==\s*incentiveAuditUI\._reqSeq/);
+  assert.match(indexHtml, /reqSeq\s*!==\s*reimRecapUI\._reqSeq/);
+
+  const optCtx = loadSlice(
+    'function rhSliceAllEmployeeRecapPack(',
+    'function rhFetchIncentiveEmployeeRecap('
+  );
+  assert.equal(optCtx.rhIsRetryableIncentiveRpcError({ code: '42804', message: 'UNION types text and bigint cannot be matched' }), false);
+  assert.equal(optCtx.rhIsRetryableIncentiveRpcError({ code: 'PGRST202', message: 'Could not find function' }), true);
+  assert.equal(optCtx.rhIsRetryableIncentiveRpcError({ code: '57014', message: 'statement timeout' }), true);
+
+  const sliced = optCtx.rhSliceAllEmployeeRecapPack(
+    { ok: true, records: [{ employee_id: 'RH01', total: 10 }, { employee_id: 'RH02', total: 20 }] },
+    'RH02'
+  );
+  assert.equal(sliced.records.length, 1);
+  assert.equal(sliced.records[0].employee_id, 'RH02');
+});

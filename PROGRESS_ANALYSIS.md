@@ -417,3 +417,38 @@ Dokumen ini mencatat seluruh **rencana kerja**, **hasil baca/analisa**, dan **se
     - `node --test --test-reporter=spec tests/pure-logic.test.mjs`: **17/17 Passed (0 Failed)**.
     - `compile_applet` & `lint_applet`: Lolos bersih.
     - Verifikasi HTTP `GET http://127.0.0.1:3000/`: **200 OK**.
+
+### Segmen 16 — Perbaikan Error SQL `[42804]`, Field Read-Only `Rentang Tanggal` Periode, & Optimasi Backend/Frontend (Selesai)
+- **Plan Segmen 16**:
+  1. Audit penyebab error `[42804] UNION types text and bigint cannot be matched` pada RPC `hr_get_incentive_employee_recap` (`hris_incentive_calculate`) serta verifikasi kesesuaian tipe kolom dengan skema `/database/Schema/database/schema.sql`.
+  2. Optimasi query `hris_incentive_calculate` dan penambahan indeks komposit pada `20261211_fix_incentive_recap_rpc_timeout_and_guards.sql` serta sinkronisasi ke `20261210_checkpoint_mo_ci_audit_sync_and_area_rules.sql`.
+  3. Tambahkan field read-only `Rentang Tanggal` (format `dd-mm-yyyy s.d. dd-mm-yyyy`) langsung pada toolbar filter **Rekap Insentif**, **Audit Insentif**, dan **Rekap Reimbursement**.
+  4. Optimasi frontend (`rhFetchIncentiveEmployeeRecap`, deduplikasi in-flight, slicing cache karyawan tunggal dari hasil `ALL`, short-circuit error SQL deterministik, race guard `_reqSeq`, debounce pencarian, dan invalidasi cache saat mutasi).
+  5. Perbarui unit test `/tests/pure-logic.test.mjs` dan jalankan verifikasi akhir lengkap.
+- **Sub-Segmen 16A (Reading & Analisa Penyebab `[42804]` serta Skema Tabel)**:
+  - Meneliti fungsi `public.hris_incentive_calculate` di `20261210` & `20261211` beserta struktur tabel `public.absensi`, `public.pengajuan_cuti`, dan `public.hr_reimbursement_requests` pada `/database/Schema/database/schema.sql`.
+  - Akar masalah `[42804]`: pada CTE `daily1`, `SELECT d.*, ... AS area_count` menempatkan kolom `area_count` (`bigint`) di posisi ke-26 sedangkan `attendance_marker` (`text`) di posisi ke-19. Sebaliknya CTE `sick_outside_days` menempatkan `area_count` (`1::bigint`) di posisi ke-19 dan `attendance_marker` (`NULL::text`) di posisi ke-20, sehingga `UNION ALL` di `daily_seed` gagal dengan `UNION types text and bigint cannot be matched`.
+  - Selain itu, fungsi melakukan 5× subquery ke `public.pengajuan_cuti` per karyawan/hari dan evaluasi berulang `regexp_replace` / normalisasi area pada `daily0`.
+- **Sub-Segmen 16B (Perbaikan & Optimasi SQL `20261210` + `20261211`)**:
+  - Mengubah `daily_seed` pada `/database/migrations/20261210_checkpoint_mo_ci_audit_sync_and_area_rules.sql` dan `/database/migrations/20261211_fix_incentive_recap_rpc_timeout_and_guards.sql` agar kedua cabang `UNION ALL` (`daily1` dan `sick_outside_days`) memilih **28 kolom secara eksplisit lengkap dengan type cast** (`::text`, `::date`, `::time`, `::boolean`, `::bigint`, `::integer`) sehingga posisi dan tipe identik 100%. Memastikan juga cast eksplisit pada `pm_pasuruan_daily`.
+  - Mengoptimasi `hris_incentive_calculate`: menambahkan CTE `approved_period_leave` (single materialized scan `public.pengajuan_cuti` untuk rentang periode), pra-komputasi `raw_rhatt_tag` dan `norm_area` di `raw_events`, serta menghilangkan duplikasi evaluasi kondisi di `period_day_flags`.
+  - Menambahkan 4 indeks komposit idempoten (`CREATE INDEX IF NOT EXISTS`) pada `20261211`: `idx_absensi_emp_tgl`, `idx_sales_cp_date_emp`, `idx_pengajuan_cuti_approved_dates`, dan `idx_reim_req_period_emp`.
+- **Sub-Segmen 16C (Field Read-Only `Rentang Tanggal` pada 3 Halaman Berperiode)**:
+  - Menambahkan gaya `.rk-in.rk-period-readonly` dan tata letak grid responsif untuk `.rk-incentive-period-grid`, `.rk-audit-toolbar-grid`, dan `.rk-reim-recap-filters` pada `/index.html`.
+  - Menambahkan helper `rhPeriodRangeText(periodValue)` dan menyematkan kontrol input read-only (`readonly aria-readonly="true" tabindex="-1"`) berlabel **Rentang Tanggal** (langsung setelah Bulan & Tahun, menampilkan e.g. `06-12-2025 s.d. 05-01-2026`) pada:
+    1. **Rekap Insentif** (`#rkIncEmpPeriodRange`, tersinkron otomatis via `updateSelectedPayrollPeriod` & `loadIncentiveEmployeeRecap`).
+    2. **Audit Insentif** (`#rkIncAuditPeriodRange`, tersinkron otomatis via `syncPeriodAndLoad` & `loadIncentiveAuditRecap`).
+    3. **Rekap Reimbursement** (`#rkReimRecapPeriodRange`, tersinkron otomatis via `syncPeriod` & `loadReimbursementRecap`).
+- **Sub-Segmen 16D (Optimasi Frontend Caching, Deduplikasi, & Race Guards)**:
+  - Memperbarui `rhFetchIncentiveEmployeeRecap(params, opts)`: menambahkan cache penuh periode (`window.__RH_INC_ALL_RECAP_CACHE`, TTL 90s) agar pemilihan 1 karyawan lewat `rhSliceAllEmployeeRecapPack` atau perpindahan antara Rekap Insentif <-> Audit Insentif bersifat instan (`0 ms`), deduplikasi request in-flight (`window.__RH_INC_INFLIGHT`), opsi `{ force: true }` pada tombol **Muat Ulang**, dan `rhIsRetryableIncentiveRpcError` agar error SQL deterministik (`42804`, `42703`, `42501`, dll.) langsung dilempar tanpa panggilan ulang sia-sia ke `__base`.
+  - Menambahkan `rhInvalidateIncentiveRecapCache()` dan menghubungkannya ke seluruh aksi mutasi (`saveReimbursementLimits`, `saveIncentiveFormula`, `setIncentiveEmployeeExclusion`, `saveIncentiveUnderpayment`, approval/pembatalan reimbursement desktop & mobile).
+  - Menambahkan counter monotonic `_reqSeq` pada `loadIncentiveEmployeeRecap`, `loadIncentiveAuditRecap`, dan `loadReimbursementRecap`, reuse cache period-status pada `reimRecapUI`, debounce pencarian `120 ms` di `#rkReimRecapSearch`, event delegation tunggal tanpa menumpuk `body.onclick`, serta sinkronisasi nilai `#rkIncAuditSearch` setiap `paintIncentiveAuditPage()`.
+- **Sub-Segmen 16E (Pengujian & Verifikasi Akhir Segmen 16)**:
+  - Memperbarui `/tests/pure-logic.test.mjs` untuk memverifikasi keselarasan tipe 28 kolom `daily_seed` (mencegah kembalinya `[42804]`), CTE `approved_period_leave`, 4 indeks komposit DB, field read-only `Rentang Tanggal`, dan seluruh helper/guard optimasi frontend.
+  - Hasil Verifikasi:
+    - `node --check sw.js` & `node --check server.js`: Lolos tanpa error sintaks.
+    - `node --test --test-reporter=spec tests/pure-logic.test.mjs`: **18/18 Passed (0 Failed)**.
+    - `compile_applet` & `lint_applet`: Lolos bersih.
+    - Verifikasi HTTP `GET http://127.0.0.1:3000/`: **200 OK**.
+
+

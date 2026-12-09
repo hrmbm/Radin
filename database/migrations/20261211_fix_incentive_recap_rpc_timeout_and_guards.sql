@@ -47,6 +47,19 @@ SET checkpoint_date = COALESCE(
 )
 WHERE checkpoint_date IS NULL;
 
+-- 1b. Indeks komposit untuk mempercepat query periode Rekap/Audit Insentif & Reimbursement
+CREATE INDEX IF NOT EXISTS idx_absensi_emp_tgl
+  ON public.absensi (employee_id, tanggal);
+
+CREATE INDEX IF NOT EXISTS idx_sales_cp_date_emp
+  ON public.sales_checkpoints (checkpoint_date, employee_id);
+
+CREATE INDEX IF NOT EXISTS idx_pengajuan_cuti_approved_dates
+  ON public.pengajuan_cuti (status_atasan, status_hr, tanggal_mulai, tanggal_selesai);
+
+CREATE INDEX IF NOT EXISTS idx_reim_req_period_emp
+  ON public.hr_reimbursement_requests (period_start, period_end, employee_id);
+
 -- 2. Perbarui hris_incentive_calculate dengan statement_timeout 60s & regex \ypasuruan\y
 CREATE OR REPLACE FUNCTION public.hris_incentive_calculate(
   p_start_date date,
@@ -155,14 +168,36 @@ BEGIN
       AND lk.latitude IS NOT NULL
       AND lk.longitude IS NOT NULL
   ), raw_events AS (
-    SELECT a.*
+    SELECT a.*,
+      substring(COALESCE(a.catatan,'') FROM '\[\[RHATT=(H|P[1-5]?|PL|SDL[1-5]|SDLL|DL[1-5]|DLL)\]\]') AS raw_rhatt_tag,
+      public.rh_normalize_absensi_area(a.area, a.catatan, NULL, a.outside_location) AS norm_area
     FROM public.absensi a
     JOIN employees e ON e.employee_id = a.employee_id
     WHERE a.tanggal BETWEEN p_start_date AND p_end_date
+  ), approved_period_leave AS (
+    SELECT
+      c.employee_id,
+      c.kode_cuti,
+      c.dinas_luar_sakit,
+      c.area_sakit,
+      c.tanggal_mulai,
+      c.tanggal_selesai,
+      c."timestamp",
+      CASE
+        WHEN c.kode_cuti = 'SDR' AND c.dinas_luar_sakit IS TRUE AND c.area_sakit IS NOT NULL
+        THEN public.rh_normalize_absensi_area(c.area_sakit, NULL, NULL, TRUE)
+        ELSE NULL::text
+      END AS normalized_sick_area
+    FROM public.pengajuan_cuti c
+    JOIN employees e ON e.employee_id = c.employee_id
+    WHERE c.status_atasan = 'DISETUJUI'
+      AND c.status_hr = 'DISETUJUI'
+      AND c.tanggal_mulai <= p_end_date
+      AND c.tanggal_selesai >= p_start_date
   ), daily0 AS (
     SELECT
-      a.employee_id,
-      a.tanggal,
+      a.employee_id::text AS employee_id,
+      a.tanggal::date AS tanggal,
       bool_or(e.allow_diff_clock_area) AS allow_diff_clock_area,
       min(a.jam) FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')) AS clock_in,
       max(a.jam) FILTER (WHERE a.tipe='PULANG' AND a.status_approval IN ('VALID','DISETUJUI')) AS clock_out,
@@ -199,29 +234,25 @@ BEGIN
         NULL,
         bool_or(a.outside_location) FILTER (WHERE a.status_approval IN ('VALID','DISETUJUI'))
       ) AS area,
-      count(DISTINCT public.rh_normalize_absensi_area(a.area, a.catatan, NULL, a.outside_location))
+      count(DISTINCT a.norm_area)
         FILTER (
           WHERE a.tipe IN ('MASUK','PULANG')
             AND a.status_approval IN ('VALID','DISETUJUI')
             AND a.outside_location IS TRUE
-            AND public.rh_normalize_absensi_area(a.area, a.catatan, NULL, a.outside_location) IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')
+            AND a.norm_area IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')
         ) AS raw_area_count,
       CASE
         upper(coalesce(
-          max(substring(COALESCE(a.catatan,'') FROM '\[\[RHATT=(H|P[1-5]?|PL|SDL[1-5]|SDLL|DL[1-5]|DLL)\]\]'))
-            FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')),
-          max(substring(COALESCE(a.catatan,'') FROM '\[\[RHATT=(H|P[1-5]?|PL|SDL[1-5]|SDLL|DL[1-5]|DLL)\]\]'))
-            FILTER (WHERE a.tipe='PULANG' AND a.status_approval IN ('VALID','DISETUJUI')),
+          max(a.raw_rhatt_tag) FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')),
+          max(a.raw_rhatt_tag) FILTER (WHERE a.tipe='PULANG' AND a.status_approval IN ('VALID','DISETUJUI')),
           ''
         ))
         WHEN 'P5' THEN 'PL'
         WHEN 'SDL5' THEN 'SDLL'
         WHEN 'DL5' THEN 'DLL'
         ELSE nullif(upper(coalesce(
-          max(substring(COALESCE(a.catatan,'') FROM '\[\[RHATT=(H|P[1-5]?|PL|SDL[1-5]|SDLL|DL[1-5]|DLL)\]\]'))
-            FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')),
-          max(substring(COALESCE(a.catatan,'') FROM '\[\[RHATT=(H|P[1-5]?|PL|SDL[1-5]|SDLL|DL[1-5]|DLL)\]\]'))
-            FILTER (WHERE a.tipe='PULANG' AND a.status_approval IN ('VALID','DISETUJUI')),
+          max(a.raw_rhatt_tag) FILTER (WHERE a.tipe='MASUK' AND a.status_approval IN ('VALID','DISETUJUI')),
+          max(a.raw_rhatt_tag) FILTER (WHERE a.tipe='PULANG' AND a.status_approval IN ('VALID','DISETUJUI')),
           ''
         )), '')
       END AS attendance_marker,
@@ -280,7 +311,7 @@ BEGIN
       FALSE AS has_pending, FALSE AS has_rejected,
       FALSE AS clock_in_outside, FALSE AS clock_out_outside,
       NULL::text AS clock_in_area, NULL::text AS clock_out_area,
-      public.rh_normalize_absensi_area(c.area_sakit, NULL, NULL, TRUE) AS area,
+      c.normalized_sick_area::text AS area,
       1::bigint AS raw_area_count,
       1::bigint AS area_count,
       NULL::text AS attendance_marker, NULL::text AS punctuality_status,
@@ -288,8 +319,8 @@ BEGIN
       NULL::text AS branch_target,
       0::bigint AS event_count, 'APPROVED_SDR_DL'::text AS statuses,
       TRUE AS sick_outside
-    FROM public.pengajuan_cuti c
-    CROSS JOIN LATERAL generate_series(c.tanggal_mulai,c.tanggal_selesai,interval '1 day') g(dt)
+    FROM approved_period_leave c
+    CROSS JOIN LATERAL generate_series(GREATEST(c.tanggal_mulai, p_start_date), LEAST(c.tanggal_selesai, p_end_date), interval '1 day') g(dt)
     JOIN employees e ON e.employee_id=c.employee_id
     CROSS JOIN LATERAL (
       SELECT COALESCE((
@@ -326,33 +357,82 @@ BEGIN
       LIMIT 1
     ) schedule_for_day ON schedule_for_day.is_workday=TRUE
     WHERE c.kode_cuti='SDR' AND c.dinas_luar_sakit IS TRUE
-      AND public.rh_normalize_absensi_area(c.area_sakit, NULL, NULL, TRUE) IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')
-      AND c.status_atasan='DISETUJUI' AND c.status_hr='DISETUJUI'
-      AND g.dt::date BETWEEN p_start_date AND p_end_date
+      AND c.normalized_sick_area IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')
       AND NOT EXISTS (SELECT 1 FROM daily1 d WHERE d.employee_id=c.employee_id AND d.tanggal=g.dt::date)
   ), daily_seed AS (
-    SELECT d.*,
-      EXISTS (SELECT 1 FROM public.pengajuan_cuti c WHERE c.employee_id=d.employee_id
-        AND c.kode_cuti='SDR' AND c.dinas_luar_sakit IS TRUE AND c.area_sakit IS NOT NULL
-        AND c.status_atasan='DISETUJUI' AND c.status_hr='DISETUJUI'
-        AND c.tanggal_mulai<=d.tanggal AND c.tanggal_selesai>=d.tanggal) AS sick_outside,
+    SELECT
+      d.employee_id::text AS employee_id,
+      d.tanggal::date AS tanggal,
+      d.allow_diff_clock_area::boolean AS allow_diff_clock_area,
+      d.clock_in::time AS clock_in,
+      d.clock_out::time AS clock_out,
+      d.clock_in_status::text AS clock_in_status,
+      d.clock_out_status::text AS clock_out_status,
+      d.valid_clock_in::boolean AS valid_clock_in,
+      d.valid_clock_out::boolean AS valid_clock_out,
+      d.any_final::boolean AS any_final,
+      d.has_pending::boolean AS has_pending,
+      d.has_rejected::boolean AS has_rejected,
+      d.clock_in_outside::boolean AS clock_in_outside,
+      d.clock_out_outside::boolean AS clock_out_outside,
+      d.clock_in_area::text AS clock_in_area,
+      d.clock_out_area::text AS clock_out_area,
+      d.area::text AS area,
+      d.raw_area_count::bigint AS raw_area_count,
+      d.area_count::bigint AS area_count,
+      d.attendance_marker::text AS attendance_marker,
+      d.punctuality_status::text AS punctuality_status,
+      d.scheduled_check_in::time AS scheduled_check_in,
+      d.late_tolerance_minutes::integer AS late_tolerance_minutes,
+      d.branch_target::text AS branch_target,
+      d.event_count::bigint AS event_count,
+      d.statuses::text AS statuses,
+      EXISTS (
+        SELECT 1 FROM approved_period_leave c
+        WHERE c.employee_id=d.employee_id
+          AND c.kode_cuti='SDR' AND c.dinas_luar_sakit IS TRUE AND c.area_sakit IS NOT NULL
+          AND c.tanggal_mulai<=d.tanggal AND c.tanggal_selesai>=d.tanggal
+      ) AS sick_outside,
       COALESCE(
-        (SELECT public.rh_normalize_absensi_area(c.area_sakit, NULL, NULL, TRUE)
-         FROM public.pengajuan_cuti c WHERE c.employee_id=d.employee_id
+        (SELECT c.normalized_sick_area
+         FROM approved_period_leave c
+         WHERE c.employee_id=d.employee_id
            AND c.kode_cuti='SDR' AND c.dinas_luar_sakit IS TRUE AND c.area_sakit IS NOT NULL
-           AND c.status_atasan='DISETUJUI' AND c.status_hr='DISETUJUI'
            AND c.tanggal_mulai<=d.tanggal AND c.tanggal_selesai>=d.tanggal
          ORDER BY c.tanggal_mulai DESC, c."timestamp" DESC LIMIT 1),
         d.area
-      ) AS effective_area
+      )::text AS effective_area
     FROM daily1 d
     UNION ALL
-    SELECT sd.employee_id, sd.tanggal, sd.allow_diff_clock_area, sd.clock_in, sd.clock_out,
-      sd.clock_in_status, sd.clock_out_status, sd.valid_clock_in, sd.valid_clock_out, sd.any_final,
-      sd.has_pending, sd.has_rejected, sd.clock_in_outside, sd.clock_out_outside,
-      sd.clock_in_area, sd.clock_out_area, sd.area, sd.raw_area_count, sd.area_count,
-      sd.attendance_marker, sd.punctuality_status, sd.scheduled_check_in, sd.late_tolerance_minutes,
-      sd.branch_target, sd.event_count, sd.statuses, sd.sick_outside, sd.area AS effective_area
+    SELECT
+      sd.employee_id::text AS employee_id,
+      sd.tanggal::date AS tanggal,
+      sd.allow_diff_clock_area::boolean AS allow_diff_clock_area,
+      sd.clock_in::time AS clock_in,
+      sd.clock_out::time AS clock_out,
+      sd.clock_in_status::text AS clock_in_status,
+      sd.clock_out_status::text AS clock_out_status,
+      sd.valid_clock_in::boolean AS valid_clock_in,
+      sd.valid_clock_out::boolean AS valid_clock_out,
+      sd.any_final::boolean AS any_final,
+      sd.has_pending::boolean AS has_pending,
+      sd.has_rejected::boolean AS has_rejected,
+      sd.clock_in_outside::boolean AS clock_in_outside,
+      sd.clock_out_outside::boolean AS clock_out_outside,
+      sd.clock_in_area::text AS clock_in_area,
+      sd.clock_out_area::text AS clock_out_area,
+      sd.area::text AS area,
+      sd.raw_area_count::bigint AS raw_area_count,
+      sd.area_count::bigint AS area_count,
+      sd.attendance_marker::text AS attendance_marker,
+      sd.punctuality_status::text AS punctuality_status,
+      sd.scheduled_check_in::time AS scheduled_check_in,
+      sd.late_tolerance_minutes::integer AS late_tolerance_minutes,
+      sd.branch_target::text AS branch_target,
+      sd.event_count::bigint AS event_count,
+      sd.statuses::text AS statuses,
+      sd.sick_outside::boolean AS sick_outside,
+      sd.area::text AS effective_area
     FROM sick_outside_days sd
   ), day0 AS (
     SELECT d.*,
@@ -360,9 +440,8 @@ BEGIN
            WHEN d.effective_area = 'Area Sekitar' THEN FALSE
            ELSE (coalesce(d.clock_in_outside,false) OR coalesce(d.clock_out_outside,false)) END AS outside_flag,
       EXISTS (
-        SELECT 1 FROM public.pengajuan_cuti c
+        SELECT 1 FROM approved_period_leave c
         WHERE c.employee_id=d.employee_id
-          AND c.status_atasan='DISETUJUI' AND c.status_hr='DISETUJUI'
           AND c.tanggal_mulai <= d.tanggal AND c.tanggal_selesai >= d.tanggal
           AND NOT (d.sick_outside AND c.kode_cuti='SDR' AND c.dinas_luar_sakit IS TRUE)
       ) AS timeoff_conflict
@@ -371,7 +450,7 @@ BEGIN
     SELECT emp_id AS employee_id, visit_date AS tanggal,
       string_agg(DISTINCT src, ' + ' ORDER BY src) AS pasuruan_source
     FROM (
-      SELECT a.employee_id AS emp_id, a.tanggal AS visit_date, 'ABSENSI'::text AS src
+      SELECT a.employee_id::text AS emp_id, a.tanggal::date AS visit_date, 'ABSENSI'::text AS src
       FROM raw_events a
       JOIN employees e ON e.employee_id=a.employee_id
       WHERE UPPER(COALESCE(e.job_code,''))='PM'
@@ -393,7 +472,7 @@ BEGIN
           )
         )
       UNION ALL
-      SELECT e.employee_id AS emp_id, sc.checkpoint_date AS visit_date, 'CHECKPOINT'::text AS src
+      SELECT e.employee_id::text AS emp_id, sc.checkpoint_date::date AS visit_date, 'CHECKPOINT'::text AS src
       FROM public.sales_checkpoints sc
       JOIN employees e ON upper(btrim(e.employee_id)) = upper(btrim(sc.employee_id))
       WHERE UPPER(COALESCE(e.job_code,''))='PM'
@@ -584,24 +663,23 @@ BEGIN
     LEFT JOIN LATERAL (
       SELECT
         BOOL_OR(a.status_approval IN ('VALID','DISETUJUI') AND a.outside_location IS TRUE
-          AND public.rh_normalize_absensi_area(a.area, a.catatan, NULL, a.outside_location) IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')) AS outside_attendance,
+          AND a.norm_area IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')) AS outside_attendance,
         BOOL_OR(a.status_approval IN ('VALID','DISETUJUI')
           AND (
             COALESCE(a.outside_location,FALSE)=FALSE
-            OR public.rh_normalize_absensi_area(a.area, a.catatan, NULL, a.outside_location) = 'Area Sekitar'
+            OR a.norm_area = 'Area Sekitar'
           )) AS home_branch_attendance,
         BOOL_OR(a.status_approval IN ('VALID','DISETUJUI')
-          AND upper(coalesce(substring(COALESCE(a.catatan,'') FROM '\[\[RHATT=(P[1-5]?|PL|SDL[1-5]|SDLL)\]\]'),'')) ~ '^(P[1-4]|PL|P5|SDL[1-5]|SDLL)$') AS special_dayoff_marker
+          AND upper(coalesce(a.raw_rhatt_tag,'')) ~ '^(P[1-4]|PL|P5|SDL[1-5]|SDLL)$') AS special_dayoff_marker
       FROM raw_events a
       WHERE a.employee_id=pc.employee_id AND a.tanggal=pc.tanggal
     ) att ON TRUE
     LEFT JOIN LATERAL (
       SELECT EXISTS (
-        SELECT 1 FROM public.pengajuan_cuti c
+        SELECT 1 FROM approved_period_leave c
         WHERE c.employee_id=pc.employee_id AND c.kode_cuti='SDR'
           AND c.dinas_luar_sakit IS TRUE
-          AND public.rh_normalize_absensi_area(c.area_sakit, NULL, NULL, TRUE) IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')
-          AND c.status_atasan='DISETUJUI' AND c.status_hr='DISETUJUI'
+          AND c.normalized_sick_area IN ('Area 1','Area 2','Area 3','Area 4','Area Lain')
           AND c.tanggal_mulai<=pc.tanggal AND c.tanggal_selesai>=pc.tanggal
       ) AS sick_outside
     ) sick ON TRUE
