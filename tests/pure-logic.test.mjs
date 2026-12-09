@@ -733,3 +733,71 @@ test('SQL 42804 UNION fix, DB indexes, read-only period date range fields, and r
   assert.match(indexHtml, /rowHtml\('- Overbudget'/);
 });
 
+test('Migrasi DB Colab & Apps Script vault embedding, token error guards, and UI modal hold', async () => {
+  const migCtx = loadSlice(
+    'var RH_MIGRATION_VAULT_STORAGE_KEY =',
+    'window.rhNormalizeCancelState = rhNormalizeCancelState;',
+    {
+      crypto: globalThis.crypto,
+      btoa: (str) => Buffer.from(str, 'binary').toString('base64'),
+      atob: (b64) => Buffer.from(b64, 'base64').toString('binary'),
+      TextEncoder,
+      TextDecoder
+    }
+  );
+
+  // 1. Live AES-256-GCM vault round-trip & embedded Colab notebook skips token prompt
+  const sampleCfg = {
+    sourceUrl: 'https://srcproj123.supabase.co',
+    sourceServiceKey: 'srv_key_1',
+    sourcePooler: 'postgres://postgres.srcproj123:pw@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
+    targetUrl: 'https://tgtproj456.supabase.co',
+    targetServiceKey: 'tgt_key_2'
+  };
+  const vault = await migCtx.rhEncryptMigrationVault(sampleCfg, 'rahasia99');
+  const token = migCtx.rhEncodeVaultToken(vault);
+  assert.match(token, /^REHOLZ_VAULT_V1:/);
+  const decodedVault = migCtx.rhDecodeVaultToken(token);
+  const decrypted = await migCtx.rhDecryptMigrationVault(decodedVault, 'rahasia99');
+  assert.equal(decrypted.sourceRef, 'srcproj123');
+  assert.equal(decrypted.targetRef, 'tgtproj456');
+
+  const nbWithVault = JSON.parse(migCtx.rhBuildColabMigrationNotebook({ encryptedVault: vault }));
+  const cell2Src = nbWithVault.cells[2].source.join('');
+  assert.match(cell2Src, new RegExp(`EMBEDDED_VAULT_TOKEN = "${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+  assert.match(cell2Src, /if embedded:/);
+  assert.doesNotMatch(cell2Src, /getpass\.getpass\("Tempel Token Konfigurasi/);
+
+  // 2. Static GitHub Colab notebook & generated empty notebook match safe input() + validation guards
+  const staticNb = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'colab/ReHolz_Full_Supabase_Migration.ipynb'), 'utf8')
+  );
+  const emptyGeneratedNb = JSON.parse(migCtx.rhBuildColabMigrationNotebook({}));
+  assert.deepEqual(staticNb, emptyGeneratedNb);
+  const staticCell2 = staticNb.cells[2].source.join('');
+  assert.match(staticCell2, /token = input\("Tempel Token Konfigurasi \(REHOLZ_VAULT_V1:\.\.\.\): "\)\.strip\(\)/);
+  assert.match(staticCell2, /Format Token Konfigurasi tidak valid \(jangan masukkan password pada kolom Token\)/);
+  assert.match(staticNb.cells[3].source.join(''), /SRC_POOLER_URI/);
+  assert.match(staticNb.cells[4].source.join(''), /has_target = bool\(tgt_url and tgt_key\)/);
+  assert.match(staticNb.cells[5].source.join(''), /PAT Supabase kosong/);
+
+  // 3. Apps Script embeds encrypted JSON directly (no token needed) & uses valid table names
+  const gsVault = await migCtx.rhEncryptGsVault(sampleCfg, 'rahasia99');
+  const decryptedGs = await migCtx.rhDecryptGsVault(gsVault, 'rahasia99');
+  assert.equal(decryptedGs.sourceServiceKey, 'srv_key_1');
+  const gsCode = migCtx.rhBuildAppsScriptBackupCode({ encryptedGsVault: gsVault });
+  assert.match(gsCode, /var ENCRYPTED_CONFIG_JSON = "/);
+  assert.match(gsCode, /'hr_reimbursement_requests'/);
+  assert.match(gsCode, /'activity_log'/);
+  assert.match(gsCode, /REHOLZ_CONFIG_PASSWORD/);
+  assert.equal(gsCode.includes('REHOLZ_VAULT_V1'), false);
+
+  // 4. UI makes password-only .ipynb download primary, provides explicit token modal for GitHub Colab, and has execCommand clipboard fallback
+  assert.match(indexHtml, /id="rkMigDownloadColabBtn">Unduh Colab \(\.ipynb · Cukup Password\)<\/button>/);
+  assert.match(indexHtml, /id="rkMigOpenColabBtn">Buka Colab GitHub \(Pakai Token\)<\/button>/);
+  assert.match(indexHtml, /function openColabTokenModal\(token,\s*copiedOk,\s*targetColabUrl\)/);
+  assert.match(indexHtml, /id="rkMigTokenInput"/);
+  assert.match(indexHtml, /document\.execCommand\('copy'\)/);
+});
+
+

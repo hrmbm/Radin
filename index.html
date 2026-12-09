@@ -9096,8 +9096,8 @@ function rhBuildAppsScriptBackupCode(cfg) {
     ' *   3. Jalankan lockBackupConfig() kapan saja untuk mengunci kembali konfigurasi.',
     ' */',
     'var ENCRYPTED_CONFIG_JSON = ' + JSON.stringify(encryptedJson) + ';',
-    "var DELTA_TABLES = ['absensi', 'pengajuan_cuti', 'sales_checkpoints', 'reimbursement_requests', 'notifikasi', 'activity_logs'];",
-    "var MASTER_TABLES = ['karyawan', 'lokasi_kantor', 'rh_app_rules', 'master_cuti'];",
+    "var DELTA_TABLES = ['absensi', 'pengajuan_cuti', 'sales_checkpoints', 'hr_reimbursement_requests', 'activity_log', 'hris_approval_digest_logs'];",
+    "var MASTER_TABLES = ['karyawan', 'lokasi_kantor', 'rh_app_rules', 'master_cuti', 'incentive_formula_versions', 'incentive_reimbursement_limits'];",
     'var MAX_EXEC_MS = 270000; // 4.5 menit (aman di bawah limit 6 menit Apps Script)',
     'var PAGE_SIZE = 500;',
     'var TARGET_BATCH_SIZE = 200;',
@@ -9127,13 +9127,13 @@ function rhBuildAppsScriptBackupCode(cfg) {
     '  if (savedPwd) return decryptBackupConfig_(savedPwd);',
     "  var unlockedRaw = props.getProperty('REHOLZ_UNLOCKED_CONFIG_JSON');",
     '  if (unlockedRaw) return JSON.parse(unlockedRaw);',
-    "  throw new Error('Konfigurasi terenkripsi masih terkunci. Jalankan unlockBackupConfig(\"PASSWORD_ANDA\") terlebih dahulu.');",
+    "  throw new Error('Konfigurasi terenkripsi (.gs) masih terkunci. Jalankan unlockBackupConfig(\"PASSWORD_ANDA\") sekali atau simpan Script Property REHOLZ_CONFIG_PASSWORD di Project Settings.');",
     '}',
     '',
     'function decryptBackupConfig_(password) {',
-    "  if (!ENCRYPTED_CONFIG_JSON) throw new Error('Payload konfigurasi terenkripsi kosong. Unduh ulang file .gs dari menu Migrasi & Backup DB.');",
+    "  if (!ENCRYPTED_CONFIG_JSON) throw new Error('Payload konfigurasi terenkripsi kosong. Unduh ulang file .gs dari menu Migrasi DB.');",
     "  var pwd = String(password == null ? '' : password);",
-    "  if (!pwd) throw new Error('Password konfigurasi wajib diisi untuk membuka file .gs ini.');",
+    "  if (!pwd) throw new Error('Password konfigurasi wajib diisi. Panggil unlockBackupConfig(\"PASSWORD_ANDA\") atau simpan Script Property REHOLZ_CONFIG_PASSWORD.');",
     '  var env = JSON.parse(ENCRYPTED_CONFIG_JSON);',
     '  var salt = gsToUnsigned_(Utilities.base64Decode(env.salt));',
     '  var iv = gsToUnsigned_(Utilities.base64Decode(env.iv));',
@@ -9352,15 +9352,30 @@ function rhBuildColabMigrationNotebook(cfg) {
         '',
         'EMBEDDED_VAULT_TOKEN = ' + JSON.stringify(vaultToken),
         "os.environ['RH_CONFIG_UNLOCKED'] = '0'",
-        'token = EMBEDDED_VAULT_TOKEN.strip() or getpass.getpass("Tempel Token Konfigurasi (REHOLZ_VAULT_V1:...): ").strip()',
-        'if not token:',
-        '    raise RuntimeError("Token konfigurasi kosong. Salin dari menu Migrasi & Backup DB terlebih dahulu.")',
-        'if token.startswith("REHOLZ_VAULT_V1:"):',
-        '    b64 = token.split("REHOLZ_VAULT_V1:", 1)[1].strip().replace("-", "+").replace("_", "/")',
-        '    b64 += "=" * ((4 - len(b64) % 4) % 4)',
-        '    vault = json.loads(base64.b64decode(b64).decode("utf-8"))',
+        'embedded = EMBEDDED_VAULT_TOKEN.strip()',
+        'if embedded:',
+        '    print("Vault konfigurasi tertanam terdeteksi. Cukup masukkan password konfigurasi Anda.")',
+        '    token = embedded',
         'else:',
-        '    vault = json.loads(token)',
+        '    token = input("Tempel Token Konfigurasi (REHOLZ_VAULT_V1:...): ").strip()',
+        'token = token.strip().strip(\'"\').strip("\'")',
+        'if not token:',
+        '    raise RuntimeError("Token konfigurasi kosong. Salin lewat tombol \'Buka Colab GitHub (Pakai Token)\' di menu Migrasi DB atau gunakan file .ipynb dari tombol \'Unduh Colab (.ipynb · Cukup Password)\'.")',
+        'try:',
+        '    if token.startswith("REHOLZ_VAULT_V1:"):',
+        '        b64 = token.split("REHOLZ_VAULT_V1:", 1)[1].strip().replace("-", "+").replace("_", "/")',
+        '        b64 += "=" * ((4 - len(b64) % 4) % 4)',
+        '        vault = json.loads(base64.b64decode(b64).decode("utf-8"))',
+        '    else:',
+        '        vault = json.loads(token)',
+        '    if not isinstance(vault, dict) or not all(k in vault for k in ("salt", "iv", "ciphertext")):',
+        '        raise ValueError("Struktur vault tidak lengkap.")',
+        'except Exception:',
+        '    raise RuntimeError(',
+        '        "Format Token Konfigurasi tidak valid (jangan masukkan password pada kolom Token). "',
+        '        "Klik \'Buka Colab GitHub (Pakai Token)\' di menu Migrasi DB untuk menyalin token REHOLZ_VAULT_V1:..., "',
+        '        "atau gunakan tombol \'Unduh Colab (.ipynb · Cukup Password)\' agar langsung meminta password tanpa token."',
+        '    ) from None',
         'password = getpass.getpass("Masukkan Password Konfigurasi ReHolz: ")',
         'if not password:',
         '    raise RuntimeError("Password konfigurasi wajib diisi.")',
@@ -9393,6 +9408,7 @@ function rhBuildColabMigrationNotebook(cfg) {
         '%%bash',
         'set -e',
         'if [ "${RH_CONFIG_UNLOCKED:-0}" != "1" ]; then echo "ERROR: Konfigurasi terkunci. Jalankan Sel 2 dan masukkan password terlebih dahulu."; exit 1; fi',
+        'if [ -z "${SRC_POOLER_URI:-}" ]; then echo "ERROR: Session Pooler URI Sumber belum diisi pada konfigurasi Migrasi DB."; exit 1; fi',
         'STAMP=$(date +"%Y%m%d_%H%M%S")',
         'OUT="$DRIVE_OUT_DIR/db_$STAMP"',
         'mkdir -p "$OUT"',
@@ -9407,9 +9423,11 @@ function rhBuildColabMigrationNotebook(cfg) {
         "assert os.environ.get('RH_CONFIG_UNLOCKED') == '1', 'Konfigurasi terkunci! Jalankan Sel 2 dan masukkan password terlebih dahulu.'",
         "BUCKETS = " + JSON.stringify(buckets),
         "src_url, src_key = os.environ['SRC_SUPABASE_URL'].rstrip('/'), os.environ['SRC_SERVICE_KEY']",
+        "assert src_url and src_key, 'URL & Service Role Key Sumber wajib diisi pada konfigurasi Migrasi DB.'",
         "tgt_url, tgt_key = os.environ['TGT_SUPABASE_URL'].rstrip('/'), os.environ['TGT_SERVICE_KEY']",
+        'has_target = bool(tgt_url and tgt_key)',
         'src_h = {"apikey": src_key, "Authorization": f"Bearer {src_key}"}',
-        'tgt_h = {"apikey": tgt_key, "Authorization": f"Bearer {tgt_key}"}',
+        'tgt_h = {"apikey": tgt_key, "Authorization": f"Bearer {tgt_key}"} if has_target else {}',
         'def list_files(b, prefix=""):',
         '    out, offset = [], 0',
         '    while True:',
@@ -9425,7 +9443,8 @@ function rhBuildColabMigrationNotebook(cfg) {
         'src_buckets = {b["id"]: b for b in requests.get(f"{src_url}/storage/v1/bucket", headers=src_h).json() if isinstance(b, dict)}',
         'for b in BUCKETS:',
         '    meta = src_buckets.get(b, {"id": b, "name": b, "public": False})',
-        '    requests.post(f"{tgt_url}/storage/v1/bucket", headers=tgt_h, json={"id": b, "name": b, "public": bool(meta.get("public")), "file_size_limit": meta.get("file_size_limit"), "allowed_mime_types": meta.get("allowed_mime_types")})',
+        '    if has_target:',
+        '        requests.post(f"{tgt_url}/storage/v1/bucket", headers=tgt_h, json={"id": b, "name": b, "public": bool(meta.get("public")), "file_size_limit": meta.get("file_size_limit"), "allowed_mime_types": meta.get("allowed_mime_types")})',
         '    files = list_files(b)',
         '    for p, mime in files:',
         '        enc = "/".join(urllib.parse.quote(s, safe="") for s in p.split("/"))',
@@ -9434,20 +9453,26 @@ function rhBuildColabMigrationNotebook(cfg) {
         '            local_p = os.path.join(os.environ["DRIVE_OUT_DIR"], "storage", b, p)',
         '            os.makedirs(os.path.dirname(local_p), exist_ok=True)',
         '            open(local_p, "wb").write(dl.content)',
-        '            requests.post(f"{tgt_url}/storage/v1/object/{b}/{enc}", headers={**tgt_h, "Content-Type": mime, "x-upsert": "true"}, data=dl.content)',
-        '    print(f"Bucket {b}: {len(files)} file selesai.")'
+        '            if has_target:',
+        '                requests.post(f"{tgt_url}/storage/v1/object/{b}/{enc}", headers={**tgt_h, "Content-Type": mime, "x-upsert": "true"}, data=dl.content)',
+        '    print(f"Bucket {b}: {len(files)} file selesai" + (" (+ sync target)." if has_target else " (backup ke Drive)."))'
       ]),
       cell('code', [
         '#@title 5. Restore Database ke Target + Deploy Ulang Edge Functions (' + edgeFunctions.join(', ') + ')',
         '%%bash',
         'set -e',
         'if [ "${RH_CONFIG_UNLOCKED:-0}" != "1" ]; then echo "ERROR: Konfigurasi terkunci. Jalankan Sel 2 dan masukkan password terlebih dahulu."; exit 1; fi',
+        'if [ -z "${TGT_POOLER_URI:-}" ]; then echo "ERROR: Session Pooler URI Target belum diisi pada konfigurasi Migrasi DB."; exit 1; fi',
         'pg_restore --dbname="$TGT_POOLER_URI" --no-owner --no-privileges --clean --if-exists "$DRIVE_OUT_DIR/latest_db/full_db.dump"',
-        'for FN in ' + edgeFunctions.join(' ') + '; do',
-        '  supabase functions download "$FN" --project-ref "$SRC_PROJECT_REF"',
-        '  supabase functions deploy "$FN" --project-ref "$TGT_PROJECT_REF" --no-verify-jwt=false',
-        'done',
-        'echo "Full restore Database + Storage + Edge Functions selesai."'
+        'if [ -n "${SUPABASE_ACCESS_TOKEN:-}" ] && [ -n "${TGT_PROJECT_REF:-}" ]; then',
+        '  for FN in ' + edgeFunctions.join(' ') + '; do',
+        '    supabase functions download "$FN" --project-ref "$SRC_PROJECT_REF"',
+        '    supabase functions deploy "$FN" --project-ref "$TGT_PROJECT_REF" --no-verify-jwt=false',
+        '  done',
+        'else',
+        '  echo "CATATAN: PAT Supabase kosong — deploy ulang Edge Functions dilewati."',
+        'fi',
+        'echo "Full restore Database Target selesai."'
       ])
     ]
   }, null, 2);
@@ -31580,12 +31605,30 @@ function renderIncentiveFormulaPage(){
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
   function migCopyTextSafe(text) {
+    var val = String(text || '');
+    function legacyCopy() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = val;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, val.length);
+        var ok = typeof document.execCommand === 'function' ? document.execCommand('copy') : false;
+        ta.remove();
+        return !!ok;
+      } catch (_e) { return false; }
+    }
     try {
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        return navigator.clipboard.writeText(String(text || '')).then(function () { return true; }).catch(function () { return false; });
+        return navigator.clipboard.writeText(val).then(function () { return true; }).catch(function () { return legacyCopy(); });
       }
     } catch (e) {}
-    return Promise.resolve(false);
+    return Promise.resolve(legacyCopy());
   }
   function migFormatTimestampWib(iso) {
     if (!iso) return '';
@@ -31713,8 +31756,8 @@ function renderIncentiveFormulaPage(){
           '<div><h4>Google Colab &amp; Apps Script (Dilindungi Password)</h4></div>' +
         '</div>' +
         '<div class="rk-mig-actions" style="margin-top:0">' +
-          '<a class="rk-btn" id="rkMigOpenColabBtn" href="' + escH(colabUrl) + '" target="_blank" rel="noopener noreferrer">Buka Google Colab (Siap Pakai)</a>' +
-          '<button type="button" class="rk-btn ghost" id="rkMigDownloadColabBtn">Unduh Colab Terenkripsi (.ipynb)</button>' +
+          '<button type="button" class="rk-btn" id="rkMigDownloadColabBtn">Unduh Colab (.ipynb · Cukup Password)</button>' +
+          '<button type="button" class="rk-btn ghost" id="rkMigOpenColabBtn">Buka Colab GitHub (Pakai Token)</button>' +
           '<button type="button" class="rk-btn ghost" id="rkMigDownloadGsBtn">Unduh Apps Script 00:00 WIB (.gs)</button>' +
         '</div>' +
       '</div>' +
@@ -31776,7 +31819,10 @@ function renderIncentiveFormulaPage(){
       if (errEl) errEl.textContent = '';
       shade.classList.add('on');
       var inp1 = document.getElementById('rkMigPwdInput1');
-      if (inp1) inp1.focus();
+      if (inp1) {
+        inp1.focus();
+        inp1.onkeydown = function (e) { if (e && e.key === 'Enter') { e.preventDefault(); document.getElementById('rkMigPwdConfirm').click(); } };
+      }
       document.getElementById('rkMigPwdCancel').onclick = function () { shade.classList.remove('on'); };
       document.getElementById('rkMigPwdConfirm').textContent = 'Buka';
       document.getElementById('rkMigPwdConfirm').onclick = async function () {
@@ -31818,7 +31864,13 @@ function renderIncentiveFormulaPage(){
       shade.classList.add('on');
       var inp1 = document.getElementById('rkMigPwdInput1');
       var inp2 = document.getElementById('rkMigPwdInput2');
-      if (inp1) inp1.focus();
+      if (inp1) {
+        inp1.focus();
+        inp1.onkeydown = function (e) { if (e && e.key === 'Enter' && inp2) { e.preventDefault(); inp2.focus(); } };
+      }
+      if (inp2) {
+        inp2.onkeydown = function (e) { if (e && e.key === 'Enter') { e.preventDefault(); document.getElementById('rkMigPwdConfirm').click(); } };
+      }
       document.getElementById('rkMigPwdCancel').onclick = function () { shade.classList.remove('on'); };
       document.getElementById('rkMigPwdConfirm').textContent = 'Enkripsi & Simpan';
       document.getElementById('rkMigPwdConfirm').onclick = async function () {
@@ -32070,35 +32122,72 @@ function renderIncentiveFormulaPage(){
       actionFn(migUI.vaultPassword);
     }
 
+    function openColabTokenModal(token, copiedOk, targetColabUrl) {
+      var shade = document.getElementById('rkMigTokenShade');
+      if (!shade) {
+        shade = document.createElement('div');
+        shade.id = 'rkMigTokenShade';
+        shade.className = 'rk-emp-modal-shade';
+        shade.innerHTML = '<section class="rk-emp-modal" style="max-width:520px;padding:20px" role="dialog" aria-modal="true">' +
+          '<h3 style="margin-bottom:6px">Token Konfigurasi Google Colab</h3>' +
+          '<p id="rkMigTokenDesc" style="font-size:13px;color:#5E6E63;margin-bottom:10px"></p>' +
+          '<textarea id="rkMigTokenInput" class="rk-in" rows="4" readonly style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;resize:vertical;margin-bottom:12px"></textarea>' +
+          '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">' +
+            '<button type="button" class="rk-btn ghost" id="rkMigTokenCloseBtn">Tutup</button>' +
+            '<button type="button" class="rk-btn ghost" id="rkMigTokenCopyBtn">Salin Token</button>' +
+            '<a id="rkMigTokenOpenLink" class="rk-btn" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Buka Google Colab ↗</a>' +
+          '</div>' +
+        '</section>';
+        document.body.appendChild(shade);
+      }
+      var descEl = document.getElementById('rkMigTokenDesc');
+      var areaEl = document.getElementById('rkMigTokenInput');
+      var openLink = document.getElementById('rkMigTokenOpenLink');
+      if (descEl) {
+        descEl.textContent = copiedOk
+          ? 'Token REHOLZ_VAULT_V1:... sudah disalin ke clipboard. Tempel saat diminta di Sel 2 Colab, lalu masukkan password Anda.'
+          : 'Salin token REHOLZ_VAULT_V1:... di bawah ini, tempel di Sel 2 Google Colab, lalu masukkan password Anda.';
+      }
+      if (areaEl) areaEl.value = token;
+      if (openLink) openLink.href = targetColabUrl;
+      shade.classList.add('on');
+      if (areaEl) {
+        areaEl.focus();
+        areaEl.select();
+      }
+      var closeBtn = document.getElementById('rkMigTokenCloseBtn');
+      if (closeBtn) closeBtn.onclick = function () { shade.classList.remove('on'); };
+      var copyBtn = document.getElementById('rkMigTokenCopyBtn');
+      if (copyBtn) {
+        copyBtn.onclick = async function () {
+          var ok = await migCopyTextSafe(token);
+          if (areaEl) { areaEl.focus(); areaEl.select(); }
+          rkToast(ok ? 'Token Colab berhasil disalin.' : 'Pilih semua teks token lalu tekan Ctrl+C.');
+        };
+      }
+      if (openLink) {
+        openLink.onclick = function () {
+          migAppendLog('Buka Google Colab', 'OK', 'Notebook Colab GitHub dibuka dengan token REHOLZ_VAULT_V1');
+          setTimeout(function () { shade.classList.remove('on'); }, 200);
+        };
+      }
+    }
+
     var openColabBtn = document.getElementById('rkMigOpenColabBtn');
     if (openColabBtn) {
-      openColabBtn.onclick = function (ev) {
-        var activeVault = migReadVault();
-        if (isLocked || !migUI.vaultPassword || !activeVault) {
-          ev.preventDefault();
-          ensureUnlockedVaultForExport(async function (pwd) {
-            var v = migReadVault();
-            if (!v) {
-              var actor = (window.S && S.user && (S.user.nama || S.user.nik)) || 'SUPERADMIN';
-              v = await window.rhEncryptMigrationVault(migCurrentConfigPayload(srcRef, srcUrl), pwd, { updatedBy: actor });
-            }
-            var tok = window.rhEncodeVaultToken(v);
-            await migCopyTextSafe(tok);
-            migAppendLog('Siapkan Google Colab', 'OK', 'Token konfigurasi terenkripsi disalin');
-            rkToast('Konfigurasi siap! Klik "Buka Google Colab (Siap Pakai)" lagi untuk membuka notebook.');
-            renderDbMigrationPage();
-          });
-          return;
-        }
-        try {
-          var token = window.rhEncodeVaultToken(activeVault);
-          migCopyTextSafe(token);
-          migAppendLog('Buka Google Colab', 'OK', 'Notebook Colab dibuka & token terenkripsi disalin');
-          rkToast('Google Colab dibuka — tempel token dari clipboard & masukkan password konfigurasi Anda.');
-        } catch (err) {
-          ev.preventDefault();
-          rkToast((err && err.message) || 'Gagal menyiapkan token Colab.');
-        }
+      openColabBtn.onclick = function () {
+        ensureUnlockedVaultForExport(async function (pwd) {
+          try {
+            var actor = (window.S && S.user && (S.user.nama || S.user.nik)) || 'SUPERADMIN';
+            var freshVault = await window.rhEncryptMigrationVault(migCurrentConfigPayload(srcRef, srcUrl), pwd, { updatedBy: actor });
+            var token = window.rhEncodeVaultToken(freshVault);
+            var copied = await migCopyTextSafe(token);
+            migAppendLog('Siapkan Token Colab', 'OK', copied ? 'Token REHOLZ_VAULT_V1 disalin ke clipboard' : 'Token REHOLZ_VAULT_V1 siap disalin manual');
+            openColabTokenModal(token, copied, colabUrl);
+          } catch (err) {
+            rkToast((err && err.message) || 'Gagal menyiapkan token Colab.');
+          }
+        });
       };
     }
 
@@ -32111,8 +32200,8 @@ function renderIncentiveFormulaPage(){
             var freshVault = await window.rhEncryptMigrationVault(migCurrentConfigPayload(srcRef, srcUrl), pwd, { updatedBy: actor });
             var nb = window.rhBuildColabMigrationNotebook({ encryptedVault: freshVault });
             migDownloadFile('ReHolz_Full_Supabase_Migration.ipynb', nb, 'application/x-ipynb+json');
-            migAppendLog('Unduh Colab Terenkripsi', 'OK', 'ReHolz_Full_Supabase_Migration.ipynb (dilindungi password)');
-            rkToast('Notebook Colab (.ipynb) terenkripsi diunduh.');
+            migAppendLog('Unduh Colab (.ipynb · Cukup Password)', 'OK', 'ReHolz_Full_Supabase_Migration.ipynb (password saja)');
+            rkToast('Notebook Colab (.ipynb) diunduh — di Colab cukup masukkan password.');
             renderDbMigrationPage();
           } catch (err) {
             rkToast((err && err.message) || 'Gagal membuat notebook Colab terenkripsi.');

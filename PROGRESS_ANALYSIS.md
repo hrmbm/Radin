@@ -462,5 +462,32 @@ Dokumen ini mencatat seluruh **rencana kerja**, **hasil baca/analisa**, dan **se
   - Mengubah label pada `/index.html:28395` menjadi `rowHtml('- Overbudget', ...)`.
   - Menambahkan verifikasi pada `/tests/pure-logic.test.mjs` dan menjalankan `node --check`, `node --test`, `compile_applet`, dan `lint_applet`.
 
+### Segmen 18 — Audit & Perbaikan Alur Colab / Apps Script di Menu `Migrasi DB` (Selesai)
+- **Plan Segmen 18**:
+  1. Meneliti penyebab pengguna dimintai token `REHOLZ_VAULT_V1:...` (input tersembunyi `··········`) dan mengalami `JSONDecodeError` saat menjalankan Google Colab dari menu **Migrasi DB**.
+  2. Mengaudit seluruh ekspor lain di **Migrasi DB** (`Unduh Colab Terenkripsi (.ipynb)`, `Buka Google Colab`, `Unduh Apps Script 00:00 WIB (.gs)`, serta endpoint/sinkronisasi `server.js`) untuk memastikan tidak ada masalah serupa.
+  3. Memperbaiki tampilan & alur UI **Migrasi DB** (`Unduh Colab (.ipynb · Cukup Password)` sebagai aksi utama tanpa token, modal salin token eksplisit untuk `Buka Colab GitHub (Pakai Token)`, fallback `execCommand('copy')` untuk lingkungan iframe, dan enkripsi form terkini).
+  4. Memperbaiki Sel 2–5 pada `/colab/ReHolz_Full_Supabase_Migration.ipynb` dan generator `rhBuildColabMigrationNotebook`, serta memperbarui daftar tabel/pesan Apps Script pada `rhBuildAppsScriptBackupCode` dan `/server.js`.
+  5. Menambahkan unit test lengkap di `/tests/pure-logic.test.mjs` serta memverifikasi dengan `node --check`, `node --test`, `compile_applet`, dan `lint_applet`.
+- **Sub-Segmen 18A (Reading & Analisa Penyebab Error Colab & Audit Seluruh Alur Migrasi DB)**:
+  - Menelusuri `/index.html` (`8806–9485`, `31515–32146`), `/colab/ReHolz_Full_Supabase_Migration.ipynb`, `/server.js`, serta `/database/Schema/database/schema.sql`.
+  - **Temuan akar masalah**:
+    1. Tombol utama sebelumnya (`Buka Google Colab (Siap Pakai)`) adalah tautan langsung ke notebook statis GitHub (`EMBEDDED_VAULT_TOKEN = ""`). Karena kosong, Sel 2 Colab menanyakan `getpass.getpass("Tempel Token Konfigurasi (REHOLZ_VAULT_V1:...): ")` yang menyembunyikan karakter (`··········`) sehingga pengguna mengira itu kolom password, lalu `json.loads(token)` meledak dengan `JSONDecodeError: Extra data: line 1 column 2 (char 1)`. Selain itu, `migCopyTextSafe` sebelumnya hanya mengandalkan `navigator.clipboard.writeText` async tanpa fallback saat diblokir iframe dan tidak menampilkan token bila diperlukan.
+    2. Sebaliknya, `Unduh Colab Terenkripsi (.ipynb)` dan `Unduh Apps Script 00:00 WIB (.gs)` sudah menanam konfigurasi terenkripsi langsung (`EMBEDDED_VAULT_TOKEN` dan `ENCRYPTED_CONFIG_JSON`) sehingga hanya membutuhkan **password** (tanpa token `REHOLZ_VAULT_V1:...`).
+    3. Audit tambahan menemukan: (a) `openColabBtn` sebelumnya membaca `migReadVault()` lama bukannya payload form terbaru; (b) Sel 3–5 Colab belum memberi guard jika `SRC_POOLER_URI`, `TGT_SUPABASE_URL`/`TGT_POOLER_URI`, atau `SUPABASE_ACCESS_TOKEN` (PAT opsional) kosong; (c) `DELTA_TABLES` pada `rhBuildAppsScriptBackupCode` masih menyebut nama lama `reimbursement_requests`/`activity_logs`/`notifikasi` padahal skema nyata memakai `hr_reimbursement_requests`, `activity_log`, dan `hris_approval_digest_logs`.
+- **Sub-Segmen 18B (Implementasi UI Migrasi DB, Notebook Colab, Apps Script, & Server)**:
+  - **UI & Clipboard (`/index.html`)**:
+    - Menambahkan fallback `document.execCommand('copy')` pada `migCopyTextSafe`.
+    - Menjadikan **`Unduh Colab (.ipynb · Cukup Password)`** (`#rkMigDownloadColabBtn`) sebagai tombol utama agar di Colab cukup memasukkan password (tanpa token).
+    - Mengubah **`Buka Colab GitHub (Pakai Token)`** (`#rkMigOpenColabBtn`) agar membuka vault/password bila perlu, mengenkripsi state form terbaru, menyalin token, dan menampilkan modal kompak `openColabTokenModal` berisi textarea token `REHOLZ_VAULT_V1:...`, tombol `Salin Token`, dan tautan `Buka Google Colab ↗`.
+    - Menambahkan dukungan tombol `Enter` pada modal password vault.
+  - **Colab Notebook (`rhBuildColabMigrationNotebook` & `/colab/ReHolz_Full_Supabase_Migration.ipynb`)**:
+    - Sel 2: mendeteksi `EMBEDDED_VAULT_TOKEN` terlebih dahulu dengan pesan jelas (langsung meminta password); untuk mode token manual menggunakan `input(...)` terlihat (bukan `getpass`), membersihkan spasi/tanda kutip, memvalidasi struktur `salt`/`iv`/`ciphertext`, dan memberi `RuntimeError` informatif alih-alih `JSONDecodeError`.
+    - Sel 3–5: menambah guard `SRC_POOLER_URI` / `TGT_POOLER_URI`, membuat Sel 4 tetap mem-backup Storage ke Google Drive meski Target belum diisi, dan melewatkan Edge Functions di Sel 5 secara aman jika PAT kosong.
+  - **Apps Script (`.gs`) & `/server.js`**:
+    - Memperbarui `DELTA_TABLES` dan `MASTER_TABLES` pada `rhBuildAppsScriptBackupCode` sesuai skema aktual (`hr_reimbursement_requests`, `activity_log`, `hris_approval_digest_logs`, dll.) serta memperjelas pesan error kunci `.gs` (`unlockBackupConfig` / `REHOLZ_CONFIG_PASSWORD`), serta melengkapi `priorityOrder` di `/server.js`.
+- **Sub-Segmen 18C (Pengujian & Verifikasi Akhir Segmen 18)**:
+  - Menambahkan test enkripsi/dekripsi round-trip vault Colab & Apps Script, kesetaraan notebook statis vs generator, guard Sel 2–5, daftar tabel `.gs`, serta kontrol UI modal token di `/tests/pure-logic.test.mjs`.
+
 
 

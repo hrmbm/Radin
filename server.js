@@ -538,8 +538,8 @@ async function syncSupabaseDataAndStorage(cfg) {
     'lokasi_kantor', 'master_cuti', 'rh_app_rules', 'hris_feature_migrations',
     'karyawan', 'karyawan_face_history', 'karyawan_kontrak_history', 'karyawan_jabatan_history',
     'karyawan_pendidikan_history', 'karyawan_keluarga', 'karyawan_darurat',
-    'absensi', 'pengajuan_cuti', 'reimbursement_requests', 'sales_checkpoints',
-    'notifikasi', 'activity_logs'
+    'absensi', 'pengajuan_cuti', 'hr_reimbursement_requests', 'reimbursement_requests', 'sales_checkpoints',
+    'hris_approval_digest_logs', 'notifikasi', 'activity_log', 'activity_logs'
   ];
   const targetTableSet = new Set(targetTables);
   const allSrcTables = Object.keys(backup.tables || {}).filter((t) => targetTableSet.has(t));
