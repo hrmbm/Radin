@@ -727,4 +727,9 @@ test('SQL 42804 UNION fix, DB indexes, read-only period date range fields, and r
   );
   assert.equal(sliced.records.length, 1);
   assert.equal(sliced.records[0].employee_id, 'RH02');
+
+  // 5. Incentive PDF slip uses concise '- Overbudget' label
+  assert.equal(indexHtml.includes('Overbudget (bagian Entertain/Transport · non-payable)'), false);
+  assert.match(indexHtml, /rowHtml\('- Overbudget'/);
 });
+

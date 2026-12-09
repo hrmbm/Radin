@@ -28392,7 +28392,7 @@ function renderIncentiveFormulaPage(){
       rowHtml('Reimbursement','','','','','section')+
       rowHtml('- Entertain','','',calc?calc.reimEntertain:(val(['reimbursement_entertain_amount'])===null?0:val(['reimbursement_entertain_amount'])),'','')+
       rowHtml('- Transport','','',calc?calc.reimTransport:(val(['reimbursement_transport_amount'])===null?0:val(['reimbursement_transport_amount'])),'','')+
-      rowHtml('- Overbudget (bagian Entertain/Transport · non-payable)','','',calc?calc.reimOverbudget:(val(['reimbursement_over_budget_amount'])===null?0:val(['reimbursement_over_budget_amount'])),'','')+
+      rowHtml('- Overbudget','','',calc?calc.reimOverbudget:(val(['reimbursement_over_budget_amount'])===null?0:val(['reimbursement_over_budget_amount'])),'','')+
       rowHtml('Kurang bayar bulan lalu','','',calc?calc.underpayment:(val(['underpayment_last_month_amount','kurang_bayar_bulan_lalu'])===null?0:val(['underpayment_last_month_amount','kurang_bayar_bulan_lalu'])),'','')+
       '<tr class="total"><td colspan="3" class="total-label">Total</td><td class="num">'+fmt(total)+'</td><td></td></tr>'+
       '</tbody></table>'+

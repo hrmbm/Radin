@@ -451,4 +451,16 @@ Dokumen ini mencatat seluruh **rencana kerja**, **hasil baca/analisa**, dan **se
     - `compile_applet` & `lint_applet`: Lolos bersih.
     - Verifikasi HTTP `GET http://127.0.0.1:3000/`: **200 OK**.
 
+### Segmen 17 — Penyederhanaan Label `Overbudget` pada Cetak PDF Slip Insentif Per Orang (Selesai)
+- **Plan Segmen 17**:
+  1. Menelusuri penggunaan teks `- Overbudget (bagian Entertain/Transport · non-payable)` pada `/index.html` di fungsi cetak PDF slip insentif per orang (`incentiveEmployeePrintPages`).
+  2. Menggantinya menjadi `- Overbudget` agar ringkas, konsisten dengan sub-baris `- Entertain` dan `- Transport`, serta tidak terpotong di sel tabel PDF.
+  3. Memperbarui `/tests/pure-logic.test.mjs` dan memverifikasi build/lint/unit test.
+- **Sub-Segmen 17A (Reading & Analisa)**:
+  - Memeriksa `/index.html` (`28392–28396`): sub-baris Reimbursement pada `incentiveEmployeePrintPages` terdiri dari `- Entertain`, `- Transport`, dan `- Overbudget (bagian Entertain/Transport · non-payable)`.
+- **Sub-Segmen 17B (Implementasi & Verifikasi)**:
+  - Mengubah label pada `/index.html:28395` menjadi `rowHtml('- Overbudget', ...)`.
+  - Menambahkan verifikasi pada `/tests/pure-logic.test.mjs` dan menjalankan `node --check`, `node --test`, `compile_applet`, dan `lint_applet`.
+
+
 
