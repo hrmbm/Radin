@@ -3683,7 +3683,6 @@ window.__APP_PREPARING_ASSETS = true;
           <option value="Nego (Ada Quote)">Nego (Ada Quote)</option>
           <option value="Koordinasi (Ada Kontrak)">Koordinasi (Ada Kontrak)</option>
           <option value="Problem!">Problem!</option>
-          <option value="Office Work (tidak ada kegiatan presentasi)">Office Work (tidak ada kegiatan presentasi)</option>
         </select>
       </div>
       <div class="cp-field" id="cpFieldRemarksText" style="display:none">
@@ -3691,20 +3690,20 @@ window.__APP_PREPARING_ASSETS = true;
         <input id="cpRemarksText" type="text" maxlength="200">
       </div>
       <div class="cp-field" id="cpFieldNote">
-        <label for="cpNote">Note</label>
+        <label for="cpNote">Note <b style="color:#B42318">*</b></label>
         <textarea id="cpNote" rows="2" maxlength="400"></textarea>
       </div>
       <div class="cp-field" id="cpFieldFirma">
-        <label for="cpFirma">Firma</label>
+        <label for="cpFirma">Firma <b style="color:#B42318">*</b></label>
         <input id="cpFirma" type="text" maxlength="160">
       </div>
       <div class="cp-grid-2" id="cpGridPicPhone">
         <div class="cp-field">
-          <label for="cpPicClient">PIC Client</label>
+          <label for="cpPicClient">PIC Client <b style="color:#B42318">*</b></label>
           <input id="cpPicClient" type="text" maxlength="120">
         </div>
         <div class="cp-field">
-          <label for="cpPhone">No. Telepon</label>
+          <label for="cpPhone">No. Telepon <b style="color:#B42318">*</b></label>
           <input id="cpPhone" type="tel" maxlength="60">
         </div>
       </div>
@@ -8138,6 +8137,65 @@ function rhResolveNextCheckpointStartFrom(rows, dateIso, checkpointType, employe
   }
   return prevCoord;
 }
+
+function rhValidateCheckpointSubmission(input) {
+  var data = input && typeof input === 'object' ? input : {};
+  var cpType = rhNormalizeCheckpointType(data.checkpointType || data.checkpoint_type || 'MO');
+  var isCi = cpType === 'CI';
+  var startFrom = String(data.startFrom != null ? data.startFrom : (data.start_from || '')).trim();
+  var arrivedCoord = String(data.arrivedCoord != null ? data.arrivedCoord : (data.arrived_coord || '')).trim();
+  var lat = data.lat != null ? Number(data.lat) : (data.latitude != null ? Number(data.latitude) : NaN);
+  var lon = data.lon != null ? Number(data.lon) : (data.longitude != null ? Number(data.longitude) : NaN);
+  var hasCoord = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0);
+  var transportMode = isCi ? '-' : String(data.transportMode != null ? data.transportMode : (data.transport_mode || '')).trim();
+  var remarks = String(data.remarks || '').trim();
+  var note = isCi ? '' : String(data.note || '').trim();
+  var companyFirm = isCi ? '' : String(data.companyFirm != null ? data.companyFirm : (data.company_firm || '')).trim();
+  var picClient = isCi ? '' : String(data.picClient != null ? data.picClient : (data.pic_client || '')).trim();
+  var phone = isCi ? '' : String(data.phone || '').trim();
+
+  if (!startFrom) return { ok: false, field: 'startFrom', focusId: 'cpStartFrom', message: 'Isi kolom Start dari.' };
+  if (!arrivedCoord || !hasCoord) return { ok: false, field: 'arrivedCoord', focusId: 'cpBtnGps', message: 'Ambil lokasi GPS (Tiba di) terlebih dahulu.' };
+  if (isCi) {
+    if (!remarks) return { ok: false, field: 'remarks', focusId: 'cpRemarksText', message: 'Isi kolom Remarks.' };
+    return {
+      ok: true,
+      checkpointType: 'CI',
+      startFrom: startFrom,
+      arrivedCoord: arrivedCoord,
+      transportMode: '-',
+      remarks: remarks,
+      note: '',
+      companyFirm: '',
+      picClient: '',
+      phone: ''
+    };
+  }
+  if (!transportMode || /^pilih/i.test(transportMode)) {
+    return { ok: false, field: 'transportMode', focusId: 'cpTransportMode', message: 'Pilih Mode Transport terlebih dahulu.' };
+  }
+  if (!remarks || /^pilih$/i.test(remarks)) {
+    return { ok: false, field: 'remarks', focusId: 'cpRemarks', message: 'Pilih Remarks terlebih dahulu.' };
+  }
+  if (!note) return { ok: false, field: 'note', focusId: 'cpNote', message: 'Isi kolom Note terlebih dahulu.' };
+  if (!companyFirm) return { ok: false, field: 'companyFirm', focusId: 'cpFirma', message: 'Isi kolom Firma terlebih dahulu.' };
+  if (!picClient) return { ok: false, field: 'picClient', focusId: 'cpPicClient', message: 'Isi kolom PIC Client terlebih dahulu.' };
+  if (!phone) return { ok: false, field: 'phone', focusId: 'cpPhone', message: 'Isi kolom No. Telepon terlebih dahulu.' };
+  if (!/\d/.test(phone)) return { ok: false, field: 'phone', focusId: 'cpPhone', message: 'Isi kolom No. Telepon dengan angka yang valid.' };
+  return {
+    ok: true,
+    checkpointType: 'MO',
+    startFrom: startFrom,
+    arrivedCoord: arrivedCoord,
+    transportMode: transportMode,
+    remarks: remarks,
+    note: note,
+    companyFirm: companyFirm,
+    picClient: picClient,
+    phone: phone
+  };
+}
+window.rhValidateCheckpointSubmission = rhValidateCheckpointSubmission;
 
 function rhApplyWorkRuleRowMutation(employeeAreaRules, nik, areaValue, checked, isAllToggle, standardAreaValues, defaultOptions) {
   var next = Object.assign({}, employeeAreaRules && typeof employeeAreaRules === 'object' ? employeeAreaRules : {});
@@ -14830,6 +14888,27 @@ function rhSyncCheckpointFormLayout() {
   if ($('cpFieldNote')) $('cpFieldNote').style.display = isCi ? 'none' : '';
   if ($('cpFieldFirma')) $('cpFieldFirma').style.display = isCi ? 'none' : '';
   if ($('cpGridPicPhone')) $('cpGridPicPhone').style.display = isCi ? 'none' : '';
+  function setReq(id, required) {
+    var el = $(id);
+    if (!el) return;
+    el.required = !!required;
+    if (required) {
+      el.setAttribute('required', 'required');
+      el.setAttribute('aria-required', 'true');
+    } else {
+      el.removeAttribute('required');
+      el.setAttribute('aria-required', 'false');
+    }
+  }
+  setReq('cpStartFrom', true);
+  setReq('cpArrivedCoord', true);
+  setReq('cpRemarksText', isCi);
+  setReq('cpTransportMode', !isCi);
+  setReq('cpRemarks', !isCi);
+  setReq('cpNote', !isCi);
+  setReq('cpFirma', !isCi);
+  setReq('cpPicClient', !isCi);
+  setReq('cpPhone', !isCi);
 }
 
 function rhEnsureCheckpointDayFresh() {
@@ -15269,17 +15348,22 @@ function submitCheckpoint() {
   var companyFirm = isCi ? '' : ($('cpFirma') ? $('cpFirma').value.trim() : '');
   var picClient = isCi ? '' : ($('cpPicClient') ? $('cpPicClient').value.trim() : '');
   var phone = isCi ? '' : ($('cpPhone') ? $('cpPhone').value.trim() : '');
-  if (!startFrom) { toast('Isi kolom Start dari.'); if ($('cpStartFrom')) $('cpStartFrom').focus(); return; }
-  if (!arrivedCoord || CP_STATE.lat == null || CP_STATE.lon == null) {
-    toast('Ambil lokasi GPS (Tiba di) terlebih dahulu.');
-    if ($('cpBtnGps')) $('cpBtnGps').focus();
-    return;
-  }
-  if (!isCi && !transportMode) { toast('Pilih Mode Transport terlebih dahulu.'); if ($('cpTransportMode')) $('cpTransportMode').focus(); return; }
-  if (!remarks || (!isCi && /^pilih$/i.test(remarks))) {
-    toast(isCi ? 'Isi kolom Remarks.' : 'Pilih Remarks terlebih dahulu.');
-    if (isCi && $('cpRemarksText')) $('cpRemarksText').focus();
-    else if (!isCi && $('cpRemarks')) $('cpRemarks').focus();
+  var cpCheck = rhValidateCheckpointSubmission({
+    checkpointType: CP_STATE.type,
+    startFrom: startFrom,
+    arrivedCoord: arrivedCoord,
+    lat: CP_STATE.lat,
+    lon: CP_STATE.lon,
+    transportMode: transportMode,
+    remarks: remarks,
+    note: note,
+    companyFirm: companyFirm,
+    picClient: picClient,
+    phone: phone
+  });
+  if (!cpCheck.ok) {
+    toast(cpCheck.message);
+    if (cpCheck.focusId && $(cpCheck.focusId)) $(cpCheck.focusId).focus();
     return;
   }
   var nowIso = new Date().toISOString();

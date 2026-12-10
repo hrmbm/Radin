@@ -309,10 +309,11 @@ test('SQL 20261210 + server.js + index.html cover MO/CI checkpoints, diff-area r
   assert.ok(/id="rkAttLiveMap"[\s\S]{0,500}Checkpoint MO[\s\S]{0,200}Checkpoint CI/.test(indexHtml), 'Unified map must live in Persebaran Karyawan');
   assert.ok(/id="rkAttLiveTypeFilter"/.test(indexHtml), 'Persebaran Karyawan should include map layer filter (Semua / MO / CI / Active)');
 
-  // MO Remarks dropdown has exact 7 options & CI has simplified fields
-  ['Pilih', 'Presentasi Online', 'Follow Up', 'Nego (Ada Quote)', 'Koordinasi (Ada Kontrak)', 'Problem!', 'Office Work (tidak ada kegiatan presentasi)'].forEach((opt) => {
+  // MO Remarks dropdown has exact 6 options (Office Work removed) & CI has simplified fields
+  ['Pilih', 'Presentasi Online', 'Follow Up', 'Nego (Ada Quote)', 'Koordinasi (Ada Kontrak)', 'Problem!'].forEach((opt) => {
     assert.ok(indexHtml.includes(opt), `Missing MO Remarks option: ${opt}`);
   });
+  assert.equal(indexHtml.includes('Office Work (tidak ada kegiatan presentasi)'), false, 'Office Work option must be removed from Checkpoint dropdown');
   assert.ok(/id="cpFieldRemarksText"/.test(indexHtml), 'Missing CI Remarks container');
   assert.ok(/id="cpRemarksText"/.test(indexHtml), 'Missing CI Remarks text input');
 });
@@ -1142,6 +1143,77 @@ test('Incentive PDF slip shows Subsidi ekstra transport rate only for eligible s
   assert.match(pmHtml, /<tr class=""><td>- Subsidi ekstra transport<\/td><td class="num">50,000<\/td><td class="num">0<\/td><td class="num">0<\/td><td><\/td><\/tr>/);
   assert.match(stHtml, /<tr class=""><td>- Subsidi ekstra transport<\/td><td class="num">0<\/td><td class="num">0<\/td><td class="num">0<\/td><td><\/td><\/tr>/);
   assert.match(pasHtml, /<tr class=""><td>- Subsidi ekstra transport<\/td><td class="num">0<\/td><td class="num">0<\/td><td class="num">0<\/td><td><\/td><\/tr>/);
+});
+
+test('All Checkpoint MO & CI form fields display (*) and enforce required validation in frontend & SQL', () => {
+  const cpScreenMatch = indexHtml.match(/<section id="s-checkpoint"[\s\S]*?<\/section>/);
+  assert.ok(cpScreenMatch, 'Missing #s-checkpoint screen');
+  const cpHtml = cpScreenMatch[0];
+
+  [
+    /for="cpStartFrom">Start dari <b style="color:#B42318">\*<\/b>/,
+    /for="cpArrivedCoord">Tiba di <b style="color:#B42318">\*<\/b>/,
+    /for="cpTransportMode">Mode Transport <b style="color:#B42318">\*<\/b>/,
+    /for="cpRemarks">Remarks <b style="color:#B42318">\*<\/b>/,
+    /for="cpRemarksText">Remarks <b style="color:#B42318">\*<\/b>/,
+    /for="cpNote">Note <b style="color:#B42318">\*<\/b>/,
+    /for="cpFirma">Firma <b style="color:#B42318">\*<\/b>/,
+    /for="cpPicClient">PIC Client <b style="color:#B42318">\*<\/b>/,
+    /for="cpPhone">No\. Telepon <b style="color:#B42318">\*<\/b>/
+  ].forEach((re) => {
+    assert.match(cpHtml, re);
+  });
+
+  const ctx = loadSlice('var RH_STANDARD_AREAS = [', 'function rhUpdateManageSelection(');
+  const validMo = {
+    checkpointType: 'MO',
+    startFrom: 'Kantor Pusat',
+    arrivedCoord: '-7.250000, 112.740000',
+    lat: -7.25,
+    lon: 112.74,
+    transportMode: 'Mobil',
+    remarks: 'Follow Up',
+    note: 'Diskusi penawaran proyek A',
+    companyFirm: 'PT Maju Jaya',
+    picClient: 'Bapak Andi',
+    phone: '08123456789'
+  };
+  assert.equal(ctx.rhValidateCheckpointSubmission(validMo).ok, true);
+
+  [
+    ['startFrom', ''],
+    ['arrivedCoord', ''],
+    ['transportMode', ''],
+    ['remarks', 'Pilih'],
+    ['note', ''],
+    ['companyFirm', ''],
+    ['picClient', ''],
+    ['phone', ''],
+    ['phone', 'abc']
+  ].forEach(([key, val]) => {
+    const res = ctx.rhValidateCheckpointSubmission({ ...validMo, [key]: val });
+    assert.equal(res.ok, false, `Expected MO validation failure when ${key}=${JSON.stringify(val)}`);
+  });
+
+  const validCi = {
+    checkpointType: 'CI',
+    startFrom: 'Kantor Surabaya',
+    arrivedCoord: '-7.640000, 112.900000',
+    lat: -7.64,
+    lon: 112.9,
+    remarks: 'Pemasangan panel lantai 2'
+  };
+  assert.equal(ctx.rhValidateCheckpointSubmission(validCi).ok, true);
+  assert.equal(ctx.rhValidateCheckpointSubmission({ ...validCi, remarks: '' }).ok, false);
+
+  const sql20261214 = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261214_require_all_checkpoint_fields.sql'),
+    'utf8'
+  );
+  assert.match(sql20261214, /Kolom Note wajib diisi/);
+  assert.match(sql20261214, /Kolom Firma wajib diisi/);
+  assert.match(sql20261214, /Kolom PIC Client wajib diisi/);
+  assert.match(sql20261214, /Kolom No\. Telepon wajib diisi/);
 });
 
 
