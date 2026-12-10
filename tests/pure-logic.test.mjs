@@ -1216,6 +1216,162 @@ test('All Checkpoint MO & CI form fields display (*) and enforce required valida
   assert.match(sql20261214, /Kolom No\. Telepon wajib diisi/);
 });
 
+test('Area Sekitar keeps H code and office allowances while acting as flexible field hours (Ontime, never Late)', () => {
+  const ctx = loadSlice('var RH_STANDARD_AREAS = [', 'function rhUpdateManageSelection(');
+
+  // 1. Direct Area Sekitar Clock In with stale backend punctuality_status='LATE' resolves to Ket='Ontime' & code='H'
+  const sekitarSummaryRow = {
+    employee_id: 'RH010',
+    full_name: 'Rina',
+    job_code: 'ST',
+    date: '2026-12-10',
+    check_in: '09:42',
+    check_out: '17:10',
+    attendance_code: 'H',
+    area: 'Area Sekitar',
+    outside_location: false,
+    punctuality_status: 'LATE'
+  };
+  assert.equal(ctx.rhResolveStandardAttendanceCode(sekitarSummaryRow, true, true), 'H');
+  assert.equal(ctx.rhIsFlexibleFieldAttendance(sekitarSummaryRow), true);
+  assert.equal(ctx.rhResolveAttendanceSummaryKet(sekitarSummaryRow, true), 'Ontime');
+
+  // Legacy catatan marker [[RHAREA=SBY]] without explicit area column also resolves as flexible Area Sekitar
+  const markerSekitarRow = {
+    employee_id: 'RH011',
+    full_name: 'Bima',
+    date: '2026-12-10',
+    check_in: '09:15',
+    check_out: '17:05',
+    catatan: 'Visit proyek terdekat [[RHAREA=SBY]]',
+    punctuality_status: 'LATE'
+  };
+  assert.equal(ctx.rhIsFlexibleFieldAttendance(markerSekitarRow), true);
+  assert.equal(ctx.rhResolveAttendanceSummaryKet(markerSekitarRow, true), 'Ontime');
+
+  // Missing Clock In must remain '-' even for Area Sekitar
+  assert.equal(ctx.rhResolveAttendanceSummaryKet({ ...sekitarSummaryRow, check_in: '' }, false), '-');
+
+  // Clock In late at Kantor + Clock Out at Area Sekitar must still count as Late
+  const officeInSekitarOut = {
+    employee_id: 'RH012',
+    full_name: 'Dian',
+    date: '2026-12-10',
+    check_in: '09:20',
+    check_out: '17:05',
+    attendance_code: 'H',
+    clock_in_area: 'Kantor',
+    clock_out_area: 'Area Sekitar',
+    area: 'Area Sekitar',
+    punctuality_status: 'Late'
+  };
+  assert.equal(ctx.rhIsFlexibleFieldAttendance(officeInSekitarOut), false);
+  assert.equal(ctx.rhResolveAttendanceSummaryKet(officeInSekitarOut, true), 'Late');
+
+  // Piket at Area Sekitar does not bypass regular Piket rules
+  assert.equal(
+    ctx.rhIsFlexibleFieldAttendance({
+      attendance_mode: 'PIKET',
+      attendance_code: 'P',
+      area: 'Area Sekitar',
+      check_in: '09:30'
+    }),
+    false
+  );
+
+  // 2. Enrichment copies Area Sekitar & fixes stale punctuality_status even when both ranks are H (0 === 0)
+  const enriched = ctx.rhEnrichAttendanceSummaryRows(
+    [
+      {
+        employee_id: 'RH010',
+        full_name: 'Rina',
+        date: '2026-12-10',
+        check_in: '09:42',
+        check_out: '17:10',
+        attendance_code: 'H',
+        punctuality_status: 'Late'
+      }
+    ],
+    [
+      {
+        employee_id: 'RH010',
+        employee_name: 'Rina',
+        date: '2026-12-10',
+        type: 'MASUK',
+        area: 'Area Sekitar',
+        outside_location: false,
+        catatan: '[[RHAREA=SBY]]',
+        status_approval: 'DISETUJUI'
+      }
+    ]
+  );
+  assert.equal(enriched[0].area, 'Area Sekitar');
+  assert.equal(enriched[0].clock_in_area, 'Area Sekitar');
+  assert.equal(enriched[0].punctuality_status, 'Ontime');
+
+  // 3. Excel workbook Sheet 1 exports Ket = 'Ontime', Kode = 'H', Area = 'Area Sekitar'
+  const wb = ctx.rhBuildSynchronizedAttendanceWorkbook([sekitarSummaryRow], {});
+  assert.equal(wb[0].rows[1][11], 'H');
+  assert.equal(wb[0].rows[1][16], 'Ontime');
+  assert.equal(wb[0].rows[1][18], 'Area Sekitar');
+
+  // 4. Attendance Monitoring counts Area Sekitar Clock-In as Ontime (late=0, earlyOut=0) even with outside_location=false
+  const metrics = ctx.rhComputeAttendanceMonitorMetrics(
+    {},
+    [
+      {
+        employee_id: 'RH010',
+        date: '2026-12-10',
+        type: 'MASUK',
+        area: 'Area Sekitar',
+        outside_location: false,
+        punctuality_status: 'LATE',
+        status_approval: 'DISETUJUI'
+      },
+      {
+        employee_id: 'RH010',
+        date: '2026-12-10',
+        type: 'PULANG',
+        area: 'Area Sekitar',
+        outside_location: false,
+        is_early_clock_out: true,
+        status_approval: 'DISETUJUI'
+      }
+    ],
+    '2026-12-10'
+  );
+  assert.equal(metrics.ontime, 1);
+  assert.equal(metrics.late, 0);
+  assert.equal(metrics.earlyOut, 0);
+
+  // 5. Audit reason never emits late-meal penalty message for Area Sekitar & SQL migration covers trigger, backfill, summary, monitoring, and incentive RPC
+  const reason = ctx.rhFormatAuditReason(
+    {
+      date: '2026-12-10',
+      attendance_code: 'H',
+      area: 'Area Sekitar',
+      punctuality_status: 'LATE',
+      meal_amount: 0
+    },
+    { job_code: 'ST' },
+    {}
+  );
+  assert.equal(/Terlambat: uang makan tidak dihitung/i.test(reason), false);
+
+  const sql20261215 = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261215_area_sekitar_flexible_punctuality.sql'),
+    'utf8'
+  );
+  assert.match(sql20261215, /CREATE OR REPLACE FUNCTION public\.attendance_capture_schedule_snapshot\(/);
+  assert.match(sql20261215, /CREATE OR REPLACE FUNCTION public\.hr_get_attendance_summary\(/);
+  assert.match(sql20261215, /CREATE OR REPLACE FUNCTION public\.hr_get_attendance_monitoring\(/);
+  assert.match(sql20261215, /CREATE OR REPLACE FUNCTION public\.hris_incentive_calculate\(/);
+  assert.match(sql20261215, /UPDATE public\.absensi a[\s\S]{0,280}punctuality_status\s*=\s*'ON_TIME'/i);
+  assert.match(sql20261215, /'Area Sekitar'/);
+  assert.match(sql20261215, /effective_punctuality_status/);
+});
+
+
 
 
 

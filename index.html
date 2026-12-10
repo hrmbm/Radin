@@ -6740,12 +6740,13 @@ function rhComputeAttendanceMonitorMetrics(payload, rows, jakartaToday) {
       var timeStatus = String(firstField(row, ['punctuality_status', 'clock_in_status', 'attendance_status', 'status_kehadiran', 'timing_status', 'late_status', 'keterangan_status']) || '').toUpperCase();
       var isOntimeFlag = row.is_ontime === true || row.on_time === true || row.ontime === true;
       var isLateFlag = row.is_late === true || row.late === true;
-      if (timeStatus || isOntimeFlag || isLateFlag) hasTimingData = true;
-      if (isOntimeFlag || /ON_TIME|ONTIME|EARLY|TEPAT WAKTU/.test(timeStatus)) {
+      var isOutside = row.outside_location === true || row.outside_location === 'true' || row.outsideLocation === true || row.is_outside === true || row.is_outside_location === true;
+      var isFlexField = rhIsFlexibleFieldAttendance(row);
+      if (timeStatus || isOntimeFlag || isLateFlag || isFlexField) hasTimingData = true;
+      if (isFlexField || isOntimeFlag || /ON_TIME|ONTIME|EARLY|TEPAT WAKTU/.test(timeStatus)) {
         if (!ontimeMap[key]) ontimeMap[key] = row;
       }
-      var isOutside = row.outside_location === true || row.outside_location === 'true' || row.outsideLocation === true || row.is_outside === true || row.is_outside_location === true;
-      if (!isOutside && (isLateFlag || /(^|[^A-Z])LATE([^A-Z]|$)|TERLAMBAT/.test(timeStatus))) {
+      if (!isOutside && !isFlexField && (isLateFlag || /(^|[^A-Z])LATE([^A-Z]|$)|TERLAMBAT/.test(timeStatus))) {
         if (!lateMap[key]) lateMap[key] = row;
       }
     } else if (typ === 'clock out') {
@@ -6753,8 +6754,10 @@ function rhComputeAttendanceMonitorMetrics(payload, rows, jakartaToday) {
       hasClockEvent = true;
       var outStatus = String(firstField(row, ['clock_out_status', 'early_clock_out_status', 'checkout_status', 'punctuality_status', 'attendance_status', 'status_kehadiran', 'timing_status']) || '').toUpperCase();
       var outFlag = row.is_early_clock_out === true || row.early_clock_out === true || row.is_early_out === true || row.early_out === true;
+      var isOutOutside = row.outside_location === true || row.outside_location === 'true' || row.outsideLocation === true || row.is_outside === true || row.is_outside_location === true;
+      var isOutFlex = rhIsFlexibleFieldAttendance(row);
       if (outStatus || outFlag) hasEarlyOutTiming = true;
-      if (outFlag || /EARLY_CLOCK_OUT|EARLY_OUT|CHECK.?OUT.?EARLY|PULANG AWAL/.test(outStatus) || /(^|[^A-Z])EARLY([^A-Z]|$)/.test(outStatus)) {
+      if (!isOutOutside && !isOutFlex && (outFlag || /EARLY_CLOCK_OUT|EARLY_OUT|CHECK.?OUT.?EARLY|PULANG AWAL/.test(outStatus) || /(^|[^A-Z])EARLY([^A-Z]|$)/.test(outStatus))) {
         if (!earlyMap[key]) earlyMap[key] = row;
       }
     }
@@ -6794,6 +6797,70 @@ function rhComputeAttendanceMonitorMetrics(payload, rows, jakartaToday) {
     earlyRows: earlyRows,
     noOutRows: noOutRows
   };
+}
+
+function rhIsFlexibleFieldAttendance(row) {
+  if (!row || typeof row !== 'object') return false;
+  function pickStr(keys) {
+    for (var i = 0; i < keys.length; i++) {
+      var v = row[keys[i]];
+      if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+    }
+    return '';
+  }
+  var timeOff = pickStr(['time_off_code', 'timeoff_code', 'leave_code', 'kode_cuti']).toUpperCase();
+  var inVal = pickStr(['check_in', 'clock_in', 'jam_masuk']);
+  var hasIn = !!inVal && !/^(?:—|-|--|N\/A|NULL|BELUM CLOCK IN)$/i.test(inVal);
+  if (timeOff && !/^(?:—|-|--|N\/A|NULL)$/.test(timeOff) && !hasIn) return false;
+
+  var jobCode = pickStr(['job_code', 'jobCode', 'outside_job_code']).toUpperCase();
+  if (jobCode === 'WFA' || jobCode === 'HYBRID') return true;
+
+  var mode = pickStr(['attendance_mode', 'attendanceMode', 'dayoff_mode', 'day_off_mode', 'jenis_kehadiran']).toUpperCase();
+  var stdCode = rhResolveStandardAttendanceCode(row);
+  var rawCode = pickStr(['attendance_code', 'attendanceCode', 'kode_absensi', 'clock_in_code']).toUpperCase();
+  var note = pickStr(['catatan', 'note', 'notes', 'keterangan', 'clock_in_note', 'detail', 'reason']);
+  var isPiket = mode.indexOf('PIKET') >= 0 || /^P(?:[1-4]|L|5)?$/.test(stdCode) || /^P(?:[1-4]|L|5)?$/.test(rawCode) || /\[\[RHATT=P/i.test(note);
+  if (isPiket) return false;
+
+  if (/^(?:DL|SDL|SDR-DL)(?:[1-4]|L)?$/.test(stdCode)) return true;
+  if (/\[\[RHATT=(?:DL|SDL)/i.test(note)) return true;
+
+  var clockInAreaRaw = pickStr(['clock_in_area', 'clockInArea', 'first_in_area']);
+  if (clockInAreaRaw) {
+    var clockInAreaNorm = rhNormalizeAreaDisplay(clockInAreaRaw, { recapLabel: false, fallback: '' }).toUpperCase();
+    if (/^(?:AREA\s*SEKITAR|AREA\s*[1-4]|AREA\s*LAIN)$/.test(clockInAreaNorm)) return true;
+    if (/^(?:KANTOR|DALAM\s*KANTOR|OFFICE|INDOOR)$/.test(clockInAreaNorm)) return false;
+  }
+
+  var areaRaw = pickStr([
+    'attendance_area', 'area', 'work_area', 'lokasi_area',
+    'outside_area', 'area_name', 'location_area', 'workArea', 'attendanceArea',
+    'location_setting_name', 'locationSettingName'
+  ]);
+  var areaNorm = rhNormalizeAreaDisplay(areaRaw, { recapLabel: false, fallback: '' }).toUpperCase();
+  if (/^(?:AREA\s*SEKITAR|AREA\s*[1-4]|AREA\s*LAIN)$/.test(areaNorm)) return true;
+
+  var noteAreaNorm = note ? rhNormalizeAreaDisplay(note, { recapLabel: false, fallback: '' }).toUpperCase() : '';
+  if (/^(?:AREA\s*SEKITAR|AREA\s*[1-4]|AREA\s*LAIN)$/.test(noteAreaNorm)) return true;
+
+  return false;
+}
+
+function rhResolveAttendanceSummaryKet(row, hasCheckIn) {
+  row = row && typeof row === 'object' ? row : {};
+  var hasIn = typeof hasCheckIn === 'boolean'
+    ? hasCheckIn
+    : (function () {
+        var ci = String(row.check_in || row.clock_in || row.jam_masuk || '').trim();
+        return !!ci && !/^(?:—|-|--|N\/A|NULL|BELUM CLOCK IN)$/i.test(ci);
+      })();
+  if (!hasIn) return '-';
+  if (rhIsFlexibleFieldAttendance(row)) return 'Ontime';
+  var raw = String(row.punctuality_status || row.status_kehadiran || row.timing_status || '').trim().toUpperCase();
+  if (raw === 'LATE' || raw === 'TERLAMBAT') return 'Late';
+  if (raw === 'ON_TIME' || raw === 'ONTIME' || raw === 'EARLY' || raw === 'TEPAT WAKTU') return 'Ontime';
+  return '-';
 }
 
 function rhComputeIncentiveRowTotals(row, formula) {
@@ -7174,7 +7241,7 @@ function rhFormatAuditReason(d, empRow, formulaCfg) {
     parts.push(d.pasuruan_checkpoint === true ? 'Kunjungan Pasuruan via Checkpoint (Ekstra Transport)' : 'Kunjungan Pasuruan (Ekstra Transport)');
   }
   var punc = String(d.punctuality_status || '').toUpperCase();
-  if (!isFlexNoSubsidy && !d.outside_eligible && (punc === 'LATE' || punc === 'TERLAMBAT') && Number(d.meal_amount || 0) === 0 && stdCode === 'H') {
+  if (!isFlexNoSubsidy && !d.outside_eligible && areaNorm !== 'Area Sekitar' && !rhIsFlexibleFieldAttendance(d) && (punc === 'LATE' || punc === 'TERLAMBAT') && Number(d.meal_amount || 0) === 0 && stdCode === 'H') {
     parts.push('Terlambat: uang makan tidak dihitung');
   }
   var rawWarns = Array.isArray(d.warnings) ? d.warnings : (d.warnings ? [d.warnings] : []);
@@ -7336,6 +7403,10 @@ function rhBuildIncentiveAuditView(rows, segmentOrSelected, employeeNik, formula
 
       var rawAuditDate = String(d.date || '—').slice(0, 10);
       var isoAuditDate = rawAuditDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      var rawAuditPunc = String(d.punctuality_status || '').trim();
+      var effAuditPunc = (rawAuditPunc && rhIsFlexibleFieldAttendance(d) && /^(?:LATE|TERLAMBAT)$/i.test(rawAuditPunc))
+        ? 'ON_TIME'
+        : (rawAuditPunc || '—');
       auditRows.push({
         nik: nik,
         nama: nama,
@@ -7344,7 +7415,7 @@ function rhBuildIncentiveAuditView(rows, segmentOrSelected, employeeNik, formula
         code: stdCode,
         clockIn: d.clock_in || '—',
         clockOut: d.clock_out || '—',
-        punctuality: d.punctuality_status || '—',
+        punctuality: effAuditPunc,
         area: areaNorm,
         segmentValue: daySelectedVal,
         eligibleLabel: matchedLabels.length ? matchedLabels.join(', ') : (daySelectedVal > 0 ? 'Ya' : '—'),
@@ -7501,11 +7572,7 @@ function rhBuildSynchronizedAttendanceWorkbook(summaryRows, formulaCfg) {
     var hasIn = !!checkIn && !/^(?:—|-|--|N\/A|NULL|BELUM CLOCK IN)$/i.test(checkIn);
     var hasOut = !!checkOut && !/^(?:—|-|--|N\/A|NULL|BELUM CLOCK OUT)$/i.test(checkOut);
     var code = rhResolveStandardAttendanceCode(x, hasIn, hasOut);
-    var ket = '-';
-    if (hasIn) {
-      var punc = String(pick(x, ['punctuality_status'])).toUpperCase();
-      ket = (punc === 'LATE' || punc === 'TERLAMBAT') ? 'Late' : ((punc === 'ON_TIME' || punc === 'ONTIME' || punc === 'EARLY') ? 'Ontime' : '-');
-    }
+    var ket = rhResolveAttendanceSummaryKet(x, hasIn);
     var areaLabel = rhNormalizeAreaDisplay(pick(x, ['attendance_area','area','outside_area','sick_outside_area','area_sakit']), { fallback: (hasIn || hasOut ? 'Dalam Kantor' : '') });
     s1Rows.push([
       nik,
@@ -8034,6 +8101,8 @@ function rhEnrichAttendanceSummaryRows(summaryRows, monitoringRows) {
 
   var byNikDate = Object.create(null);
   var byNameDate = Object.create(null);
+  var inByNikDate = Object.create(null);
+  var inByNameDate = Object.create(null);
 
   function registerCandidate(bucket, key, cand) {
     if (!key) return;
@@ -8054,6 +8123,11 @@ function rhEnrichAttendanceSummaryRows(summaryRows, monitoringRows) {
     var nama = String(firstVal(mr, ['employee_name', 'employeeName', 'full_name', 'nama', 'nama_karyawan', 'name']) || '').trim().toUpperCase();
     if (nik) registerCandidate(byNikDate, nik + '|' + dt, cand);
     if (nama) registerCandidate(byNameDate, nama + '|' + dt, cand);
+    var evType = String(firstVal(mr, ['type', 'tipe', 'attendance_type', 'jenis']) || '').trim().toLowerCase();
+    if (evType === 'masuk' || evType === 'clock in') {
+      if (nik && !inByNikDate[nik + '|' + dt]) inByNikDate[nik + '|' + dt] = mr;
+      if (nama && !inByNameDate[nama + '|' + dt]) inByNameDate[nama + '|' + dt] = mr;
+    }
   }
 
   return list.map(function (row) {
@@ -8063,20 +8137,30 @@ function rhEnrichAttendanceSummaryRows(summaryRows, monitoringRows) {
     var nik = String(firstVal(row, ['employee_id', 'employeeId', 'nik', 'karyawan_id', 'id_karyawan']) || '').trim().toUpperCase();
     var nama = String(firstVal(row, ['full_name', 'employee_name', 'employeeName', 'nama', 'nama_karyawan']) || '').trim().toUpperCase();
     var best = (nik && byNikDate[nik + '|' + dt]) || (nama && byNameDate[nama + '|' + dt]) || null;
-    if (!best) return row;
+    var inRow = (nik && inByNikDate[nik + '|' + dt]) || (nama && inByNameDate[nama + '|' + dt]) || null;
+    if (!best && !inRow) return row;
 
     var timeOff = String(firstVal(row, ['time_off_code', 'timeoff_code', 'leave_code', 'kode_cuti']) || '').trim().toUpperCase();
-    var mr = best.row;
-    var winArea = String(firstVal(mr, ['attendance_area', 'area', 'work_area', 'lokasi_area', 'clock_in_area', 'clock_out_area', 'outside_area']) || '').trim();
-    var winMode = String(firstVal(mr, ['attendance_mode', 'attendanceMode', 'dayoff_mode', 'day_off_mode']) || '').trim();
+    var mr = (best && best.row) || inRow;
     var winNote = String(firstVal(mr, ['catatan', 'note', 'notes', 'keterangan']) || '').trim();
+    var winAreaRaw = String(firstVal(mr, ['attendance_area', 'area', 'work_area', 'lokasi_area', 'clock_in_area', 'clock_out_area', 'outside_area']) || '').trim();
+    var winArea = winAreaRaw ? rhNormalizeAreaDisplay(winAreaRaw, { recapLabel: false, fallback: '' }) : (winNote ? rhNormalizeAreaDisplay(winNote, { recapLabel: false, fallback: '' }) : '');
+    var winMode = String(firstVal(mr, ['attendance_mode', 'attendanceMode', 'dayoff_mode', 'day_off_mode']) || '').trim();
+    var inArea = '';
+    if (inRow) {
+      var inNote = String(firstVal(inRow, ['catatan', 'note', 'notes', 'keterangan']) || '').trim();
+      var inAreaRaw = String(firstVal(inRow, ['clock_in_area', 'attendance_area', 'area', 'work_area', 'lokasi_area']) || '').trim();
+      inArea = inAreaRaw ? rhNormalizeAreaDisplay(inAreaRaw, { recapLabel: false, officeLabel: 'Kantor', fallback: '' }) : (inNote ? rhNormalizeAreaDisplay(inNote, { recapLabel: false, officeLabel: 'Kantor', fallback: '' }) : '');
+      if (!inArea && inRow.outside_location === false) inArea = 'Kantor';
+    }
 
     if (timeOff && !/^(?:—|-|--|N\/A|NULL)$/.test(timeOff)) {
-      if (timeOff === 'SDR' && /^(?:DL|SDL|P|SDR-DL)([1-4]|L)$/.test(best.code)) {
+      if (timeOff === 'SDR' && best && /^(?:DL|SDL|P|SDR-DL)([1-4]|L)$/.test(best.code)) {
         var suffix = best.code.replace(/^(?:SDR-DL|SDL|DL|P)/, '');
         return Object.assign({}, row, {
           attendance_code: 'SDR-DL' + suffix,
           area: winArea || row.area,
+          clock_in_area: row.clock_in_area || inArea || undefined,
           outside_location: true
         });
       }
@@ -8090,14 +8174,34 @@ function rhEnrichAttendanceSummaryRows(summaryRows, monitoringRows) {
     var baseCode = rhResolveStandardAttendanceCode(row, hasIn, hasOut);
     var baseRank = codeRank(baseCode);
 
-    if (best.rank > baseRank) {
-      return Object.assign({}, row, {
+    if (best && best.rank > baseRank) {
+      var upgraded = Object.assign({}, row, {
         attendance_code: best.code,
         area: winArea || row.area,
+        clock_in_area: row.clock_in_area || inArea || undefined,
         outside_location: /^(?:DL|SDL|SDR-DL|P(?:[1-4]|L))/.test(best.code) ? true : row.outside_location,
         attendance_mode: winMode || row.attendance_mode,
         catatan: row.catatan || winNote
       });
+      if (hasIn && rhIsFlexibleFieldAttendance(upgraded)) {
+        upgraded.punctuality_status = 'Ontime';
+      }
+      return upgraded;
+    }
+
+    if (hasIn || hasOut) {
+      var patched = Object.assign({}, row, {
+        area: row.area || winArea || inArea || row.area,
+        clock_in_area: row.clock_in_area || inArea || undefined,
+        attendance_mode: row.attendance_mode || winMode || row.attendance_mode,
+        catatan: row.catatan || winNote
+      });
+      if (hasIn && rhIsFlexibleFieldAttendance(patched)) {
+        patched.punctuality_status = 'Ontime';
+      }
+      if (patched.area !== row.area || patched.clock_in_area !== row.clock_in_area || patched.punctuality_status !== row.punctuality_status || patched.attendance_mode !== row.attendance_mode || patched.catatan !== row.catatan) {
+        return patched;
+      }
     }
     return row;
   });
@@ -8302,6 +8406,8 @@ window.rhHasActiveAnnouncement = rhHasActiveAnnouncement;
 window.rhNormalizeAreaDisplay = rhNormalizeAreaDisplay;
 window.rhResolveStandardAttendanceCode = rhResolveStandardAttendanceCode;
 window.rhComputeAttendanceMonitorMetrics = rhComputeAttendanceMonitorMetrics;
+window.rhIsFlexibleFieldAttendance = rhIsFlexibleFieldAttendance;
+window.rhResolveAttendanceSummaryKet = rhResolveAttendanceSummaryKet;
 window.rhComputeIncentiveRowTotals = rhComputeIncentiveRowTotals;
 window.rhComputeIncentiveBkkBreakdown = rhComputeIncentiveBkkBreakdown;
 window.rhDiscoverIncentiveAuditSegments = rhDiscoverIncentiveAuditSegments;
@@ -25674,7 +25780,11 @@ function downloadAppHtml() {
     return '<div class="rk-table-search-bar"><input type="search" id="rkAttMetricSearch" class="rk-in rk-table-search-in" placeholder="Cari tanggal, nama, NIK, jam/shift…"></div><div class="rk-table-wrap"><table class="rk-table"><thead><tr><th>Tanggal</th><th>Nama</th><th>NIK</th><th>Jam / Shift</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+escH(attMonDate(r)||r.date||'—')+'</td><td>'+escH(r.employee_name||r.full_name||r.nama||'—')+'</td><td>'+escH(r.employee_id||r.nik||'—')+'</td><td>'+escH(attMonTime(r)||r.shift_name||r.shift||'—')+'</td></tr>';}).join('')+'</tbody></table></div>';
   }
   function attMetricFinal(r){var st=String(attMonFirst(r,['status_approval','approval_status'])||'').toUpperCase();return !/DITOLAK|REJECTED/.test(st);}
-  function attMetricOutside(r){return r&&(r.outside_location===true||r.outside_location==='true'||r.outsideLocation===true||r.is_outside===true);}
+  function attMetricOutside(r){
+    if(!r)return false;
+    if(r.outside_location===true||r.outside_location==='true'||r.outsideLocation===true||r.is_outside===true)return true;
+    return typeof window.rhIsFlexibleFieldAttendance==='function'&&window.rhIsFlexibleFieldAttendance(r);
+  }
   // SESSION_GEN lives inside the ES module; classic desktop scripts must use this bridge.
   function attMonitorSessionGeneration(){
     return typeof window.rhGetSessionGeneration === 'function' ? window.rhGetSessionGeneration() : 0;
@@ -25708,9 +25818,9 @@ function downloadAppHtml() {
       else if(metric==='early')picked=computed.earlyRows||[];
       else if(metric==='noOut')picked=computed.noOutRows||[];
     } else {
-      if(metric==='ontime')picked=rows.filter(function(r){return attMetricFinal(r)&&attMonType(r).toLowerCase()==='clock in'&&/ON_TIME|ONTIME|EARLY/.test(String(r.punctuality_status||'').toUpperCase());});
+      if(metric==='ontime')picked=rows.filter(function(r){return attMetricFinal(r)&&attMonType(r).toLowerCase()==='clock in'&&((typeof window.rhIsFlexibleFieldAttendance==='function'&&window.rhIsFlexibleFieldAttendance(r))||/ON_TIME|ONTIME|EARLY/.test(String(r.punctuality_status||'').toUpperCase()));});
       if(metric==='late')picked=rows.filter(function(r){return attMetricFinal(r)&&attMonType(r).toLowerCase()==='clock in'&&!attMetricOutside(r)&&/LATE|TERLAMBAT/.test(String(r.punctuality_status||'').toUpperCase());});
-      if(metric==='early')picked=rows.filter(function(r){return attMetricFinal(r)&&attMonType(r).toLowerCase()==='clock out'&&(r.is_early_clock_out===true||r.early_clock_out===true);});
+      if(metric==='early')picked=rows.filter(function(r){return attMetricFinal(r)&&attMonType(r).toLowerCase()==='clock out'&&!attMetricOutside(r)&&(r.is_early_clock_out===true||r.early_clock_out===true);});
       if(metric==='noOut'){var grouped=Object.create(null);rows.forEach(function(r){var k=String(attMonFirst(r,['employee_id','nik'])||'')+'|'+attMonDate(r);if(!grouped[k])grouped[k]={in:null,out:null,date:attMonDate(r)};if(attMetricFinal(r)&&attMonType(r).toLowerCase()==='clock in')grouped[k].in=r;if(attMetricFinal(r)&&attMonType(r).toLowerCase()==='clock out')grouped[k].out=r;});picked=Object.keys(grouped).map(function(k){return grouped[k];}).filter(function(g){return g.in&&!g.out;}).map(function(g){return g.in;});}
     }
     out.innerHTML=attMetricTable(picked);
@@ -28011,7 +28121,9 @@ function renderMyApprovalsPage(){
     var hasCheckOut = !!checkOut && !['—','-','--','N/A','NULL'].includes(String(checkOut).trim().toUpperCase());
     var code = summaryV10AttendanceCode(x,hasCheckIn,hasCheckOut);
     var ket='-';
-    if(hasCheckIn){
+    if(typeof window.rhResolveAttendanceSummaryKet === 'function'){
+      ket = window.rhResolveAttendanceSummaryKet(x, hasCheckIn);
+    } else if(hasCheckIn){
       var raw=String(summaryV10Value(x,['punctuality_status'])||'').toUpperCase();
       ket=(raw==='LATE'||raw==='TERLAMBAT')?'Late':((raw==='ON_TIME'||raw==='ONTIME'||raw==='EARLY')?'Ontime':'-');
     }
@@ -28910,7 +29022,7 @@ function renderIncentiveFormulaPage(){
       '<tr><td><b>STAFF / MGR / SS / SM / PM</b> · Kantor &amp; Area Sekitar</td><td><span class="rk-formula-badge-yes">Ya (Ontime; Sabtu: khusus SS/SM/PM)</span></td><td><span class="rk-formula-badge-yes">Ya (Cap ≥ Ambang)</span></td><td><span class="rk-formula-badge-yes">Ya</span></td><td><span class="rk-formula-badge-cond">Sesuai Tarif Area</span></td><td>Sesuai Jadwal Shift</td></tr>'+
       '<tr><td><b>OB</b> · Kantor &amp; Area Sekitar</td><td><span class="rk-formula-badge-yes">Ya (Tarif OB, Sen–Jum Ontime)</span></td><td><span class="rk-formula-badge-yes">Ya</span></td><td><span class="rk-formula-badge-yes">Ya</span></td><td><span class="rk-formula-badge-cond">Sesuai Tarif Area</span></td><td>Sesuai Jadwal Shift</td></tr>'+
       '<tr><td><b>HYBRID / WFA</b> · Semua Lokasi Kerja</td><td><span class="rk-formula-badge-no">Tidak (Rp 0)</span></td><td><span class="rk-formula-badge-no">Tidak (Rp 0)</span></td><td><span class="rk-formula-badge-yes">Ya</span></td><td><span class="rk-formula-badge-cond">Jika Tarif Diisi</span></td><td><span class="rk-formula-badge-yes">Fleksibel</span></td></tr>'+
-      '<tr><td><b>Area Sekitar</b> · Presensi Valid (H)</td><td><span class="rk-formula-badge-yes">Disamakan Kantor</span></td><td><span class="rk-formula-badge-yes">Disamakan Kantor</span></td><td><span class="rk-formula-badge-yes">Disamakan Kantor</span></td><td><span class="rk-formula-badge-no">Bukan Dinas Luar</span></td><td>Ikut Aturan Jobcode</td></tr>'+
+      '<tr><td><b>Area Sekitar</b> · Presensi Valid (H)</td><td><span class="rk-formula-badge-yes">Disamakan Kantor</span></td><td><span class="rk-formula-badge-yes">Disamakan Kantor</span></td><td><span class="rk-formula-badge-yes">Disamakan Kantor</span></td><td><span class="rk-formula-badge-no">Bukan Dinas Luar</span></td><td><span class="rk-formula-badge-yes">Fleksibel (Lapangan)</span></td></tr>'+
       '</tbody></table></div></section>';
 
     var subsidiHtml='<section class="rk-card rk-formula-card rk-formula-section" id="rkFormulaSecSubsidi"><div class="rk-formula-card-head"><div><h3>Tabel Parameter Subsidi &amp; Piket</h3></div><span class="rk-formula-tag">Editable</span></div>'+
@@ -29017,7 +29129,7 @@ function renderIncentiveFormulaPage(){
   function incentiveEmployeeDetailTable(row){
     var details=Array.isArray(row.details)?row.details:[];
     if(!details.length)return '<div class="rk-empty">Belum ada rincian event absensi untuk karyawan ini pada periode terpilih.</div>';
-    return '<div class="rk-table-wrap"><table class="rk-incentive-table"><thead><tr><th>Tanggal</th><th>Kode</th><th>Clock In</th><th>Clock Out</th><th>Ketepatan</th><th>Area</th><th>Makan</th><th>Transport</th><th>Pulsa</th><th>Dinas luar</th><th>Piket</th><th>Catatan audit</th></tr></thead><tbody>'+details.map(function(d){var warns=Array.isArray(d.warnings)?d.warnings.join(' · '):String(d.warnings||'');var locHint=[d.office_branch,d.officeBranch,d.branch,d.location_name,d.lokasi,d.office].filter(Boolean).join(' ');var isPasuruanVisit=d.extra_transport_eligible===true||d.pasuruan_visit===true||/\bpasuruan\b/i.test(locHint)||(/\bpasuruan\b/i.test(String(d.area||''))&&!/^area\s*[1-4]/i.test(String(d.area||'')));var extraNoteHtml=isPasuruanVisit?'<small style="display:block;color:#007850;font-weight:700">Kunjungan Kantor Pasuruan · Ekstra Transport</small>':'';var areaLabel=typeof window.rhNormalizeAreaDisplay==='function'?window.rhNormalizeAreaDisplay(d.area,{recapLabel:false,fallback:'—'}):(d.area||'—');var stdCode=typeof window.rhResolveStandardAttendanceCode==='function'?window.rhResolveStandardAttendanceCode(d):(d.attendance_code||'—');var rateMeta=d.outside_rate_key?String(d.outside_rate_key)+' · '+String(d.outside_job_code||row.job_code||'Kode Jabatan kosong'):'';var rateMissing=(d.outside_eligible===true&&d.outside_rate_configured===false)?'<br><small style="color:#a33;font-weight:700">Tarif belum diatur</small>':'';return '<tr><td>'+escH(rhFormatDateDmy(d.date,'—'))+'</td><td>'+escH(stdCode)+'</td><td>'+escH(d.clock_in||'—')+'<br><small>'+escH(d.clock_in_status||'')+'</small></td><td>'+escH(d.clock_out||'—')+'<br><small>'+escH(d.clock_out_status||'')+'</small></td><td>'+escH(d.punctuality_status||'—')+'</td><td>'+escH(areaLabel)+'</td><td>'+incentiveMoney(d.meal_amount)+'</td><td>'+((d.transport_eligible===true)?'Ya':'—')+'</td><td>'+((d.phone_eligible===true)?'Ya':'—')+'</td><td>'+incentiveMoney(d.outside_amount)+(rateMeta?'<br><small>'+escH(rateMeta)+'</small>':'')+rateMissing+'</td><td>'+escH(d.picket_hours_paid||0)+' jam<br>'+incentiveMoney(d.picket_amount)+'</td><td>'+escH(warns||(extraNoteHtml?'':'—'))+extraNoteHtml+'</td></tr>';}).join('')+'</tbody></table></div>';
+    return '<div class="rk-table-wrap"><table class="rk-incentive-table"><thead><tr><th>Tanggal</th><th>Kode</th><th>Clock In</th><th>Clock Out</th><th>Ketepatan</th><th>Area</th><th>Makan</th><th>Transport</th><th>Pulsa</th><th>Dinas luar</th><th>Piket</th><th>Catatan audit</th></tr></thead><tbody>'+details.map(function(d){var warns=Array.isArray(d.warnings)?d.warnings.join(' · '):String(d.warnings||'');var locHint=[d.office_branch,d.officeBranch,d.branch,d.location_name,d.lokasi,d.office].filter(Boolean).join(' ');var isPasuruanVisit=d.extra_transport_eligible===true||d.pasuruan_visit===true||/\bpasuruan\b/i.test(locHint)||(/\bpasuruan\b/i.test(String(d.area||''))&&!/^area\s*[1-4]/i.test(String(d.area||'')));var extraNoteHtml=isPasuruanVisit?'<small style="display:block;color:#007850;font-weight:700">Kunjungan Kantor Pasuruan · Ekstra Transport</small>':'';var areaLabel=typeof window.rhNormalizeAreaDisplay==='function'?window.rhNormalizeAreaDisplay(d.area,{recapLabel:false,fallback:'—'}):(d.area||'—');var stdCode=typeof window.rhResolveStandardAttendanceCode==='function'?window.rhResolveStandardAttendanceCode(d):(d.attendance_code||'—');var puncDisp=(d.punctuality_status&&typeof window.rhIsFlexibleFieldAttendance==='function'&&window.rhIsFlexibleFieldAttendance(d)&&/^(?:LATE|TERLAMBAT)$/i.test(String(d.punctuality_status).trim()))?'ON_TIME':(d.punctuality_status||'—');var rateMeta=d.outside_rate_key?String(d.outside_rate_key)+' · '+String(d.outside_job_code||row.job_code||'Kode Jabatan kosong'):'';var rateMissing=(d.outside_eligible===true&&d.outside_rate_configured===false)?'<br><small style="color:#a33;font-weight:700">Tarif belum diatur</small>':'';return '<tr><td>'+escH(rhFormatDateDmy(d.date,'—'))+'</td><td>'+escH(stdCode)+'</td><td>'+escH(d.clock_in||'—')+'<br><small>'+escH(d.clock_in_status||'')+'</small></td><td>'+escH(d.clock_out||'—')+'<br><small>'+escH(d.clock_out_status||'')+'</small></td><td>'+escH(puncDisp)+'</td><td>'+escH(areaLabel)+'</td><td>'+incentiveMoney(d.meal_amount)+'</td><td>'+((d.transport_eligible===true)?'Ya':'—')+'</td><td>'+((d.phone_eligible===true)?'Ya':'—')+'</td><td>'+incentiveMoney(d.outside_amount)+(rateMeta?'<br><small>'+escH(rateMeta)+'</small>':'')+rateMissing+'</td><td>'+escH(d.picket_hours_paid||0)+' jam<br>'+incentiveMoney(d.picket_amount)+'</td><td>'+escH(warns||(extraNoteHtml?'':'—'))+extraNoteHtml+'</td></tr>';}).join('')+'</tbody></table></div>';
   }
   function incentiveEmployeeSignatory(root, employeeId){
     root=root||{};var map=root.by_employee_id||root.byEmployeeId||root.employee_overrides||{};
