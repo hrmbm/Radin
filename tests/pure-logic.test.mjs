@@ -1462,8 +1462,180 @@ test('Spaced employee IDs save profile photos, log FACE ID successes and failure
   assert.equal(indexHtml.includes('Upload foto baru atau ganti foto saat ini. Gunakan satu wajah yang terlihat jelas.'), false);
 });
 
+test('Segmen 25: Flexible Time Off & Reimbursement adjustment SQL + UI + mobile status pill placement', () => {
+  const sql20261217 = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261217_manage_timeoff_reimbursement_adjustment.sql'),
+    'utf8'
+  );
 
+  // 1. Backend SQL migration checks
+  assert.match(sql20261217, /current_setting\('app\.reholz_admin_adjustment',\s*true\).*=\s*'1'/);
+  assert.match(sql20261217, /IF v_requires_h7 AND NEW\.tanggal_mulai < \(v_today \+ 7\)/);
+  assert.match(sql20261217, /CREATE OR REPLACE FUNCTION public\.hr_save_timeoff_adjustment\(/);
+  assert.match(sql20261217, /CREATE OR REPLACE FUNCTION public\.hr_save_reimbursement_adjustment\(/);
+  assert.match(sql20261217, /UPDATE public\.sisa_cuti[\s\S]*?\(v_new_ct_days - v_old_ct_days\)/);
+  assert.match(sql20261217, /'PENYESUAIAN_TIME_OFF'/);
+  assert.match(sql20261217, /hr_reimbursement_period_bounds\(v_date\)/);
+  assert.match(sql20261217, /hr_reimbursement_period_locks/);
+  assert.match(sql20261217, /incentive_reimbursement_limits/);
+  assert.match(sql20261217, /budget_available_at_submission/);
+  assert.match(sql20261217, /over_budget_at_submission/);
+  assert.match(sql20261217, /'PENYESUAIAN_REIMBURSEMENT'/);
+  assert.match(sql20261217, /p\.cancel_status,\s*p\.cancel_reason,\s*p\.cancelled_at/);
+  assert.match(sql20261217, /r\.budget_available_at_submission,\s*r\.over_budget_at_submission/);
+  assert.match(sql20261217, /GRANT EXECUTE ON FUNCTION public\.hr_save_timeoff_adjustment/);
+  assert.match(sql20261217, /GRANT EXECUTE ON FUNCTION public\.hr_save_reimbursement_adjustment/);
+  assert.match(sql20261217, /20261217_manage_timeoff_reimbursement_adjustment/);
 
+  // 2. Frontend pure helpers for Time Off & Reimbursement adjustments
+  const toHelperCtx = loadSlice('function rhFormatManageTimeOffRow(', 'function rhNormalizeAttendanceEventType(');
+  const formattedTo = toHelperCtx.rhFormatManageTimeOffRow({
+    id: 'CT-100',
+    requested_at: '2026-12-10T02:15:00Z',
+    kode_cuti: 'SDR',
+    keterangan_cuti: 'Sakit Dengan Resep',
+    tanggal_mulai: '2026-12-10',
+    tanggal_selesai: '2026-12-11',
+    total_hari: 2,
+    alasan: 'Demam tinggi',
+    status_atasan: 'DISETUJUI',
+    status_hr: 'PENDING',
+    alasan_atasan: 'Acc atasan',
+    alasan_hr: 'Proses HR',
+    delegate_to: 'ST002',
+    delegate_name: 'Budi Santoso',
+    dinas_luar_sakit: true,
+    area_sakit: 'Area 2',
+    dokumen_path: 'timeoff-attachments/ST001/sdr.jpg',
+    cancel_status: 'PENDING_HR',
+    cancel_reason: 'Jadwal berubah'
+  });
+  assert.equal(formattedTo.managerNote, 'Acc atasan');
+  assert.equal(formattedTo.hrNote, 'Proses HR');
+  assert.equal(formattedTo.delegateLabel, 'Budi Santoso');
+  assert.equal(formattedTo.outsideSickLabel, 'Ya · Area 2');
+  assert.equal(formattedTo.attachment, 'timeoff-attachments/ST001/sdr.jpg');
+  assert.equal(formattedTo.statusLabel, 'PEMBATALAN MENUNGGU HR');
+  assert.equal(formattedTo.cancelReason, 'Jadwal berubah');
 
+  assert.equal(toHelperCtx.rhComputeTimeOffDaysInclusive('2026-12-01', '2026-12-01'), 1);
+  assert.equal(toHelperCtx.rhComputeTimeOffDaysInclusive('2026-12-01', '2026-12-03'), 3);
+  assert.equal(toHelperCtx.rhComputeTimeOffDaysInclusive('2026-12-05', '2026-12-01'), 0);
 
+  const nonSdrPayload = toHelperCtx.rhBuildTimeOffAdjustPayload({
+    action: 'INSERT',
+    requestId: 'IGNORED-ON-INSERT',
+    employeeId: 'ST001',
+    kodeCuti: 'ct',
+    startDate: '2026-12-20',
+    endDate: '2026-12-22',
+    statusAtasan: 'DISETUJUI',
+    statusHr: 'DIBATALKAN',
+    dinasLuarSakit: true,
+    areaSakit: 'Area 1',
+    reason: 'Penyesuaian test unit'
+  });
+  assert.equal(nonSdrPayload.requestId, null);
+  assert.equal(nonSdrPayload.kodeCuti, 'CT');
+  assert.equal(nonSdrPayload.totalHari, 3);
+  assert.equal(nonSdrPayload.dinasLuarSakit, false);
+  assert.equal(nonSdrPayload.areaSakit, null);
+  assert.equal(nonSdrPayload.statusAtasan, 'DIBATALKAN');
+  assert.equal(nonSdrPayload.statusHr, 'DIBATALKAN');
 
+  const sdrPayload = toHelperCtx.rhBuildTimeOffAdjustPayload({
+    action: 'UPDATE',
+    requestId: 'CT-55',
+    employeeId: 'ST001',
+    kodeCuti: 'SDR',
+    startDate: '2026-12-20',
+    endDate: '2026-12-20',
+    totalHari: 1,
+    dinasLuarSakit: 'YA',
+    areaSakit: 'Area 3',
+    reason: 'Koreksi area dinas luar'
+  });
+  assert.equal(sdrPayload.requestId, 'CT-55');
+  assert.equal(sdrPayload.dinasLuarSakit, true);
+  assert.equal(sdrPayload.areaSakit, 'Area 3');
+
+  const reimPayload = toHelperCtx.rhBuildReimbursementAdjustPayload({
+    action: 'UPDATE',
+    requestId: 'RMB-99',
+    employeeId: 'ST002',
+    category: 'transport',
+    requestDate: '2026-12-10',
+    amount: '175000',
+    note: 'BBM kunjungan proyek',
+    status: 'disetujui',
+    reason: 'Koreksi nominal nota'
+  });
+  assert.equal(reimPayload.requestId, 'RMB-99');
+  assert.equal(reimPayload.category, 'TRANSPORT');
+  assert.equal(reimPayload.amount, 175000);
+  assert.equal(reimPayload.status, 'DISETUJUI');
+
+  // 3. Frontend API bridge, read-only guard, and Manajemen Data flexible edit UI + iframe-safe confirmation
+  assert.match(indexHtml, /adminSaveTimeOffAdjustment\|adminSaveReimbursementAdjustment/);
+  assert.match(indexHtml, /rpcUncached\('hr_save_timeoff_adjustment'/);
+  assert.match(indexHtml, /rpcUncached\('hr_save_reimbursement_adjustment'/);
+  assert.match(indexHtml, /id="rkTimeOffAdjustForm"/);
+  assert.match(indexHtml, /id="rkReimAdjustForm"/);
+  assert.match(indexHtml, /data-rk-to-pick="1"/);
+  assert.match(indexHtml, /data-rk-reim-pick="1"/);
+  assert.match(indexHtml, /data-rk-manage-modal-edit=/);
+  assert.match(indexHtml, /function ensureManageSelectOption\(/);
+  assert.match(indexHtml, /function rhManageConfirm\(/);
+  assert.match(indexHtml, /function setManageFormFeedback\(/);
+  assert.match(indexHtml, /function applyManageSavedDateRange\(/);
+  assert.match(indexHtml, /root\.addEventListener\('submit',/);
+  assert.match(indexHtml, /\.rk-toast\{[^}]*z-index:\s*10120/);
+
+  const manageFormsSlice = indexHtml.slice(
+    indexHtml.indexOf('id="rkAttendanceAdjustForm"'),
+    indexHtml.indexOf("else if (adminManageUI.tab === 'attendance')")
+  );
+  assert.equal((manageFormsSlice.match(/data-rk-form-msg="1"/g) || []).length, 3);
+
+  const manageActionsSlice = indexHtml.slice(
+    indexHtml.indexOf('async function adminSaveAttendanceAdjustment('),
+    indexHtml.indexOf('/* ---------------- Data helpers')
+  );
+  assert.equal(/\bconfirm\(/.test(manageActionsSlice), false);
+  assert.match(manageActionsSlice, /await rhManageConfirm\(/);
+  assert.match(manageActionsSlice, /applyManageSavedDateRange\(/);
+
+  // 4. Mobile approval detail status pills sit outside media/photo/map hero boxes
+  assert.match(indexHtml, /\.det-pill\s*\{\s*position:\s*static;/);
+  assert.match(indexHtml, /\.det-body\s*\{[\s\S]*?margin-top:\s*0;/);
+  assert.match(indexHtml, /\.rh-reim-status-pill\{position:static!important;/);
+
+  const cutiDetailSlice = indexHtml.slice(
+    indexHtml.indexOf('function openCutiDetail('),
+    indexHtml.indexOf('function tlItem(')
+  );
+  assert.equal(cutiDetailSlice.includes('det-hero'), false);
+  assert.match(cutiDetailSlice, /<div class="det-body"><div class="det-status-bar"><div class="det-pill">/);
+
+  const reimDetailSlice = indexHtml.slice(
+    indexHtml.indexOf('function buildReimbursementApprovalDetail('),
+    indexHtml.indexOf('function renderReimbursementAttachmentPreview(')
+  );
+  const reimHeroPart = reimDetailSlice.slice(
+    reimDetailSlice.indexOf('rh-reim-evidence-hero'),
+    reimDetailSlice.indexOf('rh-reim-detail-body')
+  );
+  assert.equal(reimHeroPart.includes('rh-reim-status-pill'), false);
+  assert.match(reimDetailSlice, /'<div class="rh-reim-detail-body">'\+\s*'<div class="rh-reim-status-bar"><span class="pill '/);
+
+  const absenDetailSlice = indexHtml.slice(
+    indexHtml.indexOf('function renderAbsenDetail('),
+    indexHtml.indexOf('function actAbsen(')
+  );
+  const absenHeroPart = absenDetailSlice.slice(
+    absenDetailSlice.indexOf('var hero;'),
+    absenDetailSlice.indexOf("$('adetBody').innerHTML")
+  );
+  assert.equal(absenHeroPart.includes('det-pill'), false);
+  assert.match(absenDetailSlice, /<div class="det-body"><div class="det-status-bar"><div class="det-pill">/);
+});

@@ -1345,20 +1345,12 @@ input, select, textarea {
 .det-hero.is-status-only {
   height: auto;
   min-height: 0;
-  padding: 12px 16px 26px;
+  padding: 12px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
-}
-
-.det-hero.is-status-only .det-pill {
-  position: static;
-  left: auto;
-  top: auto;
-  transform: none;
-  pointer-events: auto;
 }
 
 .det-hero.is-status-only .det-hero-empty-note {
@@ -1442,29 +1434,40 @@ input, select, textarea {
   display: block;
 }
 
+.det-status-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
 .det-pill {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 600;
-  pointer-events: none;
+  position: static;
+  left: auto;
+  top: auto;
+  transform: none;
+  pointer-events: auto;
+  display: inline-flex;
+  max-width: 100%;
 }
 
 .det-pill .pill {
   margin-top: 0;
-  box-shadow: 0 2px 10px rgba(0, 40, 26, 0.14);
+  box-shadow: none;
+  white-space: normal;
 }
 
 .det-body {
   background: #ffffff;
-  border-radius: 20px 20px 0 0;
-  margin-top: -16px;
+  border-radius: 0;
+  margin-top: 0;
   position: relative;
   z-index: 650;
-  padding: 20px 18px calc(36px + env(safe-area-inset-bottom));
+  padding: 16px 18px calc(36px + env(safe-area-inset-bottom));
   min-height: 0;
-  box-shadow: 0 -4px 16px rgba(0, 64, 42, 0.05);
+  border-top: 1px solid var(--line-subtle);
+  box-shadow: none;
 }
 
 .det-row {
@@ -2933,6 +2936,22 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 .rk-adjustment-form .rk-adjustment-reason{grid-column:1/-1}
 .rk-adjustment-form textarea{resize:vertical;min-height:64px}
 .rk-adjustment-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
+.rk-manage-form-msg{grid-column:1/-1;display:none;padding:9px 12px;border-radius:9px;font-size:12px;font-weight:600;line-height:1.45;border:1px solid transparent}
+.rk-manage-form-msg.is-error{display:block;color:#b83b35;background:#fff5f4;border-color:#f0d4d0}
+.rk-manage-form-msg.is-ok{display:block;color:#00553a;background:#eef7f0;border-color:#cfe2d5}
+.rk-toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);background:#14352A;color:#fff;padding:11px 20px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s ease;z-index:10120;box-shadow:0 12px 30px rgba(0,0,0,.25);max-width:min(92vw,520px);text-align:center}
+.rk-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.rk-manage-confirm-shade{z-index:10110}
+.rk-manage-confirm-modal{width:min(440px,calc(100vw - 32px));padding:20px 22px}
+.rk-manage-confirm-modal h3{margin:0 0 8px;font-size:16px;color:#14352a}
+.rk-manage-confirm-modal p{margin:0;font-size:13px;line-height:1.5;color:#41564a}
+.rk-manage-confirm-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.rk-manage-confirm-ok{border:1px solid #007850;background:#007850;color:#fff;border-radius:9px;padding:9px 15px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.rk-manage-confirm-ok:hover{background:#005f3f}
+.rk-manage-confirm-ok.is-danger{border-color:#b83b35;background:#b83b35}
+.rk-manage-confirm-ok.is-danger:hover{background:#9b2f2a}
+.rk-manage-confirm-cancel{border:1px solid #d5e2d9;background:#fff;color:#33503f;border-radius:9px;padding:9px 14px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.rk-manage-confirm-cancel:hover{border-color:#007850;color:#00553a}
 .rk-adjustment-list-title{font-size:12px;font-weight:800;color:var(--rk-text,#244538);margin:18px 0 9px}
 .rk-manage-pick{border:1px solid var(--rk-border,#dce7df);border-radius:8px;background:var(--rk-soft,#f3f8f4);color:var(--rk-primary,#00553a);padding:7px 10px;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
 @media(max-width:960px){.rk-dashboard-panels{grid-template-columns:1fr 1fr}.rk-adjustment-form{grid-template-columns:1fr 1fr}}
@@ -5937,15 +5956,24 @@ function rhFormatManageTimeOffRow(row) {
   var jamSelesai = String(row.jam_selesai || row.end_time || '').slice(0, 5);
   var durationLabel = totalDays + (jamMulai && jamSelesai ? (' (' + jamMulai + '–' + jamSelesai + ')') : '');
   var reasonText = String(row.alasan || row.reason || row.keterangan || row.catatan || row.note || '').trim() || '—';
-  var managerStatus = String(row.status_atasan || row.manager_status || '').trim();
-  var hrStatus = String(row.status_hr || row.hr_status || '').trim();
-  var statusLabel = ([managerStatus, hrStatus].filter(Boolean).join(' / ') || String(row.status || row.status_approval || '—')).replace(/_/g, ' ');
-  var managerNote = String(row.catatan_atasan || row.manager_note || row.atasan_note || '').trim() || '—';
-  var hrNote = String(row.catatan_hr || row.hr_note || '').trim() || '—';
-  var delegateLabel = String(row.delegasi_nama || row.delegate_name || row.delegasi_nik || row.delegate_id || '').trim() || '—';
-  var outsideArea = String(row.outside_sick_area || row.area_sakit_luar || row.area || '').trim();
-  var outsideSickLabel = (row.is_outside_sick || outsideArea) ? ('Ya' + (outsideArea ? ' · ' + outsideArea : '')) : 'Tidak';
-  var attachment = String(row.lampiran_url || row.attachment_url || row.lampiran || row.attachment_path || '').trim();
+  var managerStatus = String(row.status_atasan || row.manager_status || '').trim().toUpperCase();
+  var hrStatus = String(row.status_hr || row.hr_status || '').trim().toUpperCase();
+  var cancelStatus = String(row.cancel_status || '').trim().toUpperCase();
+  var cancelReason = String(row.cancel_reason || '').trim();
+  var statusLabel = cancelStatus === 'DISETUJUI' || managerStatus === 'DIBATALKAN' || hrStatus === 'DIBATALKAN'
+    ? 'DIBATALKAN'
+    : (cancelStatus === 'PENDING_ATASAN'
+      ? 'PEMBATALAN MENUNGGU ATASAN'
+      : (cancelStatus === 'PENDING_HR'
+        ? 'PEMBATALAN MENUNGGU HR'
+        : ([managerStatus, hrStatus].filter(Boolean).join(' / ') || String(row.status || row.status_approval || '—')).replace(/_/g, ' ')));
+  var managerNote = String(row.alasan_atasan || row.catatan_atasan || row.manager_note || row.atasan_note || '').trim() || '—';
+  var hrNote = String(row.alasan_hr || row.catatan_hr || row.hr_note || '').trim() || '—';
+  var delegateLabel = String(row.delegate_name || row.delegasi_nama || row.delegate_to || row.delegasi_nik || row.delegate_id || '').trim() || '—';
+  var outsideArea = String(row.area_sakit || row.outside_sick_area || row.area_sakit_luar || row.area || '').trim();
+  var isOutsideSick = Boolean(row.dinas_luar_sakit || row.is_outside_sick || outsideArea);
+  var outsideSickLabel = isOutsideSick ? ('Ya' + (outsideArea ? ' · ' + outsideArea : '')) : 'Tidak';
+  var attachment = String(row.dokumen_path || row.lampiran_url || row.attachment_url || row.lampiran || row.attachment_path || '').trim();
   return {
     id: String(row.id || ''),
     requestedDate: reqDate,
@@ -5959,11 +5987,85 @@ function rhFormatManageTimeOffRow(row) {
     statusLabel: statusLabel,
     managerStatus: managerStatus ? managerStatus.replace(/_/g, ' ') : '—',
     hrStatus: hrStatus ? hrStatus.replace(/_/g, ' ') : '—',
+    cancelStatus: cancelStatus,
+    cancelReason: cancelReason,
     managerNote: managerNote,
     hrNote: hrNote,
     delegateLabel: delegateLabel,
     outsideSickLabel: outsideSickLabel,
     attachment: attachment
+  };
+}
+
+function rhComputeTimeOffDaysInclusive(startIso, endIso) {
+  var s = String(startIso || '').trim().slice(0, 10);
+  var e = String(endIso || '').trim().slice(0, 10);
+  var ms = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  var me = e.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!ms || !me) return 0;
+  var t1 = Date.UTC(Number(ms[1]), Number(ms[2]) - 1, Number(ms[3]));
+  var t2 = Date.UTC(Number(me[1]), Number(me[2]) - 1, Number(me[3]));
+  if (!Number.isFinite(t1) || !Number.isFinite(t2) || t2 < t1) return 0;
+  return Math.round((t2 - t1) / 86400000) + 1;
+}
+
+function rhBuildTimeOffAdjustPayload(raw) {
+  raw = raw || {};
+  var action = String(raw.action || 'INSERT').trim().toUpperCase() === 'UPDATE' ? 'UPDATE' : 'INSERT';
+  var kode = String(raw.kodeCuti || raw.kode || '').trim().toUpperCase();
+  var startDate = String(raw.startDate || raw.tanggalMulai || '').trim().slice(0, 10);
+  var endDate = String(raw.endDate || raw.tanggalSelesai || '').trim().slice(0, 10);
+  var parsedDays = Number(raw.totalHari != null && raw.totalHari !== '' ? raw.totalHari : rhComputeTimeOffDaysInclusive(startDate, endDate));
+  var totalHari = Number.isFinite(parsedDays) && parsedDays > 0 ? Math.round(parsedDays) : 0;
+  var sa = String(raw.statusAtasan || 'PENDING').trim().toUpperCase();
+  var sh = String(raw.statusHr || 'PENDING').trim().toUpperCase();
+  if (sa === 'DIBATALKAN' || sh === 'DIBATALKAN') {
+    sa = 'DIBATALKAN';
+    sh = 'DIBATALKAN';
+  }
+  var isSdrOutside = kode === 'SDR' && Boolean(raw.dinasLuarSakit === true || raw.dinasLuarSakit === 'true' || raw.dinasLuarSakit === 'YA' || raw.dinasLuarSakit === '1');
+  var areaSakit = isSdrOutside ? String(raw.areaSakit || '').trim() : null;
+  if (isSdrOutside && !areaSakit) areaSakit = null;
+  return {
+    action: action,
+    requestId: action === 'UPDATE' ? (String(raw.requestId || '').trim() || null) : null,
+    employeeId: String(raw.employeeId || '').trim(),
+    kodeCuti: kode,
+    startDate: startDate,
+    endDate: endDate,
+    totalHari: totalHari,
+    alasan: String(raw.alasan || '').trim(),
+    statusAtasan: sa,
+    statusHr: sh,
+    alasanAtasan: String(raw.alasanAtasan || '').trim(),
+    alasanHr: String(raw.alasanHr || '').trim(),
+    delegateTo: String(raw.delegateTo || '').trim(),
+    dinasLuarSakit: isSdrOutside,
+    areaSakit: areaSakit,
+    reason: String(raw.reason || '').trim()
+  };
+}
+
+function rhBuildReimbursementAdjustPayload(raw) {
+  raw = raw || {};
+  var action = String(raw.action || 'INSERT').trim().toUpperCase() === 'UPDATE' ? 'UPDATE' : 'INSERT';
+  var category = String(raw.category || 'ENTERTAIN').trim().toUpperCase();
+  var requestDate = String(raw.requestDate || raw.tanggal || '').trim().slice(0, 10);
+  var parsedAmt = Number(String(raw.amount != null ? raw.amount : '').replace(/[^\d.-]/g, ''));
+  var amount = Number.isFinite(parsedAmt) ? Math.round(parsedAmt) : 0;
+  var status = String(raw.status || 'PENDING_ATASAN').trim().toUpperCase();
+  return {
+    action: action,
+    requestId: action === 'UPDATE' ? (String(raw.requestId || '').trim() || null) : null,
+    employeeId: String(raw.employeeId || '').trim(),
+    category: category,
+    requestDate: requestDate,
+    amount: amount,
+    note: String(raw.note || '').trim(),
+    status: status,
+    managerNote: String(raw.managerNote || '').trim(),
+    hrNote: String(raw.hrNote || '').trim(),
+    reason: String(raw.reason || '').trim()
   };
 }
 
@@ -8376,6 +8478,9 @@ window.rhEnrichIncentiveExtraTransport = rhEnrichIncentiveExtraTransport;
 window.rhShouldAutoReloadUpdate = rhShouldAutoReloadUpdate;
 window.rhParseAttendanceAdjustmentMeta = rhParseAttendanceAdjustmentMeta;
 window.rhFormatManageTimeOffRow = rhFormatManageTimeOffRow;
+window.rhComputeTimeOffDaysInclusive = rhComputeTimeOffDaysInclusive;
+window.rhBuildTimeOffAdjustPayload = rhBuildTimeOffAdjustPayload;
+window.rhBuildReimbursementAdjustPayload = rhBuildReimbursementAdjustPayload;
 window.rhNormalizeAttendanceEventType = rhNormalizeAttendanceEventType;
 window.rhMergeAttendanceEnrichment = rhMergeAttendanceEnrichment;
 window.rhNormalizeApprovalDelegations = rhNormalizeApprovalDelegations;
@@ -11828,7 +11933,7 @@ async function api(fn, args, timeoutMs) {
   if (typeof isAdminApprovalBlocked === 'function' && isAdminApprovalBlocked() && /^(processApproval|processCutiApproval|processCutiCancellation|processReimbursementCancellation)$/i.test(fn)) {
     throw new Error('Akses persetujuan tidak diizinkan untuk peran Anda.');
   }
-  if (typeof isAdminReadOnly === 'function' && isAdminReadOnly() && /^(hrAddKaryawan|hrUpdateKaryawan|hrDeactivate|hrReactivate|hrResetPin|hrUpdateEmployeeProfile|hrSaveFaceReference|hrSaveEmployeeDoc|hrDeleteEmployeeDoc|uploadProfilePhoto|uploadEmployeeDocument|migrateLegacyBlobsToBuckets|grantFace|grantMassFace|resetFace|revokeFace|adminDeleteRecord|adminDeleteToday|adminDeleteTimeOff|adminDeleteReimbursement|userSetRole|saveLocation|deleteLocation|saveAttendanceRule|saveCalendarOverride|importPublicHolidays)$/i.test(fn)) {
+  if (typeof isAdminReadOnly === 'function' && isAdminReadOnly() && /^(hrAddKaryawan|hrUpdateKaryawan|hrDeactivate|hrReactivate|hrResetPin|hrUpdateEmployeeProfile|hrSaveFaceReference|hrSaveEmployeeDoc|hrDeleteEmployeeDoc|uploadProfilePhoto|uploadEmployeeDocument|migrateLegacyBlobsToBuckets|grantFace|grantMassFace|resetFace|revokeFace|adminDeleteRecord|adminDeleteToday|adminDeleteTimeOff|adminDeleteReimbursement|adminSaveTimeOffAdjustment|adminSaveReimbursementAdjustment|userSetRole|saveLocation|deleteLocation|saveAttendanceRule|saveCalendarOverride|importPublicHolidays)$/i.test(fn)) {
     throw new Error('Akses ubah data tidak tersedia untuk akun ini.');
   }
   if (fn === 'login') {
@@ -12094,7 +12199,46 @@ async function api(fn, args, timeoutMs) {
   if (fn === 'adminDeleteToday') return rpc('admin_delete_attendance_today', { p_token: getToken(), p_employee_id: args[0] });
   if (fn === 'adminGetTimeOffRecords') return rpc('admin_get_timeoff_records', { p_token: getToken(), p_employee_id: String(args[0] || '') }, 25000);
   if (fn === 'adminDeleteTimeOff') return rpc('admin_delete_timeoff', { p_token: getToken(), p_request_id: String(args[0] || '') }, 25000);
+  if (fn === 'adminSaveTimeOffAdjustment') {
+    var tp = args[0] || {};
+    return rpcUncached('hr_save_timeoff_adjustment', {
+      p_token: getToken(),
+      p_action: tp.action || 'INSERT',
+      p_request_id: tp.requestId || null,
+      p_employee_id: tp.employeeId || null,
+      p_kode_cuti: tp.kodeCuti || null,
+      p_tanggal_mulai: tp.startDate || null,
+      p_tanggal_selesai: tp.endDate || null,
+      p_total_hari: tp.totalHari != null ? Number(tp.totalHari) : null,
+      p_alasan: tp.alasan || null,
+      p_status_atasan: tp.statusAtasan || null,
+      p_status_hr: tp.statusHr || null,
+      p_alasan_atasan: tp.alasanAtasan != null ? String(tp.alasanAtasan) : null,
+      p_alasan_hr: tp.alasanHr != null ? String(tp.alasanHr) : null,
+      p_delegate_to: tp.delegateTo != null ? String(tp.delegateTo) : null,
+      p_dinas_luar_sakit: Boolean(tp.dinasLuarSakit),
+      p_area_sakit: tp.areaSakit || null,
+      p_reason: tp.reason || null
+    }, timeoutMs || 45000);
+  }
   if (fn === 'adminGetReimbursementRecords') return rpc('admin_get_reimbursement_records', { p_token: getToken(), p_employee_id: String(args[0] || '') }, 25000);
+  if (fn === 'adminSaveReimbursementAdjustment') {
+    var rp = args[0] || {};
+    return rpcUncached('hr_save_reimbursement_adjustment', {
+      p_token: getToken(),
+      p_action: rp.action || 'INSERT',
+      p_request_id: rp.requestId || null,
+      p_employee_id: rp.employeeId || null,
+      p_category: rp.category || null,
+      p_request_date: rp.requestDate || null,
+      p_amount: rp.amount != null ? Number(rp.amount) : null,
+      p_note: rp.note != null ? String(rp.note) : null,
+      p_status: rp.status || null,
+      p_manager_note: rp.managerNote != null ? String(rp.managerNote) : null,
+      p_hr_note: rp.hrNote != null ? String(rp.hrNote) : null,
+      p_reason: rp.reason || null
+    }, timeoutMs || 45000);
+  }
   if (fn === 'adminDeleteReimbursement') return callExistingApiFunction('adminDeleteReimbursement', [getToken(), String(args[0] || '')], 45000);
   if (fn === 'getLokasiKantor') return rpc('get_lokasi_kantor', { p_token: getToken() });
   if (fn === 'saveLokasiKantor') {
@@ -16544,7 +16688,7 @@ function openCutiDetail(id, fromAppr, replaceHistory, focusCancel) {
     ownerCancelHtml = '<div class="rk-cuti-cancel-box"><label for="cdCancelReason">Ajukan Pembatalan Pengajuan Disetujui</label><textarea id="cdCancelReason" rows="2" placeholder="Alasan pembatalan (minimal 3 karakter)"></textarea><div class="det-actions" style="margin-top:10px"><button type="button" class="btn btn-blue" style="width:100%" onclick="submitCutiCancellationRequest(\'' + esc(x.id) + '\',null,false)">Ajukan Pembatalan</button></div></div>';
   }
   var attachmentMarkup = timeOffAttachment ? '<div class="det-row"><small>Lampiran pengajuan</small><div id="cdetFilePreview" data-request-id="' + esc(id) + '" class="rh-mobile-file-preview"><div class="rh-mobile-file-message">Memuat lampiran…</div></div><div id="cdetFileOpen"></div></div>' : '';
-  var html = '<div class="det-hero is-status-only"><div class="det-pill">' + statusBadgeHtml + '</div></div><div class="det-body"><div class="req-item" style="padding:0 0 14px;border:none"><div class="req-ava"' + faceWrap(x.nik, x.nama, faceVerOf(x.nik)) + '>' + avaInner(x.nik, x.nama, faceVerOf(x.nik)) + '</div><div class="req-body"><b style="font-size:17px">' + esc(x.nama) + '</b><div class="sub">' + esc(rhFormatDateTimeDmy(x.waktuPengajuan, { fallback: '' })) + '</div></div></div><div class="det-row"><small>Time Off</small><div><b>' + esc(x.keterangan) + '</b></div><div style="color:#555">' + esc(tglID(x.tanggalMulai)) + ' sampai ' + esc(tglID(x.tanggalSelesai)) + ' (' + x.totalHari + ' hari)</div></div>' + (x.dinasLuarSakit ? '<div class="det-row"><small>Lokasi sakit</small><div>Dinas luar · ' + esc(rhNormalizeAreaDisplay(x.areaSakit, { emptyLabel: 'Area belum tersedia' })) + '</div></div>' : '') + '<div class="det-row"><small>Alasan</small><div>' + esc(x.alasan) + '</div></div>' + (cancelState.cancelReason ? '<div class="det-row"><small>Alasan pembatalan</small><div>' + esc(cancelState.cancelReason) + '</div></div>' : '') + (x.delegateTo ? '<div class="det-row"><small>Delegasi ke</small><div>' + esc(x.delegateToName || x.delegateTo) + '</div></div>' : '<div class="det-row"><small>Delegasi ke</small><div>Tanpa delegasi</div></div>') + '<div class="det-row"><small>Status pengajuan</small><div class="tl">' + tlItem('base', 'Diajukan oleh ' + esc(x.nama), rhFormatDateTimeDmy(x.waktuPengajuan, { fallback: '' })) + (x.statusAtasan === 'PENDING' ? tlItem('wait', 'Menunggu persetujuan atasan langsung', '') : x.statusAtasan === 'DISETUJUI' ? tlItem('ok', 'Disetujui atasan langsung', '') : tlItem('no', 'Ditolak atasan langsung', x.alasanAtasan || '')) + (x.statusAtasan === 'DISETUJUI' ? (x.statusHR === 'PENDING' ? tlItem('wait', 'Menunggu persetujuan Superadmin', '') : x.statusHR === 'DISETUJUI' ? tlItem('ok', 'Disetujui Superadmin', '') : tlItem('no', 'Ditolak Superadmin', x.alasanHR || '')) : '') + cancelTl + '</div></div>' + (waitingForManager ? '<div class="warn-banner" style="margin:0 0 14px;border-radius:10px"><span>Pengajuan menunggu persetujuan atasan langsung. Anda dapat meninjau pengajuan ini. Tombol Setujui/Tolak tersedia setelah atasan memperbarui status.</span></div>' : '') + '<div class="field" id="cdNoteWrap" style="' + (isAppr ? '' : 'display:none') + '"><label>Catatan (opsional)</label><input id="cdNote" placeholder="Catatan keputusan"></div>' + (isAppr ? '<div class="det-actions"><button class="btn btn-blue" onclick="actCuti(\'' + esc(x.id) + '\',true)">' + (cancelState.isCancelPending ? 'Setujui Pembatalan' : 'Setujui') + '</button><button class="btn btn-ghost" onclick="actCuti(\'' + esc(x.id) + '\',false)">' + (cancelState.isCancelPending ? 'Tolak Pembatalan' : 'Tolak') + '</button></div>' : '') + ownerCancelHtml + attachmentMarkup + '</div>';
+  var html = '<div class="det-body"><div class="det-status-bar"><div class="det-pill">' + statusBadgeHtml + '</div></div><div class="req-item" style="padding:0 0 14px;border:none"><div class="req-ava"' + faceWrap(x.nik, x.nama, faceVerOf(x.nik)) + '>' + avaInner(x.nik, x.nama, faceVerOf(x.nik)) + '</div><div class="req-body"><b style="font-size:17px">' + esc(x.nama) + '</b><div class="sub">' + esc(rhFormatDateTimeDmy(x.waktuPengajuan, { fallback: '' })) + '</div></div></div><div class="det-row"><small>Time Off</small><div><b>' + esc(x.keterangan) + '</b></div><div style="color:#555">' + esc(tglID(x.tanggalMulai)) + ' sampai ' + esc(tglID(x.tanggalSelesai)) + ' (' + x.totalHari + ' hari)</div></div>' + (x.dinasLuarSakit ? '<div class="det-row"><small>Lokasi sakit</small><div>Dinas luar · ' + esc(rhNormalizeAreaDisplay(x.areaSakit, { emptyLabel: 'Area belum tersedia' })) + '</div></div>' : '') + '<div class="det-row"><small>Alasan</small><div>' + esc(x.alasan) + '</div></div>' + (cancelState.cancelReason ? '<div class="det-row"><small>Alasan pembatalan</small><div>' + esc(cancelState.cancelReason) + '</div></div>' : '') + (x.delegateTo ? '<div class="det-row"><small>Delegasi ke</small><div>' + esc(x.delegateToName || x.delegateTo) + '</div></div>' : '<div class="det-row"><small>Delegasi ke</small><div>Tanpa delegasi</div></div>') + '<div class="det-row"><small>Status pengajuan</small><div class="tl">' + tlItem('base', 'Diajukan oleh ' + esc(x.nama), rhFormatDateTimeDmy(x.waktuPengajuan, { fallback: '' })) + (x.statusAtasan === 'PENDING' ? tlItem('wait', 'Menunggu persetujuan atasan langsung', '') : x.statusAtasan === 'DISETUJUI' ? tlItem('ok', 'Disetujui atasan langsung', '') : tlItem('no', 'Ditolak atasan langsung', x.alasanAtasan || '')) + (x.statusAtasan === 'DISETUJUI' ? (x.statusHR === 'PENDING' ? tlItem('wait', 'Menunggu persetujuan Superadmin', '') : x.statusHR === 'DISETUJUI' ? tlItem('ok', 'Disetujui Superadmin', '') : tlItem('no', 'Ditolak Superadmin', x.alasanHR || '')) : '') + cancelTl + '</div></div>' + (waitingForManager ? '<div class="warn-banner" style="margin:0 0 14px;border-radius:10px"><span>Pengajuan menunggu persetujuan atasan langsung. Anda dapat meninjau pengajuan ini. Tombol Setujui/Tolak tersedia setelah atasan memperbarui status.</span></div>' : '') + '<div class="field" id="cdNoteWrap" style="' + (isAppr ? '' : 'display:none') + '"><label>Catatan (opsional)</label><input id="cdNote" placeholder="Catatan keputusan"></div>' + (isAppr ? '<div class="det-actions"><button class="btn btn-blue" onclick="actCuti(\'' + esc(x.id) + '\',true)">' + (cancelState.isCancelPending ? 'Setujui Pembatalan' : 'Setujui') + '</button><button class="btn btn-ghost" onclick="actCuti(\'' + esc(x.id) + '\',false)">' + (cancelState.isCancelPending ? 'Tolak Pembatalan' : 'Tolak') + '</button></div>' : '') + ownerCancelHtml + attachmentMarkup + '</div>';
   if (RH_MOBILE_CUTI_OBJECT_URL) { try { URL.revokeObjectURL(RH_MOBILE_CUTI_OBJECT_URL); } catch (_) {} RH_MOBILE_CUTI_OBJECT_URL = ''; }
   $('cdetBody').innerHTML = html;
   go('s-cdet', replaceHistory ? 'replace' : undefined);
@@ -18129,9 +18273,9 @@ function buildReimbursementApprovalDetail(row,id,canAct){
   return '<div class="rh-reim-approval-detail" data-reimbursement-id="'+esc(id)+'">'+
     '<div class="rh-reim-evidence-hero'+(attachment?' has-attachment':' is-compact')+'">'+
       '<div class="rh-reim-evidence" id="rhReimProof" data-request-id="'+esc(id)+'"><div class="rh-reim-proof-state">'+proofMessage+'</div></div>'+
-      '<span class="pill '+status.tone+' rh-reim-status-pill">'+esc(status.text)+'</span>'+
     '</div>'+
     '<div class="rh-reim-detail-body">'+
+      '<div class="rh-reim-status-bar"><span class="pill '+status.tone+' rh-reim-status-pill">'+esc(status.text)+'</span></div>'+
       '<div class="det-row rh-reim-requester"><small>Pengajuan Reimbursement</small><div><b>'+esc(name)+'</b></div><div>'+esc(nik)+'</div><div class="sub">Diajukan '+esc(created)+'</div></div>'+
       '<div class="det-row"><small>Jenis Reimbursement</small><div><b>'+esc(categoryLabel)+'</b></div></div>'+
       '<div class="det-row"><small>Tanggal pengeluaran</small><div>'+esc(tglID(row.request_date||row.tanggal||'')||'—')+'</div></div>'+
@@ -18484,11 +18628,11 @@ function renderAbsenDetail(a, fromAppr, replaceHistory) {
   var hero;
   var evidenceMarkup = mobileEvidenceBoxHtml(a);
   if (a.latitude != null && a.longitude != null) {
-    hero = '<div class="det-hero is-split"><div class="map-half"><div id="detMap" style="width:100%;height:100%"></div></div>' + evidenceMarkup + '<div class="det-pill">' + statusPill(a.statusApproval) + '</div></div>';
+    hero = '<div class="det-hero is-split"><div class="map-half"><div id="detMap" style="width:100%;height:100%"></div></div>' + evidenceMarkup + '</div>';
   } else if (attendanceEvidenceSource(a)) {
-    hero = '<div class="det-hero is-single-photo">' + evidenceMarkup + '<div class="det-pill">' + statusPill(a.statusApproval) + '</div></div>';
+    hero = '<div class="det-hero is-single-photo">' + evidenceMarkup + '</div>';
   } else {
-    hero = '<div class="det-hero is-status-only"><div class="det-pill">' + statusPill(a.statusApproval) + '</div><div class="det-hero-empty-note">Foto bukti tidak tersedia.</div></div>';
+    hero = '<div class="det-hero is-status-only"><div class="det-hero-empty-note">Foto bukti tidak tersedia.</div></div>';
   }
   var tlHtml = '';
   var managerName = a.managerName || a.approvedByManager || 'atasan langsung';
@@ -18514,7 +18658,7 @@ function renderAbsenDetail(a, fromAppr, replaceHistory) {
   var locationHtml = (a.latitude != null && a.longitude != null)
     ? '<div class="det-row"><small>Lokasi</small><div><b>' + esc(locationStatus || 'Lokasi belum dapat diverifikasi') + '</b></div>' + (locationAddress && !attendanceAreaCodeOf(a) ? '<div class="sub">Alamat GPS: ' + esc(locationAddress) + '</div>' : '') + '<a href="https://www.google.com/maps?q=' + encodeURIComponent(a.latitude) + ',' + encodeURIComponent(a.longitude) + '" target="_blank" rel="noopener noreferrer">Lihat peta</a></div>'
     : '';
-  $('adetBody').innerHTML = hero + '<div class="det-body"><div class="req-item" style="padding:0 0 14px;border:none"><div class="req-ava"' + faceWrap(a.nik, a.nama, faceVerOf(a.nik)) + '>' + avaInner(a.nik, a.nama, faceVerOf(a.nik)) + '</div><div class="req-body"><b style="font-size:17px">' + esc(a.nama) + '</b><div class="sub">' + esc(submittedAt) + '</div></div></div><div class="det-row"><small>Pengajuan presensi online</small><div><b>' + esc(tglID(a.tanggal)) + '</b></div><div style="color:#555">' + esc(a.tipe === 'MASUK' ? 'Clock In' : 'Clock Out') + ': ' + (a.jam || '').slice(0, 5) + '</div></div><div class="det-row"><small>Alasan</small><div>' + esc(alasan) + '</div></div>' + locationHtml + '<div class="det-row"><small>Status pengajuan</small><div class="tl">' + tlHtml + '</div></div><div class="field" id="adNoteWrap" style="' + (canAct ? '' : 'display:none') + '"><label>Catatan (opsional)</label><input id="adNote" placeholder="Catatan keputusan"></div>' + (canAct ? '<div class="det-actions"><button class="btn btn-att-approve" onclick="actAbsen(\'' + a.id + '\',true)">Setujui</button><button class="btn btn-att-reject" onclick="actAbsen(\'' + a.id + '\',false)">Tolak</button></div>' : '') + '</div>';
+  $('adetBody').innerHTML = hero + '<div class="det-body"><div class="det-status-bar"><div class="det-pill">' + statusPill(a.statusApproval) + '</div></div><div class="req-item" style="padding:0 0 14px;border:none"><div class="req-ava"' + faceWrap(a.nik, a.nama, faceVerOf(a.nik)) + '>' + avaInner(a.nik, a.nama, faceVerOf(a.nik)) + '</div><div class="req-body"><b style="font-size:17px">' + esc(a.nama) + '</b><div class="sub">' + esc(submittedAt) + '</div></div></div><div class="det-row"><small>Pengajuan presensi online</small><div><b>' + esc(tglID(a.tanggal)) + '</b></div><div style="color:#555">' + esc(a.tipe === 'MASUK' ? 'Clock In' : 'Clock Out') + ': ' + (a.jam || '').slice(0, 5) + '</div></div><div class="det-row"><small>Alasan</small><div>' + esc(alasan) + '</div></div>' + locationHtml + '<div class="det-row"><small>Status pengajuan</small><div class="tl">' + tlHtml + '</div></div><div class="field" id="adNoteWrap" style="' + (canAct ? '' : 'display:none') + '"><label>Catatan (opsional)</label><input id="adNote" placeholder="Catatan keputusan"></div>' + (canAct ? '<div class="det-actions"><button class="btn btn-att-approve" onclick="actAbsen(\'' + a.id + '\',true)">Setujui</button><button class="btn btn-att-reject" onclick="actAbsen(\'' + a.id + '\',false)">Tolak</button></div>' : '') + '</div>';
   $('adetBody').dataset.attendanceId = String(a.id || '');
   go('s-adet', replaceHistory ? 'replace' : undefined);
   hydrateFaces();
@@ -19495,7 +19639,7 @@ function downloadAppHtml() {
     position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(20px);
     background: #14352A; color: #fff; padding: 11px 20px; border-radius: 12px;
     font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none;
-    transition: all .25s ease; z-index: 1200; box-shadow: 0 12px 30px rgba(0,0,0,.25);
+    transition: all .25s ease; z-index: 10120; box-shadow: 0 12px 30px rgba(0,0,0,.25);
   }
   .rk-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 
@@ -21653,6 +21797,13 @@ function downloadAppHtml() {
           closeManageTimeOffModal();
           return;
         }
+        var modalEdit = ev.target.closest ? ev.target.closest('[data-rk-manage-modal-edit]') : null;
+        if (modalEdit) {
+          var editId = modalEdit.getAttribute('data-rk-manage-modal-edit') || '';
+          closeManageTimeOffModal();
+          pickManageTimeOffToForm(editId);
+          return;
+        }
         var modalDel = ev.target.closest ? ev.target.closest('[data-rk-manage-modal-delete]') : null;
         if (modalDel) {
           var delId = modalDel.getAttribute('data-rk-manage-modal-delete') || '';
@@ -21675,9 +21826,17 @@ function downloadAppHtml() {
     var empIdRow = String(row.employee_id || row.nik || adminManageUI.nik || '').trim();
     var empOpt = (adminManageUI.employees || []).find(function (x) { return String(x.nik || '').trim() === empIdRow; });
     var empName = empOpt ? ((empOpt.nama || empOpt.nik) + ' (' + empOpt.nik + ')') : (String(row.nama || row.employee_name || '') + (empIdRow ? ' (' + empIdRow + ')' : ''));
-    var attachHtml = info.attachment
-      ? '<a href="' + escH(info.attachment) + '" target="_blank" rel="noopener" style="color:#007850;font-weight:700;text-decoration:underline">Lihat Lampiran</a>'
-      : '—';
+    var attachHtml = '—';
+    if (info.attachment) {
+      if (/^(https?:|data:|blob:)/i.test(info.attachment)) {
+        attachHtml = '<a href="' + escH(info.attachment) + '" target="_blank" rel="noopener" style="color:#007850;font-weight:700;text-decoration:underline">Lihat Lampiran</a>';
+      } else {
+        attachHtml = '<a id="rkManageToAttLink" href="#" target="_blank" rel="noopener" style="color:#007850;font-weight:700;text-decoration:underline;pointer-events:none;opacity:.6">Memuat tautan…</a>';
+      }
+    }
+    var editFoot = desktopRole() === 'SUPERADMIN'
+      ? '<button type="button" class="rk-manage-pick" data-rk-manage-modal-edit="' + escH(info.id) + '">Ubah Data Ini</button>'
+      : '';
     var deleteFoot = desktopRole() === 'SUPERADMIN'
       ? '<button type="button" class="rk-manage-delete" data-rk-manage-modal-delete="' + escH(info.id) + '">Hapus Pengajuan Ini</button>'
       : '';
@@ -21698,8 +21857,23 @@ function downloadAppHtml() {
         '<div><dt>Ringkasan Status</dt><dd>' + escH(info.statusLabel) + '</dd></div>' +
         '</dl>' +
         '<div class="rk-manage-reason-box"><b>Alasan Pengajuan</b><p>' + escH(info.reasonText) + '</p></div>' +
+        (info.cancelReason ? '<div class="rk-manage-reason-box"><b>Alasan Pembatalan</b><p>' + escH(info.cancelReason) + '</p></div>' : '') +
         '<div class="rk-manage-reason-box"><b>Catatan Atasan & HR</b><p>Atasan: ' + escH(info.managerNote) + '\nHR: ' + escH(info.hrNote) + '</p></div>' +
-        '<div class="rk-manage-modal-foot"><button type="button" class="rk-btn ghost" data-rk-manage-timeoff-close="1">Tutup</button>' + deleteFoot + '</div>';
+        '<div class="rk-manage-modal-foot"><button type="button" class="rk-btn ghost" data-rk-manage-timeoff-close="1">Tutup</button>' + editFoot + deleteFoot + '</div>';
+    }
+    if (info.attachment && !/^(https?:|data:|blob:)/i.test(info.attachment) && typeof resolveEvidenceDisplayUrl === 'function') {
+      resolveEvidenceDisplayUrl(info.attachment).then(function (signedUrl) {
+        var link = document.getElementById('rkManageToAttLink');
+        if (link && signedUrl) {
+          link.href = signedUrl;
+          link.textContent = 'Lihat Lampiran';
+          link.style.pointerEvents = '';
+          link.style.opacity = '';
+        }
+      }).catch(function () {
+        var link = document.getElementById('rkManageToAttLink');
+        if (link) { link.textContent = 'Lampiran tersimpan (gagal memuat tautan)'; }
+      });
     }
     shade.dataset.requestId = info.id;
     shade.classList.add('on');
@@ -22423,7 +22597,7 @@ function downloadAppHtml() {
       return;
     }
     root.innerHTML = '<section class="rk-card rk-admin-manage-card">' +
-      '<div class="rk-section-head"><div><h2>Manajemen Data</h2></div><span class="rk-manage-role">' + (desktopRole() === 'SUPERADMIN' ? 'SUPERADMIN · Kelola & Hapus' : desktopRole() + ' · Hanya lihat') + '</span></div>' +
+      '<div class="rk-section-head"><div><h2>Manajemen Data</h2></div><span class="rk-manage-role">' + (desktopRole() === 'SUPERADMIN' ? 'SUPERADMIN · Kelola, Edit & Hapus' : desktopRole() + ' · Hanya lihat') + '</span></div>' +
       '<div class="rk-manage-toolbar">' +
         '<label><span>Tanggal Mulai</span><input id="rkManageStart" class="rk-in" type="date" value="' + escH(adminManageUI.startDate) + '"></label>' +
         '<label><span>Tanggal Selesai</span><input id="rkManageEnd" class="rk-in" type="date" value="' + escH(adminManageUI.endDate) + '"></label>' +
@@ -22475,6 +22649,34 @@ function downloadAppHtml() {
           }
           adminManageUI.selectedIds = Object.create(null);
           loadAdminManageRecords();
+        } else if (ev.target.id === 'rkToAdjustKode' || ev.target.id === 'rkToAdjustOutsideSick') {
+          syncManageTimeOffFormState();
+        } else if (ev.target.id === 'rkToAdjustStart' || ev.target.id === 'rkToAdjustEnd') {
+          var sVal = String((document.getElementById('rkToAdjustStart') || {}).value || '');
+          var eVal = String((document.getElementById('rkToAdjustEnd') || {}).value || '');
+          if (ev.target.id === 'rkToAdjustStart' && sVal && eVal && eVal < sVal && document.getElementById('rkToAdjustEnd')) {
+            document.getElementById('rkToAdjustEnd').value = sVal;
+            eVal = sVal;
+          }
+          if (sVal && eVal) {
+            var calcDays = rhComputeTimeOffDaysInclusive(sVal, eVal);
+            var daysInp = document.getElementById('rkToAdjustDays');
+            if (daysInp && calcDays > 0) daysInp.value = String(calcDays);
+          }
+        }
+      });
+      root.addEventListener('submit', async function (ev) {
+        var form = ev.target;
+        if (!form || !form.id) return;
+        if (form.id === 'rkAttendanceAdjustForm') {
+          ev.preventDefault();
+          await adminSaveAttendanceAdjustment();
+        } else if (form.id === 'rkTimeOffAdjustForm') {
+          ev.preventDefault();
+          await adminSaveTimeOffAdjustment();
+        } else if (form.id === 'rkReimAdjustForm') {
+          ev.preventDefault();
+          await adminSaveReimbursementAdjustment();
         }
       });
       root.addEventListener('click', async function (ev) {
@@ -22512,9 +22714,46 @@ function downloadAppHtml() {
             if (document.getElementById('rkAdjustMode')) document.getElementById('rkAdjustMode').value = meta.mode || 'REGULER';
             if (document.getElementById('rkAdjustStatus')) document.getElementById('rkAdjustStatus').value = ['VALID', 'PENDING_ATASAN', 'PENDING_HR', 'DITOLAK'].indexOf(parsedStatus) >= 0 ? parsedStatus : '';
             if (document.getElementById('rkAdjustNote')) document.getElementById('rkAdjustNote').value = meta.cleanNote || '';
+            setManageFormFeedback('rkAttendanceAdjustForm', '', '');
             document.getElementById('rkAdjustReason').focus();
             form.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
+          return;
+        }
+        var toPick = ev.target.closest ? ev.target.closest('[data-rk-to-pick]') : null;
+        if (toPick) {
+          ev.preventDefault();
+          pickManageTimeOffToForm(toPick.getAttribute('data-id') || '');
+          return;
+        }
+        var toClear = ev.target.closest ? ev.target.closest('[data-rk-to-adjust-clear]') : null;
+        if (toClear) {
+          ev.preventDefault();
+          resetManageTimeOffForm();
+          return;
+        }
+        var toSubmit = ev.target.closest ? ev.target.closest('[data-rk-to-adjust-submit]') : null;
+        if (toSubmit) {
+          ev.preventDefault();
+          await adminSaveTimeOffAdjustment();
+          return;
+        }
+        var reimPick = ev.target.closest ? ev.target.closest('[data-rk-reim-pick]') : null;
+        if (reimPick) {
+          ev.preventDefault();
+          pickManageReimToForm(reimPick.getAttribute('data-id') || '');
+          return;
+        }
+        var reimClear = ev.target.closest ? ev.target.closest('[data-rk-reim-adjust-clear]') : null;
+        if (reimClear) {
+          ev.preventDefault();
+          resetManageReimForm();
+          return;
+        }
+        var reimSubmit = ev.target.closest ? ev.target.closest('[data-rk-reim-adjust-submit]') : null;
+        if (reimSubmit) {
+          ev.preventDefault();
+          await adminSaveReimbursementAdjustment();
           return;
         }
         var submitAdjust = ev.target.closest ? ev.target.closest('[data-rk-adjust-submit]') : null;
@@ -22788,6 +23027,7 @@ function downloadAppHtml() {
           '<label>Status Validasi<select id="rkAdjustStatus" class="rk-in"><option value="">Default / Tetap</option><option value="VALID">VALID</option><option value="PENDING_ATASAN">PENDING_ATASAN</option><option value="PENDING_HR">PENDING_HR</option><option value="DITOLAK">DITOLAK</option></select></label>' +
           '<label class="rk-adjustment-reason">Catatan Presensi (opsional)<input id="rkAdjustNote" class="rk-in" type="text"></label>' +
           '<label class="rk-adjustment-reason">Alasan penyesuaian (Audit Log)<textarea id="rkAdjustReason" class="rk-in" rows="2" minlength="8" placeholder="Minimal 8 karakter" required></textarea></label>' +
+          '<div class="rk-manage-form-msg" data-rk-form-msg="1" role="status" aria-live="polite"></div>' +
           '<div class="rk-adjustment-actions"><button type="button" class="rk-btn ghost" data-rk-adjust-clear>Reset</button><button type="button" class="rk-btn" data-rk-adjust-submit>Simpan Penyesuaian</button></div>' +
           '</form>';
         if (!rows.length) html += '<div class="rk-empty">Belum ada catatan presensi pada rentang ini.</div>';
@@ -22823,8 +23063,61 @@ function downloadAppHtml() {
           if (document.getElementById('rkAdjustStatus')) document.getElementById('rkAdjustStatus').value = '';
           if (document.getElementById('rkAdjustNote')) document.getElementById('rkAdjustNote').value = '';
           document.getElementById('rkAdjustReason').value = '';
+          setManageFormFeedback('rkAttendanceAdjustForm', '', '');
         });
         return;
+      }
+      if (adminManageUI.tab === 'timeoff' && desktopRole() === 'SUPERADMIN') {
+        var toEmpOpts = '<option value="">-- Pilih Karyawan Target --</option>' + (adminManageUI.employees || []).map(function (x) {
+          return '<option value="' + escH(x.nik) + '"' + (String(x.nik) === nik ? ' selected' : '') + '>' + escH((x.nama || x.nik) + ' (' + x.nik + ')') + '</option>';
+        }).join('');
+        var toDelOpts = '<option value="">Tanpa Delegasi</option>' + (adminManageUI.employees || []).map(function (x) {
+          return '<option value="' + escH(x.nik) + '">' + escH((x.nama || x.nik) + ' (' + x.nik + ')') + '</option>';
+        }).join('');
+        var toMasterOpts = timeOffAttachMasterList().map(function (m) {
+          return '<option value="' + escH(m.kode) + '">' + escH(m.kode + ' — ' + m.keterangan) + '</option>';
+        }).join('');
+        var toAreaOpts = '<option value="">—</option><option value="Area 1">Area 1</option><option value="Area 2">Area 2</option><option value="Area 3">Area 3</option><option value="Area 4">Area 4</option><option value="Area Lain">Area Lain</option>';
+        var toStatusOpts = '<option value="PENDING">PENDING</option><option value="DISETUJUI">DISETUJUI</option><option value="DITOLAK">DITOLAK</option><option value="DIBATALKAN">DIBATALKAN</option>';
+        html += '<form id="rkTimeOffAdjustForm" class="rk-adjustment-form" style="margin-bottom:14px">' +
+          '<input type="hidden" id="rkToAdjustId" value="">' +
+          '<label>Karyawan<select id="rkToAdjustEmployee" class="rk-in" required>' + toEmpOpts + '</select></label>' +
+          '<label>Aksi<select id="rkToAdjustAction" class="rk-in"><option value="INSERT">Tambah Time Off</option><option value="UPDATE">Ubah data Time Off</option></select></label>' +
+          '<label>Jenis Cuti / Izin<select id="rkToAdjustKode" class="rk-in" required>' + toMasterOpts + '</select></label>' +
+          '<label>Total Hari<input id="rkToAdjustDays" class="rk-in" type="number" min="1" max="366" value="1" required></label>' +
+          '<label>Tanggal Mulai<input id="rkToAdjustStart" class="rk-in" type="date" required></label>' +
+          '<label>Tanggal Selesai<input id="rkToAdjustEnd" class="rk-in" type="date" required></label>' +
+          '<label>Status Atasan<select id="rkToAdjustStatusAtasan" class="rk-in">' + toStatusOpts + '</select></label>' +
+          '<label>Status HR<select id="rkToAdjustStatusHr" class="rk-in">' + toStatusOpts + '</select></label>' +
+          '<label>Delegasi Pekerjaan<select id="rkToAdjustDelegate" class="rk-in">' + toDelOpts + '</select></label>' +
+          '<label>Sakit Dinas Luar (SDR)<select id="rkToAdjustOutsideSick" class="rk-in" disabled><option value="TIDAK">Tidak</option><option value="YA">Ya</option></select></label>' +
+          '<label>Area Sakit (SDR)<select id="rkToAdjustAreaSakit" class="rk-in" disabled>' + toAreaOpts + '</select></label>' +
+          '<label>Alasan Pengajuan<input id="rkToAdjustAlasan" class="rk-in" type="text" placeholder="Keterangan pengajuan"></label>' +
+          '<label>Catatan Atasan (opsional)<input id="rkToAdjustNoteAtasan" class="rk-in" type="text"></label>' +
+          '<label>Catatan HR (opsional)<input id="rkToAdjustNoteHr" class="rk-in" type="text"></label>' +
+          '<label class="rk-adjustment-reason">Alasan penyesuaian (Audit Log)<textarea id="rkToAdjustReason" class="rk-in" rows="2" minlength="8" placeholder="Minimal 8 karakter" required></textarea></label>' +
+          '<div class="rk-manage-form-msg" data-rk-form-msg="1" role="status" aria-live="polite"></div>' +
+          '<div class="rk-adjustment-actions"><button type="button" class="rk-btn ghost" data-rk-to-adjust-clear="1">Reset</button><button type="button" class="rk-btn" data-rk-to-adjust-submit="1">Simpan Penyesuaian</button></div>' +
+          '</form>';
+      } else if (adminManageUI.tab === 'reimbursement' && desktopRole() === 'SUPERADMIN') {
+        var rmEmpOpts = '<option value="">-- Pilih Karyawan Target --</option>' + (adminManageUI.employees || []).map(function (x) {
+          return '<option value="' + escH(x.nik) + '"' + (String(x.nik) === nik ? ' selected' : '') + '>' + escH((x.nama || x.nik) + ' (' + x.nik + ')') + '</option>';
+        }).join('');
+        html += '<form id="rkReimAdjustForm" class="rk-adjustment-form" style="margin-bottom:14px">' +
+          '<input type="hidden" id="rkReimAdjustId" value="">' +
+          '<label>Karyawan<select id="rkReimAdjustEmployee" class="rk-in" required>' + rmEmpOpts + '</select></label>' +
+          '<label>Aksi<select id="rkReimAdjustAction" class="rk-in"><option value="INSERT">Tambah Reimbursement</option><option value="UPDATE">Ubah data Reimbursement</option></select></label>' +
+          '<label>Kategori<select id="rkReimAdjustCategory" class="rk-in"><option value="ENTERTAIN">Entertain</option><option value="TRANSPORT">Transport</option></select></label>' +
+          '<label>Tanggal Pengeluaran<input id="rkReimAdjustDate" class="rk-in" type="date" required></label>' +
+          '<label>Nominal (Rp)<input id="rkReimAdjustAmount" class="rk-in" type="number" min="1" step="100" placeholder="50000" required></label>' +
+          '<label>Status<select id="rkReimAdjustStatus" class="rk-in"><option value="PENDING_ATASAN">PENDING ATASAN</option><option value="PENDING_HR">PENDING HR</option><option value="DISETUJUI">DISETUJUI</option><option value="DITOLAK_ATASAN">DITOLAK ATASAN</option><option value="DITOLAK_HR">DITOLAK HR</option><option value="DIBATALKAN">DIBATALKAN</option></select></label>' +
+          '<label>Catatan Pengajuan<input id="rkReimAdjustNote" class="rk-in" type="text" maxlength="1000" placeholder="Keterangan transaksi"></label>' +
+          '<label>Catatan Atasan (opsional)<input id="rkReimAdjustMgrNote" class="rk-in" type="text" maxlength="500"></label>' +
+          '<label>Catatan HR (opsional)<input id="rkReimAdjustHrNote" class="rk-in" type="text" maxlength="500"></label>' +
+          '<label class="rk-adjustment-reason">Alasan penyesuaian (Audit Log)<textarea id="rkReimAdjustReason" class="rk-in" rows="2" minlength="8" placeholder="Minimal 8 karakter" required></textarea></label>' +
+          '<div class="rk-manage-form-msg" data-rk-form-msg="1" role="status" aria-live="polite"></div>' +
+          '<div class="rk-adjustment-actions"><button type="button" class="rk-btn ghost" data-rk-reim-adjust-clear="1">Reset</button><button type="button" class="rk-btn" data-rk-reim-adjust-submit="1">Simpan Penyesuaian</button></div>' +
+          '</form>';
       }
       if (!rows.length) {
         html += '<div class="rk-empty">Tidak ada data pada rentang tanggal & filter ini.</div>';
@@ -22847,6 +23140,7 @@ function downloadAppHtml() {
           var info = rhFormatManageTimeOffRow(row);
           var isSel = !!(info.id && adminManageUI.selectedIds && adminManageUI.selectedIds[info.id]);
           var reqTime24 = typeof window.rhFormatTime24 === 'function' ? window.rhFormatTime24(info.requestedTime || '') : info.requestedTime;
+          var pickBtn = desktopRole() === 'SUPERADMIN' ? '<button type="button" class="rk-manage-pick" data-rk-to-pick="1" data-id="' + escH(info.id) + '">Pilih</button>' : '';
           html += '<tr class="rk-manage-row-click' + (isSel ? ' rk-manage-row-selected' : '') + '" data-rk-manage-timeoff-id="' + escH(info.id) + '">' +
             manageSelectCellTd(info.id) +
             '<td><b>' + escH(empInfo.nama) + '</b><small class="rk-manage-subline">' + escH(empInfo.nik) + '</small></td>' +
@@ -22855,17 +23149,20 @@ function downloadAppHtml() {
             '<td>' + escH(info.periodLabel) + '</td>' +
             '<td>' + escH(info.durationLabel) + '</td>' +
             '<td>' + escH(info.statusLabel) + '</td>' +
-            '<td><div class="rk-manage-actions"><button type="button" class="rk-manage-detail-btn" data-rk-manage-timeoff-detail="' + escH(info.id) + '">Detail</button>' + manageDeleteButton('timeoff', info.id) + '</div></td>' +
+            '<td><div class="rk-manage-actions"><button type="button" class="rk-manage-detail-btn" data-rk-manage-timeoff-detail="' + escH(info.id) + '">Detail</button>' + pickBtn + manageDeleteButton('timeoff', info.id) + '</div></td>' +
             '</tr>';
         });
         html += '</tbody></table></div>';
       } else if (adminManageUI.tab === 'reimbursement') {
-        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr>' + manageSelectHeaderTh() + '<th>Karyawan</th><th>Tanggal</th><th>Kategori</th><th>Nominal</th><th>Status</th><th>Lampiran</th><th>Aksi</th></tr></thead><tbody>';
+        html += '<div class="rk-manage-table-wrap"><table class="rk-manage-table"><thead><tr>' + manageSelectHeaderTh() + '<th>Karyawan</th><th>Tanggal</th><th>Kategori &amp; Catatan</th><th>Nominal</th><th>Status</th><th>Lampiran</th><th>Aksi</th></tr></thead><tbody>';
         rows.forEach(function (row) {
           var empInfo = manageEmployeeLabel(nik, row);
           var rowId = String(row.id || '').trim();
           var rowSelCls = (rowId && adminManageUI.selectedIds && adminManageUI.selectedIds[rowId]) ? ' class="rk-manage-row-selected"' : '';
-          html += '<tr' + rowSelCls + '>' + manageSelectCellTd(rowId) + '<td><b>' + escH(empInfo.nama) + '</b><small class="rk-manage-subline">' + escH(empInfo.nik) + '</small></td><td>' + escH(manageDate(row.request_date)) + '</td><td>' + escH(row.category || '—') + '</td><td>' + escH(manageMoney(row.amount)) + '</td><td>' + escH(String(row.status || '—').replace(/_/g, ' ')) + '</td><td>' + (row.has_attachment ? 'Ada' : '—') + '</td><td>' + manageDeleteButton('reimbursement', row.id) + '</td></tr>';
+          var reimPres = typeof reimbursementStatusPresentation === 'function' ? reimbursementStatusPresentation(row) : { text: String(row.status || '—').replace(/_/g, ' ') };
+          var noteText = String(row.note || '').trim();
+          var pickBtn = desktopRole() === 'SUPERADMIN' ? '<button type="button" class="rk-manage-pick" data-rk-reim-pick="1" data-id="' + escH(rowId) + '">Pilih</button>' : '';
+          html += '<tr' + rowSelCls + '>' + manageSelectCellTd(rowId) + '<td><b>' + escH(empInfo.nama) + '</b><small class="rk-manage-subline">' + escH(empInfo.nik) + '</small></td><td>' + escH(manageDate(row.request_date)) + '</td><td><b>' + escH(row.category || '—') + '</b>' + (noteText ? '<span class="rk-manage-reason-clip" title="' + escH(noteText) + '">' + escH(noteText) + '</span>' : '') + '</td><td>' + escH(manageMoney(row.amount)) + '</td><td>' + escH(reimPres.text || String(row.status || '—').replace(/_/g, ' ')) + '</td><td>' + (row.has_attachment ? 'Ada' : '—') + '</td><td><div class="rk-manage-actions">' + pickBtn + manageDeleteButton('reimbursement', row.id) + '</div></td></tr>';
         });
         html += '</tbody></table></div>';
       } else if (adminManageUI.tab === 'checkpoint') {
@@ -22900,6 +23197,7 @@ function downloadAppHtml() {
         html += '</tbody></table></div>';
       }
       content.innerHTML = html;
+      if (adminManageUI.tab === 'timeoff') syncManageTimeOffFormState();
       rhAttachTableSearch('rkManageSearch', function () { return content.querySelector('.rk-manage-table'); }, { onQuery: function (q) { adminManageUI.q = q; } });
       syncManageSelectionUI(document.getElementById('rkp-manage'));
     } catch (e) {
@@ -22925,8 +23223,133 @@ function downloadAppHtml() {
     mEl.addEventListener('change', sync);
     sync();
   }
+  var _rhManageConfirmResolver = null;
+  function rhManageConfirm(opts) {
+    var cfg = opts && typeof opts === 'object' ? opts : { message: String(opts || 'Lanjutkan tindakan ini?') };
+    var titleText = String(cfg.title || 'Konfirmasi Tindakan');
+    var messageText = String(cfg.message || 'Lanjutkan tindakan ini?');
+    var confirmLabel = String(cfg.confirmLabel || 'Ya, Lanjutkan');
+    var cancelLabel = String(cfg.cancelLabel || 'Batal');
+    var isDanger = !!cfg.danger;
+    if (typeof _rhManageConfirmResolver === 'function') {
+      try { _rhManageConfirmResolver(false); } catch (ePrev) {}
+      _rhManageConfirmResolver = null;
+    }
+    var shade = document.getElementById('rkManageConfirmShade');
+    if (!shade) {
+      shade = document.createElement('div');
+      shade.id = 'rkManageConfirmShade';
+      shade.className = 'rk-manage-modal-shade rk-manage-confirm-shade';
+      shade.innerHTML = '<section class="rk-manage-modal rk-manage-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="rkManageConfirmTitle">' +
+        '<h3 id="rkManageConfirmTitle"></h3>' +
+        '<p id="rkManageConfirmMsg"></p>' +
+        '<div class="rk-manage-confirm-foot">' +
+          '<button type="button" class="rk-manage-confirm-cancel" data-rk-confirm-cancel="1"></button>' +
+          '<button type="button" class="rk-manage-confirm-ok" data-rk-confirm-ok="1"></button>' +
+        '</div>' +
+      '</section>';
+      document.body.appendChild(shade);
+    }
+    var titleEl = document.getElementById('rkManageConfirmTitle');
+    var msgEl = document.getElementById('rkManageConfirmMsg');
+    var okBtn = shade.querySelector('[data-rk-confirm-ok]');
+    var cancelBtn = shade.querySelector('[data-rk-confirm-cancel]');
+    if (titleEl) titleEl.textContent = titleText;
+    if (msgEl) msgEl.textContent = messageText;
+    if (okBtn) {
+      okBtn.textContent = confirmLabel;
+      okBtn.classList.toggle('is-danger', isDanger);
+    }
+    if (cancelBtn) cancelBtn.textContent = cancelLabel;
+    shade.classList.add('on');
+    return new Promise(function (resolve) {
+      var settled = false;
+      function finish(val) {
+        if (settled) return;
+        settled = true;
+        if (_rhManageConfirmResolver === finish) _rhManageConfirmResolver = null;
+        shade.classList.remove('on');
+        shade.removeEventListener('click', onShadeClick);
+        document.removeEventListener('keydown', onKeyDown, true);
+        resolve(!!val);
+      }
+      function onShadeClick(ev) {
+        if (ev.target === shade || (ev.target.closest && ev.target.closest('[data-rk-confirm-cancel]'))) {
+          ev.preventDefault();
+          finish(false);
+        } else if (ev.target.closest && ev.target.closest('[data-rk-confirm-ok]')) {
+          ev.preventDefault();
+          finish(true);
+        }
+      }
+      function onKeyDown(ev) {
+        if (!shade.classList.contains('on')) return;
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          finish(false);
+        }
+      }
+      _rhManageConfirmResolver = finish;
+      shade.addEventListener('click', onShadeClick);
+      document.addEventListener('keydown', onKeyDown, true);
+      setTimeout(function () { try { if (okBtn) okBtn.focus(); } catch (eFoc) {} }, 10);
+    });
+  }
+  function setManageFormFeedback(formId, message, tone) {
+    var form = formId ? document.getElementById(formId) : null;
+    if (!form) return;
+    var box = form.querySelector('[data-rk-form-msg]');
+    if (!box) return;
+    var msg = String(message || '').trim();
+    box.classList.remove('is-error', 'is-ok');
+    box.textContent = msg;
+    if (!msg) return;
+    box.classList.add(tone === 'ok' ? 'is-ok' : 'is-error');
+  }
+  function focusManageField(fieldId) {
+    var el = fieldId ? document.getElementById(fieldId) : null;
+    if (!el) return;
+    try { el.focus(); } catch (e) {}
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e2) {}
+  }
+  function applyManageSavedDateRange(minIso, maxIso) {
+    var minS = String(minIso || '').slice(0, 10);
+    var maxS = String(maxIso || minS).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(minS) || !/^\d{4}-\d{2}-\d{2}$/.test(maxS)) return;
+    var curStart = String(adminManageUI.startDate || minS).slice(0, 10);
+    var curEnd = String(adminManageUI.endDate || maxS).slice(0, 10);
+    var nextStart = minS < curStart ? minS : curStart;
+    var nextEnd = maxS > curEnd ? maxS : curEnd;
+    function parseUtc(iso) {
+      var p = iso.split('-').map(Number);
+      return Date.UTC(p[0], p[1] - 1, p[2]);
+    }
+    function fmtUtc(ms) {
+      return new Date(ms).toISOString().slice(0, 10);
+    }
+    var diffDays = Math.round((parseUtc(nextEnd) - parseUtc(nextStart)) / 86400000);
+    if (diffDays > 400) {
+      if (minS < curStart) {
+        nextEnd = fmtUtc(parseUtc(nextStart) + 400 * 86400000);
+        if (nextEnd < maxS) nextEnd = maxS;
+      } else {
+        nextStart = fmtUtc(parseUtc(nextEnd) - 400 * 86400000);
+        if (nextStart > minS) nextStart = minS;
+      }
+      if (Math.round((parseUtc(nextEnd) - parseUtc(nextStart)) / 86400000) > 400) {
+        nextStart = minS;
+        nextEnd = maxS;
+      }
+    }
+    adminManageUI.startDate = nextStart;
+    adminManageUI.endDate = nextEnd;
+    var sEl = document.getElementById('rkManageStart'); if (sEl) sEl.value = nextStart;
+    var eEl = document.getElementById('rkManageEnd'); if (eEl) eEl.value = nextEnd;
+  }
   async function adminSaveAttendanceAdjustment() {
     if (desktopRole() !== 'SUPERADMIN') { rkToast('Hanya Superadmin yang dapat menyesuaikan data absensi.'); return; }
+    setManageFormFeedback('rkAttendanceAdjustForm', '', '');
     var empEl = document.getElementById('rkAdjustEmployee'), actionEl = document.getElementById('rkAdjustAction'), idEl = document.getElementById('rkAdjustAttendanceId'), dateEl = document.getElementById('rkAdjustDate'), typeEl = document.getElementById('rkAdjustType'), timeEl = document.getElementById('rkAdjustTime'), reasonEl = document.getElementById('rkAdjustReason');
     if (!actionEl || !dateEl || !typeEl || !timeEl || !reasonEl) return;
     bindAdjustTime24();
@@ -22940,9 +23363,12 @@ function downloadAppHtml() {
     var attMode = String((document.getElementById('rkAdjustMode') || {}).value || 'REGULER').toUpperCase();
     var statusVal = String((document.getElementById('rkAdjustStatus') || {}).value || '').trim();
     var noteRaw = String((document.getElementById('rkAdjustNote') || {}).value || '').replace(/\[\[RHAREA=[^\]]+\]\]/gi, '').replace(/\[\[RHATT=[^\]]+\]\]/gi, '').trim();
-    if (!targetNik || !date || !tm || reason.length < 8) { rkToast('Lengkapi karyawan, tanggal, jam, dan alasan minimal 8 karakter.'); return; }
-    if (action === 'UPDATE' && !String(idEl.value || '')) { rkToast('Pilih catatan presensi yang akan diubah terlebih dahulu.'); return; }
-    if (typeof window.rhIsValidAdjustmentDate === 'function' ? !window.rhIsValidAdjustmentDate(action, date, todayISO()) : (date > todayISO())) { rkToast('Tanggal absensi tidak boleh melebihi hari ini.'); return; }
+    if (!targetNik) { var m1 = 'Pilih karyawan target terlebih dahulu.'; setManageFormFeedback('rkAttendanceAdjustForm', m1, 'error'); rkToast(m1); focusManageField('rkAdjustEmployee'); return; }
+    if (!date) { var m2 = 'Isi tanggal presensi yang akan disesuaikan.'; setManageFormFeedback('rkAttendanceAdjustForm', m2, 'error'); rkToast(m2); focusManageField('rkAdjustDate'); return; }
+    if (!tm) { var m3 = 'Isi jam presensi dengan format 24 jam.'; setManageFormFeedback('rkAttendanceAdjustForm', m3, 'error'); rkToast(m3); focusManageField('rkAdjustHour'); return; }
+    if (reason.length < 8) { var m4 = 'Isi alasan penyesuaian (Audit Log) minimal 8 karakter.'; setManageFormFeedback('rkAttendanceAdjustForm', m4, 'error'); rkToast(m4); focusManageField('rkAdjustReason'); return; }
+    if (action === 'UPDATE' && !String(idEl.value || '')) { var m5 = 'Pilih catatan presensi yang akan diubah dari tabel terlebih dahulu.'; setManageFormFeedback('rkAttendanceAdjustForm', m5, 'error'); rkToast(m5); return; }
+    if (typeof window.rhIsValidAdjustmentDate === 'function' ? !window.rhIsValidAdjustmentDate(action, date, todayISO()) : (date > todayISO())) { var m6 = 'Tanggal absensi tidak boleh melebihi hari ini.'; setManageFormFeedback('rkAttendanceAdjustForm', m6, 'error'); rkToast(m6); focusManageField('rkAdjustDate'); return; }
     var areaCanonical = window.rhNormalizeAbsensiAreaValue ? window.rhNormalizeAbsensiAreaValue(areaVal) : (areaVal || null);
     var areaMarker = (areaVal && window.rhAttendanceAreaMarker) ? window.rhAttendanceAreaMarker(areaCanonical || areaVal) : '';
     var isOutside = outMode === 'DALAM_KANTOR' ? false : (outMode === 'LUAR_KANTOR' ? true : !!areaCanonical);
@@ -22952,7 +23378,12 @@ function downloadAppHtml() {
     if (noteRaw) noteParts.push(noteRaw);
     var finalNote = noteParts.join(' ').trim();
     var label = action === 'INSERT' ? 'menambahkan absensi' : 'menyesuaikan data absensi';
-    if (!confirm('Lanjutkan ' + label + ' untuk ' + targetNik + ' pada ' + date + '?')) return;
+    var confirmed = await rhManageConfirm({
+      title: action === 'INSERT' ? 'Konfirmasi Tambah Presensi' : 'Konfirmasi Penyesuaian Presensi',
+      message: 'Lanjutkan ' + label + ' untuk ' + targetNik + ' pada ' + date + ' (' + tm + ')?',
+      confirmLabel: 'Simpan Penyesuaian'
+    });
+    if (!confirmed) return;
     var submit = document.querySelector('[data-rk-adjust-submit]'); if (submit) { submit.disabled = true; submit.textContent = 'Menyimpan…'; }
     try {
       if (typeof window.rhRpc !== 'function') throw new Error('RPC broker tidak tersedia.');
@@ -22995,13 +23426,261 @@ function downloadAppHtml() {
         }
       }
       if (!result || result.ok === false) throw new Error(result && result.message || 'Penyesuaian tidak berhasil.');
-      rkToast(usedFallback ? 'Penyesuaian jam & catatan audit multi-faktor tersimpan.' : (result.message || 'Penyesuaian berhasil disimpan.'));
-      if (date < adminManageUI.startDate) { adminManageUI.startDate = date; var sEl = document.getElementById('rkManageStart'); if (sEl) sEl.value = date; }
-      if (date > adminManageUI.endDate) { adminManageUI.endDate = date; var eEl = document.getElementById('rkManageEnd'); if (eEl) eEl.value = date; }
+      var okMsg = usedFallback ? 'Penyesuaian jam & catatan audit multi-faktor tersimpan.' : (result.message || 'Penyesuaian berhasil disimpan.');
+      rkToast(okMsg);
+      applyManageSavedDateRange(date, date);
       try { if (window.rhClearReadCache) window.rhClearReadCache(); } catch (e) {}
       await loadAdminManageRecords();
-    } catch (e) { rkToast('Penyesuaian data gagal: ' + (e && e.message || e)); }
-    finally { if (submit) { submit.disabled = false; submit.textContent = 'Simpan Penyesuaian'; } }
+      setManageFormFeedback('rkAttendanceAdjustForm', okMsg, 'ok');
+    } catch (e) {
+      var errMsg = 'Penyesuaian data gagal: ' + (e && e.message || e);
+      setManageFormFeedback('rkAttendanceAdjustForm', errMsg, 'error');
+      rkToast(errMsg);
+    } finally {
+      if (submit) { submit.disabled = false; submit.textContent = 'Simpan Penyesuaian'; }
+    }
+  }
+
+  function ensureManageSelectOption(selEl, value, label) {
+    if (!selEl) return;
+    var val = String(value || '').trim();
+    if (!val) { selEl.value = ''; return; }
+    var targetUpper = val.toUpperCase();
+    var matched = Array.from(selEl.options || []).find(function (opt) {
+      return String(opt.value || '').trim().toUpperCase() === targetUpper;
+    });
+    if (matched) {
+      selEl.value = matched.value;
+      return;
+    }
+    var optEl = document.createElement('option');
+    optEl.value = val;
+    optEl.textContent = label ? (String(label).trim() + ' (' + val + ')') : val;
+    selEl.appendChild(optEl);
+    selEl.value = val;
+  }
+  function syncManageTimeOffFormState() {
+    var kodeEl = document.getElementById('rkToAdjustKode');
+    var outEl = document.getElementById('rkToAdjustOutsideSick');
+    var areaEl = document.getElementById('rkToAdjustAreaSakit');
+    if (!kodeEl || !outEl || !areaEl) return;
+    var isSdr = String(kodeEl.value || '').trim().toUpperCase() === 'SDR';
+    outEl.disabled = !isSdr;
+    if (!isSdr) {
+      outEl.value = 'TIDAK';
+      areaEl.value = '';
+      areaEl.disabled = true;
+      return;
+    }
+    var isOut = String(outEl.value || '').trim().toUpperCase() === 'YA';
+    areaEl.disabled = !isOut;
+    if (!isOut) areaEl.value = '';
+  }
+  function resetManageTimeOffForm() {
+    var form = document.getElementById('rkTimeOffAdjustForm');
+    if (!form) return;
+    if (document.getElementById('rkToAdjustId')) document.getElementById('rkToAdjustId').value = '';
+    if (document.getElementById('rkToAdjustAction')) document.getElementById('rkToAdjustAction').value = 'INSERT';
+    if (document.getElementById('rkToAdjustEmployee')) document.getElementById('rkToAdjustEmployee').value = adminManageUI.nik || '';
+    if (document.getElementById('rkToAdjustKode')) document.getElementById('rkToAdjustKode').selectedIndex = 0;
+    if (document.getElementById('rkToAdjustStart')) document.getElementById('rkToAdjustStart').value = '';
+    if (document.getElementById('rkToAdjustEnd')) document.getElementById('rkToAdjustEnd').value = '';
+    if (document.getElementById('rkToAdjustDays')) document.getElementById('rkToAdjustDays').value = '1';
+    if (document.getElementById('rkToAdjustStatusAtasan')) document.getElementById('rkToAdjustStatusAtasan').value = 'PENDING';
+    if (document.getElementById('rkToAdjustStatusHr')) document.getElementById('rkToAdjustStatusHr').value = 'PENDING';
+    if (document.getElementById('rkToAdjustDelegate')) document.getElementById('rkToAdjustDelegate').value = '';
+    if (document.getElementById('rkToAdjustOutsideSick')) document.getElementById('rkToAdjustOutsideSick').value = 'TIDAK';
+    if (document.getElementById('rkToAdjustAreaSakit')) document.getElementById('rkToAdjustAreaSakit').value = '';
+    if (document.getElementById('rkToAdjustAlasan')) document.getElementById('rkToAdjustAlasan').value = '';
+    if (document.getElementById('rkToAdjustNoteAtasan')) document.getElementById('rkToAdjustNoteAtasan').value = '';
+    if (document.getElementById('rkToAdjustNoteHr')) document.getElementById('rkToAdjustNoteHr').value = '';
+    if (document.getElementById('rkToAdjustReason')) document.getElementById('rkToAdjustReason').value = '';
+    setManageFormFeedback('rkTimeOffAdjustForm', '', '');
+    syncManageTimeOffFormState();
+  }
+  function pickManageTimeOffToForm(id) {
+    var row = (adminManageUI.timeoffRows || []).find(function (r) { return String(r.id || '') === String(id || ''); });
+    var form = document.getElementById('rkTimeOffAdjustForm');
+    if (!row || !form) { rkToast('Baris Time Off tidak ditemukan.'); return; }
+    var rowNik = String(row.employee_id || row.nik || '').trim();
+    var rowEmpName = String(row.nama || row.employee_name || '').trim();
+    var kode = String(row.kode_cuti || row.leave_code || row.kode || '').trim().toUpperCase();
+    var startDate = String(row.tanggal_mulai || row.start_date || '').slice(0, 10);
+    var endDate = String(row.tanggal_selesai || row.end_date || startDate).slice(0, 10);
+    var days = row.total_hari != null ? Number(row.total_hari) : rhComputeTimeOffDaysInclusive(startDate, endDate);
+    var sa = String(row.status_atasan || row.manager_status || 'PENDING').trim().toUpperCase();
+    var sh = String(row.status_hr || row.hr_status || 'PENDING').trim().toUpperCase();
+    var isOut = kode === 'SDR' && Boolean(row.dinas_luar_sakit || row.is_outside_sick);
+    var area = isOut ? String(row.area_sakit || row.outside_sick_area || '').trim() : '';
+    var delNik = String(row.delegate_to || row.delegasi_nik || '').trim();
+    var delName = String(row.delegate_name || row.delegasi_nama || '').trim();
+    document.getElementById('rkToAdjustId').value = String(row.id || '');
+    document.getElementById('rkToAdjustAction').value = 'UPDATE';
+    ensureManageSelectOption(document.getElementById('rkToAdjustEmployee'), rowNik, rowEmpName);
+    ensureManageSelectOption(document.getElementById('rkToAdjustKode'), kode, row.keterangan_cuti || kode);
+    if (document.getElementById('rkToAdjustStart')) document.getElementById('rkToAdjustStart').value = startDate;
+    if (document.getElementById('rkToAdjustEnd')) document.getElementById('rkToAdjustEnd').value = endDate;
+    if (document.getElementById('rkToAdjustDays')) document.getElementById('rkToAdjustDays').value = String(days > 0 ? days : 1);
+    if (document.getElementById('rkToAdjustStatusAtasan')) document.getElementById('rkToAdjustStatusAtasan').value = ['PENDING', 'DISETUJUI', 'DITOLAK', 'DIBATALKAN'].indexOf(sa) >= 0 ? sa : 'PENDING';
+    if (document.getElementById('rkToAdjustStatusHr')) document.getElementById('rkToAdjustStatusHr').value = ['PENDING', 'DISETUJUI', 'DITOLAK', 'DIBATALKAN'].indexOf(sh) >= 0 ? sh : 'PENDING';
+    ensureManageSelectOption(document.getElementById('rkToAdjustDelegate'), delNik, delName);
+    if (document.getElementById('rkToAdjustOutsideSick')) document.getElementById('rkToAdjustOutsideSick').value = isOut ? 'YA' : 'TIDAK';
+    syncManageTimeOffFormState();
+    if (document.getElementById('rkToAdjustAreaSakit')) document.getElementById('rkToAdjustAreaSakit').value = area;
+    if (document.getElementById('rkToAdjustAlasan')) document.getElementById('rkToAdjustAlasan').value = String(row.alasan || row.reason || '').trim();
+    if (document.getElementById('rkToAdjustNoteAtasan')) document.getElementById('rkToAdjustNoteAtasan').value = String(row.alasan_atasan || row.catatan_atasan || row.manager_note || '').trim();
+    if (document.getElementById('rkToAdjustNoteHr')) document.getElementById('rkToAdjustNoteHr').value = String(row.alasan_hr || row.catatan_hr || row.hr_note || '').trim();
+    setManageFormFeedback('rkTimeOffAdjustForm', '', '');
+    var reasonEl = document.getElementById('rkToAdjustReason');
+    if (reasonEl) reasonEl.focus();
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  async function adminSaveTimeOffAdjustment() {
+    if (desktopRole() !== 'SUPERADMIN') { rkToast('Hanya Superadmin yang dapat menyesuaikan data Time Off.'); return; }
+    setManageFormFeedback('rkTimeOffAdjustForm', '', '');
+    var payload = rhBuildTimeOffAdjustPayload({
+      action: (document.getElementById('rkToAdjustAction') || {}).value,
+      requestId: (document.getElementById('rkToAdjustId') || {}).value,
+      employeeId: (document.getElementById('rkToAdjustEmployee') || {}).value || adminManageUI.nik || '',
+      kodeCuti: (document.getElementById('rkToAdjustKode') || {}).value,
+      startDate: (document.getElementById('rkToAdjustStart') || {}).value,
+      endDate: (document.getElementById('rkToAdjustEnd') || {}).value,
+      totalHari: (document.getElementById('rkToAdjustDays') || {}).value,
+      alasan: (document.getElementById('rkToAdjustAlasan') || {}).value,
+      statusAtasan: (document.getElementById('rkToAdjustStatusAtasan') || {}).value,
+      statusHr: (document.getElementById('rkToAdjustStatusHr') || {}).value,
+      alasanAtasan: (document.getElementById('rkToAdjustNoteAtasan') || {}).value,
+      alasanHr: (document.getElementById('rkToAdjustNoteHr') || {}).value,
+      delegateTo: (document.getElementById('rkToAdjustDelegate') || {}).value,
+      dinasLuarSakit: String((document.getElementById('rkToAdjustOutsideSick') || {}).value || '') === 'YA',
+      areaSakit: (document.getElementById('rkToAdjustAreaSakit') || {}).value,
+      reason: (document.getElementById('rkToAdjustReason') || {}).value
+    });
+    if (!payload.employeeId) { var m1 = 'Pilih karyawan target terlebih dahulu.'; setManageFormFeedback('rkTimeOffAdjustForm', m1, 'error'); rkToast(m1); focusManageField('rkToAdjustEmployee'); return; }
+    if (!payload.kodeCuti) { var m2 = 'Pilih jenis cuti / izin.'; setManageFormFeedback('rkTimeOffAdjustForm', m2, 'error'); rkToast(m2); focusManageField('rkToAdjustKode'); return; }
+    if (!payload.startDate) { var m3 = 'Isi tanggal mulai Time Off.'; setManageFormFeedback('rkTimeOffAdjustForm', m3, 'error'); rkToast(m3); focusManageField('rkToAdjustStart'); return; }
+    if (!payload.endDate) { var m4 = 'Isi tanggal selesai Time Off.'; setManageFormFeedback('rkTimeOffAdjustForm', m4, 'error'); rkToast(m4); focusManageField('rkToAdjustEnd'); return; }
+    if (payload.endDate < payload.startDate) { var m5 = 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.'; setManageFormFeedback('rkTimeOffAdjustForm', m5, 'error'); rkToast(m5); focusManageField('rkToAdjustEnd'); return; }
+    if (payload.totalHari < 1) { var m6 = 'Total hari minimal 1 hari.'; setManageFormFeedback('rkTimeOffAdjustForm', m6, 'error'); rkToast(m6); focusManageField('rkToAdjustDays'); return; }
+    if (payload.action === 'UPDATE' && !payload.requestId) { var m7 = 'Pilih pengajuan Time Off yang akan diubah dari tabel terlebih dahulu.'; setManageFormFeedback('rkTimeOffAdjustForm', m7, 'error'); rkToast(m7); return; }
+    if (payload.dinasLuarSakit && !payload.areaSakit) { var m8 = 'Pilih area dinas luar yang valid (Area 1–4 atau Area Lain) untuk SDR.'; setManageFormFeedback('rkTimeOffAdjustForm', m8, 'error'); rkToast(m8); focusManageField('rkToAdjustAreaSakit'); return; }
+    if (payload.reason.length < 8) { var m9 = 'Isi alasan penyesuaian (Audit Log) minimal 8 karakter.'; setManageFormFeedback('rkTimeOffAdjustForm', m9, 'error'); rkToast(m9); focusManageField('rkToAdjustReason'); return; }
+    var label = payload.action === 'INSERT' ? 'menambahkan Time Off baru' : 'menyimpan perubahan Time Off';
+    var confirmed = await rhManageConfirm({
+      title: payload.action === 'INSERT' ? 'Konfirmasi Tambah Time Off' : 'Konfirmasi Penyesuaian Time Off',
+      message: 'Lanjutkan ' + label + ' untuk ' + payload.employeeId + ' (' + payload.kodeCuti + ', ' + payload.startDate + ' s.d. ' + payload.endDate + ')?',
+      confirmLabel: 'Simpan Penyesuaian'
+    });
+    if (!confirmed) return;
+    var submit = document.querySelector('[data-rk-to-adjust-submit]');
+    if (submit) { submit.disabled = true; submit.textContent = 'Menyimpan…'; }
+    try {
+      var res = await api('adminSaveTimeOffAdjustment', [payload], 45000);
+      if (!res || res.ok === false) throw new Error((res && res.message) || 'Penyesuaian Time Off tidak berhasil.');
+      var okMsg = res.message || 'Penyesuaian Time Off berhasil disimpan.';
+      rkToast(okMsg);
+      applyManageSavedDateRange(payload.startDate, payload.endDate);
+      try { if (window.rhClearReadCache) window.rhClearReadCache(); } catch (e1) {}
+      try { if (typeof rhInvalidateIncentiveRecapCache === 'function') rhInvalidateIncentiveRecapCache(); } catch (e2) {}
+      await loadAdminManageRecords();
+      setManageFormFeedback('rkTimeOffAdjustForm', okMsg, 'ok');
+    } catch (e) {
+      var errMsg = 'Penyesuaian Time Off gagal: ' + (e && e.message || e);
+      setManageFormFeedback('rkTimeOffAdjustForm', errMsg, 'error');
+      rkToast(errMsg);
+    } finally {
+      if (submit) { submit.disabled = false; submit.textContent = 'Simpan Penyesuaian'; }
+    }
+  }
+
+  function resetManageReimForm() {
+    var form = document.getElementById('rkReimAdjustForm');
+    if (!form) return;
+    if (document.getElementById('rkReimAdjustId')) document.getElementById('rkReimAdjustId').value = '';
+    if (document.getElementById('rkReimAdjustAction')) document.getElementById('rkReimAdjustAction').value = 'INSERT';
+    if (document.getElementById('rkReimAdjustEmployee')) document.getElementById('rkReimAdjustEmployee').value = adminManageUI.nik || '';
+    if (document.getElementById('rkReimAdjustCategory')) document.getElementById('rkReimAdjustCategory').value = 'ENTERTAIN';
+    if (document.getElementById('rkReimAdjustDate')) document.getElementById('rkReimAdjustDate').value = '';
+    if (document.getElementById('rkReimAdjustAmount')) document.getElementById('rkReimAdjustAmount').value = '';
+    if (document.getElementById('rkReimAdjustStatus')) document.getElementById('rkReimAdjustStatus').value = 'PENDING_ATASAN';
+    if (document.getElementById('rkReimAdjustNote')) document.getElementById('rkReimAdjustNote').value = '';
+    if (document.getElementById('rkReimAdjustMgrNote')) document.getElementById('rkReimAdjustMgrNote').value = '';
+    if (document.getElementById('rkReimAdjustHrNote')) document.getElementById('rkReimAdjustHrNote').value = '';
+    if (document.getElementById('rkReimAdjustReason')) document.getElementById('rkReimAdjustReason').value = '';
+    setManageFormFeedback('rkReimAdjustForm', '', '');
+  }
+  function pickManageReimToForm(id) {
+    var row = (adminManageUI.reimbursementRows || []).find(function (r) { return String(r.id || '') === String(id || ''); });
+    var form = document.getElementById('rkReimAdjustForm');
+    if (!row || !form) { rkToast('Baris Reimbursement tidak ditemukan.'); return; }
+    var rowNik = String(row.employee_id || row.nik || '').trim();
+    var rowEmpName = String(row.employee_name || row.nama || '').trim();
+    var cat = String(row.category || 'ENTERTAIN').trim().toUpperCase();
+    var reqDate = String(row.request_date || '').slice(0, 10);
+    var amt = Number(row.amount != null ? row.amount : 0);
+    var status = String(row.status || 'PENDING_ATASAN').trim().toUpperCase();
+    document.getElementById('rkReimAdjustId').value = String(row.id || '');
+    document.getElementById('rkReimAdjustAction').value = 'UPDATE';
+    ensureManageSelectOption(document.getElementById('rkReimAdjustEmployee'), rowNik, rowEmpName);
+    if (document.getElementById('rkReimAdjustCategory')) document.getElementById('rkReimAdjustCategory').value = cat === 'TRANSPORT' ? 'TRANSPORT' : 'ENTERTAIN';
+    if (document.getElementById('rkReimAdjustDate')) document.getElementById('rkReimAdjustDate').value = reqDate;
+    if (document.getElementById('rkReimAdjustAmount')) document.getElementById('rkReimAdjustAmount').value = amt > 0 ? String(Math.round(amt)) : '';
+    if (document.getElementById('rkReimAdjustStatus')) document.getElementById('rkReimAdjustStatus').value = ['PENDING_ATASAN', 'PENDING_HR', 'DISETUJUI', 'DITOLAK_ATASAN', 'DITOLAK_HR', 'DIBATALKAN'].indexOf(status) >= 0 ? status : 'PENDING_ATASAN';
+    if (document.getElementById('rkReimAdjustNote')) document.getElementById('rkReimAdjustNote').value = String(row.note || '').trim();
+    if (document.getElementById('rkReimAdjustMgrNote')) document.getElementById('rkReimAdjustMgrNote').value = String(row.manager_note || '').trim();
+    if (document.getElementById('rkReimAdjustHrNote')) document.getElementById('rkReimAdjustHrNote').value = String(row.hr_note || '').trim();
+    setManageFormFeedback('rkReimAdjustForm', '', '');
+    var reasonEl = document.getElementById('rkReimAdjustReason');
+    if (reasonEl) reasonEl.focus();
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  async function adminSaveReimbursementAdjustment() {
+    if (desktopRole() !== 'SUPERADMIN') { rkToast('Hanya Superadmin yang dapat menyesuaikan data Reimbursement.'); return; }
+    setManageFormFeedback('rkReimAdjustForm', '', '');
+    var payload = rhBuildReimbursementAdjustPayload({
+      action: (document.getElementById('rkReimAdjustAction') || {}).value,
+      requestId: (document.getElementById('rkReimAdjustId') || {}).value,
+      employeeId: (document.getElementById('rkReimAdjustEmployee') || {}).value || adminManageUI.nik || '',
+      category: (document.getElementById('rkReimAdjustCategory') || {}).value,
+      requestDate: (document.getElementById('rkReimAdjustDate') || {}).value,
+      amount: (document.getElementById('rkReimAdjustAmount') || {}).value,
+      note: (document.getElementById('rkReimAdjustNote') || {}).value,
+      status: (document.getElementById('rkReimAdjustStatus') || {}).value,
+      managerNote: (document.getElementById('rkReimAdjustMgrNote') || {}).value,
+      hrNote: (document.getElementById('rkReimAdjustHrNote') || {}).value,
+      reason: (document.getElementById('rkReimAdjustReason') || {}).value
+    });
+    if (!payload.employeeId) { var m1 = 'Pilih karyawan target terlebih dahulu.'; setManageFormFeedback('rkReimAdjustForm', m1, 'error'); rkToast(m1); focusManageField('rkReimAdjustEmployee'); return; }
+    if (!payload.requestDate) { var m2 = 'Isi tanggal pengeluaran Reimbursement.'; setManageFormFeedback('rkReimAdjustForm', m2, 'error'); rkToast(m2); focusManageField('rkReimAdjustDate'); return; }
+    if (!(payload.amount > 0)) { var m3 = 'Isi nominal Reimbursement lebih dari Rp 0.'; setManageFormFeedback('rkReimAdjustForm', m3, 'error'); rkToast(m3); focusManageField('rkReimAdjustAmount'); return; }
+    if (payload.action === 'UPDATE' && !payload.requestId) { var m4 = 'Pilih pengajuan Reimbursement yang akan diubah dari tabel terlebih dahulu.'; setManageFormFeedback('rkReimAdjustForm', m4, 'error'); rkToast(m4); return; }
+    if (payload.reason.length < 8) { var m5 = 'Isi alasan penyesuaian (Audit Log) minimal 8 karakter.'; setManageFormFeedback('rkReimAdjustForm', m5, 'error'); rkToast(m5); focusManageField('rkReimAdjustReason'); return; }
+    var label = payload.action === 'INSERT' ? 'menambahkan Reimbursement baru' : 'menyimpan perubahan Reimbursement';
+    var confirmed = await rhManageConfirm({
+      title: payload.action === 'INSERT' ? 'Konfirmasi Tambah Reimbursement' : 'Konfirmasi Penyesuaian Reimbursement',
+      message: 'Lanjutkan ' + label + ' untuk ' + payload.employeeId + ' (' + payload.category + ', ' + manageMoney(payload.amount) + ')?',
+      confirmLabel: 'Simpan Penyesuaian'
+    });
+    if (!confirmed) return;
+    var submit = document.querySelector('[data-rk-reim-adjust-submit]');
+    if (submit) { submit.disabled = true; submit.textContent = 'Menyimpan…'; }
+    try {
+      var res = await api('adminSaveReimbursementAdjustment', [payload], 45000);
+      if (!res || res.ok === false) throw new Error((res && res.message) || 'Penyesuaian Reimbursement tidak berhasil.');
+      var okMsg = res.message || 'Penyesuaian Reimbursement berhasil disimpan.';
+      rkToast(okMsg);
+      applyManageSavedDateRange(payload.requestDate, payload.requestDate);
+      try { if (window.rhClearReadCache) window.rhClearReadCache(); } catch (e1) {}
+      try { if (typeof rhInvalidateIncentiveRecapCache === 'function') rhInvalidateIncentiveRecapCache(); } catch (e2) {}
+      await loadAdminManageRecords();
+      setManageFormFeedback('rkReimAdjustForm', okMsg, 'ok');
+    } catch (e) {
+      var errMsg = 'Penyesuaian Reimbursement gagal: ' + (e && e.message || e);
+      setManageFormFeedback('rkReimAdjustForm', errMsg, 'error');
+      rkToast(errMsg);
+    } finally {
+      if (submit) { submit.disabled = false; submit.textContent = 'Simpan Penyesuaian'; }
+    }
   }
 
   async function adminManageDelete(kind, id) {
@@ -23011,7 +23690,13 @@ function downloadAppHtml() {
     var label = kind === 'attendance' ? 'catatan presensi'
       : (kind === 'timeoff' ? 'pengajuan Time Off'
       : (kind === 'checkpoint' ? 'checkpoint sales' : 'pengajuan Reimbursement'));
-    if (!confirm('Hapus ' + label + ' ini? Tindakan ini tidak dapat dibatalkan.')) return false;
+    var confirmed = await rhManageConfirm({
+      title: 'Konfirmasi Hapus Data',
+      message: 'Hapus ' + label + ' ini? Tindakan ini tidak dapat dibatalkan.',
+      confirmLabel: 'Ya, Hapus',
+      danger: true
+    });
+    if (!confirmed) return false;
     if (kind === 'checkpoint') {
       try {
         var cpRow = (adminManageUI.checkpointRows || []).find(function (c) { return String(c.id || '') === id; });
@@ -23053,7 +23738,13 @@ function downloadAppHtml() {
     var label = kind === 'attendance' ? 'catatan presensi'
       : (kind === 'timeoff' ? 'pengajuan Time Off'
       : (kind === 'checkpoint' ? 'checkpoint sales' : 'pengajuan Reimbursement'));
-    if (!confirm('Hapus ' + ids.length + ' ' + label + ' terpilih? Tindakan ini tidak dapat dibatalkan.')) return;
+    var confirmed = await rhManageConfirm({
+      title: 'Konfirmasi Hapus Massal',
+      message: 'Hapus ' + ids.length + ' ' + label + ' terpilih? Tindakan ini tidak dapat dibatalkan.',
+      confirmLabel: 'Hapus (' + ids.length + ')',
+      danger: true
+    });
+    if (!confirmed) return;
     adminManageUI.bulkDeleting = true;
     syncManageSelectionUI();
     var bulkBtn = document.getElementById('rkManageBulkDeleteBtn');
@@ -23132,7 +23823,13 @@ function downloadAppHtml() {
     var endDate = String(adminManageUI.endDate || '').slice(0, 10);
     var nik = String(adminManageUI.nik || '').trim();
     if (!startDate || !endDate) { rkToast('Rentang tanggal tidak valid.'); return; }
-    if (!confirm('Hapus SEMUA checkpoint sales pada rentang ' + startDate + ' s.d. ' + endDate + (nik ? ' untuk ' + nik : ' (semua karyawan)') + '?')) return;
+    var confirmed = await rhManageConfirm({
+      title: 'Konfirmasi Hapus Rentang Checkpoint',
+      message: 'Hapus SEMUA checkpoint sales pada rentang ' + startDate + ' s.d. ' + endDate + (nik ? ' untuk ' + nik : ' (semua karyawan)') + '?',
+      confirmLabel: 'Hapus Rentang',
+      danger: true
+    });
+    if (!confirmed) return;
     try {
       var res = await api('rhAdminDeleteSalesCheckpointsRange', [startDate, endDate, nik || null], 45000);
       try {
@@ -23158,7 +23855,13 @@ function downloadAppHtml() {
     if (desktopRole() !== 'SUPERADMIN') { rkToast('Hanya Superadmin yang dapat menghapus presensi.'); return; }
     var nik = String(adminManageUI.nik || '');
     if (!nik) { rkToast('Pilih karyawan spesifik untuk menghapus presensi hari ini.'); return; }
-    if (!confirm('Hapus semua catatan presensi hari ini untuk ' + nik + '? Tindakan ini tidak dapat dibatalkan.')) return;
+    var confirmed = await rhManageConfirm({
+      title: 'Konfirmasi Hapus Presensi Hari Ini',
+      message: 'Hapus semua catatan presensi hari ini untuk ' + nik + '? Tindakan ini tidak dapat dibatalkan.',
+      confirmLabel: 'Ya, Hapus',
+      danger: true
+    });
+    if (!confirmed) return;
     try {
       var result = await api('adminDeleteToday', [nik], 30000);
       rkToast(result && result.message || 'Presensi hari ini berhasil dihapus.');
@@ -34722,18 +35425,18 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
 <style id="rh-stage2-reimbursement-unified-detail-v58">
 .rh-reim-approval-detail{width:100%;background:#fff;color:var(--txt,#1e2b23);}
 .rh-reim-evidence-hero{position:relative;display:flex;align-items:center;justify-content:center;min-height:160px;max-height:280px;overflow:hidden;background:#E8F1EB;border-bottom:1px solid #E2EAE4;}
-.rh-reim-evidence-hero.is-compact{min-height:0;height:auto;max-height:none;padding:12px 16px 14px;flex-direction:column;gap:6px;}
-.rh-reim-evidence-hero.is-compact .rh-reim-evidence{order:2;min-height:0;height:auto;max-height:none;}
-.rh-reim-evidence-hero.is-compact .rh-reim-proof-state{padding:2px 12px;}
-.rh-reim-evidence-hero.is-compact .rh-reim-status-pill{position:static!important;order:1;left:auto;top:auto;right:auto;transform:none!important;}
+.rh-reim-evidence-hero.is-compact{min-height:0;height:auto;max-height:none;padding:12px 16px;}
+.rh-reim-evidence-hero.is-compact .rh-reim-evidence{min-height:0;height:auto;max-height:none;}
+.rh-reim-evidence-hero.is-compact .rh-reim-proof-state{padding:4px 12px;}
 .rh-reim-evidence-hero.has-attachment{background:#F5F8F5;}
 .rh-reim-evidence{display:flex;align-items:center;justify-content:center;width:100%;min-height:160px;max-height:280px;overflow:hidden;}
 .rh-reim-proof-state{width:100%;padding:22px 16px;color:#718077;text-align:center;font-size:12px;line-height:1.45;}
 .rh-reim-proof-image{display:block;width:100%;height:auto;max-height:280px;object-fit:contain;background:#F7F9F7;}
 .rh-reim-proof-frame{display:block;width:100%;height:250px;border:0;background:#fff;}
 .rh-reim-proof-media{display:block;width:100%;max-height:250px;background:#111;}
-.rh-reim-status-pill{position:absolute!important;left:12px;top:12px;right:auto;transform:none!important;z-index:3;max-width:calc(100% - 24px);white-space:normal;}
-.rh-reim-detail-body{padding:18px 18px calc(36px + env(safe-area-inset-bottom));background:#fff;}
+.rh-reim-status-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px;}
+.rh-reim-status-pill{position:static!important;left:auto;top:auto;right:auto;transform:none!important;display:inline-flex;max-width:100%;white-space:normal;margin:0;}
+.rh-reim-detail-body{padding:16px 18px calc(36px + env(safe-area-inset-bottom));background:#fff;}
 .rh-reim-requester{padding-bottom:4px;border-bottom:1px solid #EDF2EE;margin-bottom:16px;}
 .rh-reim-requester small{font-weight:700;color:#345C46;letter-spacing:.01em;}
 .rh-reim-requester>div:first-of-type b{font-size:16px;line-height:1.35;}
