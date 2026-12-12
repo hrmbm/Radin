@@ -22,7 +22,7 @@
 <meta property="og:title" content="ReHolz HRIS">
 <meta property="og:description" content="Portal sistem terintegrasi untuk mengelola data karyawan ReHolz.">
 <meta property="og:type" content="website">
-<style>
+<style data-rh-app="1">
 /* ReHolz Premium Architectural Theme */
 :root {
   --wood: #007850;
@@ -2449,7 +2449,7 @@ body.rh-noscroll { overflow: hidden !important; }
 .clock-pill button.co svg { stroke: #007850; }
 .clock-pill button:disabled { opacity: 0.45; }
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
+<script data-rh-app="1">
 /* ReHolz appearance is fixed; clear legacy per-device theme overrides. */
 (function(){try{document.documentElement.removeAttribute('data-theme');localStorage.removeItem('rh_theme_v1');localStorage.removeItem('rh_fonts_v1');}catch(e){}})();
 </script>
@@ -3298,7 +3298,7 @@ body.rh-desk-on .rk-appr-select-row input[type=checkbox],body.rh-desk-on .rk-app
 <div id="rhLimitedAccess" role="status" aria-live="polite">Akses terbatas</div>
 
 <div id="booterr" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9999;background:#8F4232;color:#fff;padding:10px 14px;font-size:13px"></div>
-<script>
+<script data-rh-app="1">
 window.__APP_BOOTED = false;
 window.__APP_PREPARING_ASSETS = true;
 (function() {{
@@ -4445,7 +4445,7 @@ window.__APP_PREPARING_ASSETS = true;
 <div id="toast" class="">Clock In hari ini sudah tercatat.</div>
 
 <!-- Application Core Logic (Inlined for 100% Standalone Export) -->
-<script type="module">
+<script type="module" data-rh-app="1">
 var SUPABASE_URL = 'https://qfnlnaaamgbdfpapalvc.supabase.co';
 var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFmbmxuYWFhbWdiZGZwYXBhbHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NTA4NjQsImV4cCI6MjExMTEyNjg2NH0.Lv1G6JWnllMwKNoSeBXP9wToU_fkdt4Q-WKnOet0_Mc';
 if (typeof window !== 'undefined') {
@@ -4465,7 +4465,9 @@ var RPC_TIMEOUT_MS = 20000;
 var CDN = {
   supabase: ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', 'https://unpkg.com/@supabase/supabase-js@2'],
   leafletJs: ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'],
-  leafletCss: ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css']
+  leafletCss: ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'],
+  pdfJs: ['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js'],
+  pdfWorker: ['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js', 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js']
 };
 
 var MAP_CONFIG = {
@@ -5796,13 +5798,71 @@ function rhEnrichIncentiveExtraTransport(rows, formula, employees) {
   });
 }
 
-function rhShouldAutoReloadUpdate(currentRelease, remoteRelease, lastAutoTarget, isBusy) {
+function rhHashBlockListSignature(blocks, releaseTag) {
+  if (!Array.isArray(blocks) || !blocks.length) return '';
+  var h1 = 0x811c9dc5;
+  var h2 = 0x9e3779b9;
+  var totalLen = 0;
+  for (var i = 0; i < blocks.length; i++) {
+    var chunk = String(blocks[i] || '').replace(/\r\n?/g, '\n');
+    totalLen += chunk.length;
+    for (var j = 0; j < chunk.length; j++) {
+      var c = chunk.charCodeAt(j);
+      h1 ^= c;
+      h1 = Math.imul(h1, 0x01000193) >>> 0;
+      h2 = (Math.imul(h2 ^ c, 0x85ebca6b) + 0xc2b2ae35) >>> 0;
+    }
+    h1 ^= 0xff;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 = (h2 ^ 0x55) >>> 0;
+  }
+  var rel = String(releaseTag || '').trim() || 'reholz';
+  return rel + '~' + h1.toString(36) + '-' + h2.toString(36) + '-' + String(totalLen);
+}
+
+function rhExtractHtmlAppSignature(htmlText) {
+  var html = String(htmlText || '');
+  if (!html) return '';
+  var relMatch = html.match(/<meta[^>]+name=["']reholz-release["'][^>]+content=["']([^"']+)["']/i) ||
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']reholz-release["']/i);
+  var rel = relMatch && relMatch[1] ? String(relMatch[1]).trim() : '';
+  var blocks = [];
+  var re = /<(script|style)\b(?=[^>]*\bdata-rh-app=["']1["'])[^>]*>([\s\S]*?)<\/\1>/gi;
+  var m;
+  while ((m = re.exec(html)) !== null) {
+    blocks.push(m[2] || '');
+  }
+  return rhHashBlockListSignature(blocks, rel);
+}
+
+function rhGetCurrentDocumentAppSignature() {
+  try {
+    if (typeof document === 'undefined' || document.readyState === 'loading') return '';
+    if (window.__RH_LOCAL_APP_SIG) return window.__RH_LOCAL_APP_SIG;
+    var nodes = document.querySelectorAll('script[data-rh-app="1"],style[data-rh-app="1"]');
+    if (!nodes || !nodes.length) return '';
+    var blocks = [];
+    for (var i = 0; i < nodes.length; i++) {
+      blocks.push(nodes[i].textContent || '');
+    }
+    var sig = rhHashBlockListSignature(blocks, typeof RH_HTML_RELEASE !== 'undefined' ? RH_HTML_RELEASE : '');
+    if (sig) window.__RH_LOCAL_APP_SIG = sig;
+    return sig;
+  } catch (e) { return ''; }
+}
+
+function rhShouldAutoReloadUpdate(currentRelease, remoteRelease, lastAutoTarget, isBusy, currentSig, remoteSig) {
   var cur = String(currentRelease || '').trim();
   var rem = String(remoteRelease || '').trim();
+  var curSig = String(currentSig || '').trim();
+  var remSig = String(remoteSig || '').trim();
   var prev = String(lastAutoTarget || '').trim();
-  if (!cur || !rem || cur === rem) return false;
-  if (prev && prev === rem) return false;
   if (isBusy) return false;
+  var releaseChanged = !!(cur && rem && cur !== rem);
+  var sigChanged = !!(curSig && remSig && curSig !== remSig);
+  if (!releaseChanged && !sigChanged) return false;
+  var targetToken = sigChanged ? remSig : rem;
+  if (prev && prev === targetToken) return false;
   return true;
 }
 
@@ -8475,6 +8535,8 @@ window.rhResolveEmployeeSecondaryOffices = rhResolveEmployeeSecondaryOffices;
 window.rhApplySecondaryOfficeMutation = rhApplySecondaryOfficeMutation;
 window.rhEvaluateMultiOfficeCheck = rhEvaluateMultiOfficeCheck;
 window.rhEnrichIncentiveExtraTransport = rhEnrichIncentiveExtraTransport;
+window.rhExtractHtmlAppSignature = rhExtractHtmlAppSignature;
+window.rhGetCurrentDocumentAppSignature = rhGetCurrentDocumentAppSignature;
 window.rhShouldAutoReloadUpdate = rhShouldAutoReloadUpdate;
 window.rhParseAttendanceAdjustmentMeta = rhParseAttendanceAdjustmentMeta;
 window.rhFormatManageTimeOffRow = rhFormatManageTimeOffRow;
@@ -10183,7 +10245,7 @@ function injectCss(urls, i, res) {
   document.head.appendChild(l);
 }
 
-var SB_LOAD = null, LF_LOAD = null;
+var SB_LOAD = null, LF_LOAD = null, PDF_LOAD = null;
 function ensureSupabase() {
   if (window.supabase) return Promise.resolve();
   if (!SB_LOAD) {
@@ -10203,6 +10265,363 @@ function ensureLeaflet() {
   }
   return LF_LOAD;
 }
+
+function ensurePdfJs() {
+  if (window.pdfjsLib && typeof window.pdfjsLib.getDocument === 'function') {
+    return Promise.resolve(window.pdfjsLib);
+  }
+  if (!PDF_LOAD) {
+    PDF_LOAD = new Promise(function(resolve, reject) {
+      function tryIdx(idx) {
+        if (idx >= CDN.pdfJs.length) {
+          PDF_LOAD = null;
+          reject(new Error('Pustaka pratinjau PDF gagal dimuat.'));
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = CDN.pdfJs[idx];
+        s.onload = function() {
+          if (window.pdfjsLib && typeof window.pdfjsLib.getDocument === 'function') {
+            try {
+              var workerUrl = CDN.pdfWorker[idx] || CDN.pdfWorker[0];
+              if (window.pdfjsLib.GlobalWorkerOptions && workerUrl) {
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+              }
+            } catch (e) {}
+            resolve(window.pdfjsLib);
+          } else {
+            s.remove();
+            tryIdx(idx + 1);
+          }
+        };
+        s.onerror = function() {
+          s.remove();
+          tryIdx(idx + 1);
+        };
+        document.head.appendChild(s);
+      }
+      tryIdx(0);
+    });
+  }
+  return PDF_LOAD;
+}
+
+function rhDataUrlToUint8Array(dataUrl) {
+  var str = String(dataUrl || '');
+  var idx = str.indexOf('base64,');
+  if (idx < 0) return null;
+  var b64 = str.slice(idx + 7).replace(/\s/g, '');
+  var bin = atob(b64);
+  var out = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function rhIsPdfBytes(bytes) {
+  if (!bytes || typeof bytes.length !== 'number' || bytes.length < 5) return false;
+  var limit = Math.min(bytes.length - 5, 1024);
+  for (var i = 0; i <= limit; i++) {
+    if (bytes[i] === 0x25 && bytes[i + 1] === 0x50 && bytes[i + 2] === 0x44 && bytes[i + 3] === 0x46 && bytes[i + 4] === 0x2D) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function rhFetchAttachmentProbe(url) {
+  var src = String(url || '').trim();
+  if (!src) return { ok: false, status: 0, contentType: '', bytes: null, isPdf: false, isImage: false, isAudio: false, isVideo: false };
+  var opts = { method: 'GET', credentials: 'same-origin' };
+  if (/^https?:\/\//i.test(src)) {
+    try {
+      if (new URL(src, location.href).origin !== location.origin) opts = { method: 'GET', mode: 'cors', credentials: 'omit' };
+    } catch (_) {}
+  }
+  var res = await fetch(src, opts);
+  var ct = String((res && res.headers && res.headers.get('content-type')) || '').toLowerCase().split(';')[0].trim();
+  var buf = res && res.ok ? await res.arrayBuffer() : new ArrayBuffer(0);
+  var bytes = new Uint8Array(buf);
+  var isPdf = ct === 'application/pdf' || rhIsPdfBytes(bytes);
+  return {
+    ok: !!(res && res.ok),
+    status: res ? res.status : 0,
+    contentType: ct,
+    bytes: bytes,
+    isPdf: isPdf,
+    isImage: ct.indexOf('image/') === 0,
+    isAudio: ct.indexOf('audio/') === 0,
+    isVideo: ct.indexOf('video/') === 0
+  };
+}
+
+async function rhRenderPdfInline(box, sourceUrl, opts) {
+  opts = opts || {};
+  if (!box) return false;
+  var url = String(sourceUrl || '').trim();
+  var openHref = String(opts.openHref || (/^https?:|^blob:|^data:/i.test(url) ? url : '')).trim();
+  var heroEl = opts.heroEl || (box.closest ? box.closest('.rh-reim-evidence-hero') : null);
+  var emptyStateClass = String(opts.stateClass || 'rh-mobile-file-message');
+  function isStale() {
+    if (typeof opts.isStale === 'function') return !!opts.isStale();
+    return !box.isConnected;
+  }
+  function applyPdfHostClasses(active) {
+    if (active) {
+      box.classList.add('is-pdf');
+      if (heroEl) heroEl.classList.add('is-pdf');
+    } else {
+      box.classList.remove('is-pdf');
+      if (heroEl) heroEl.classList.remove('is-pdf');
+    }
+  }
+  function buildHeaderBar(labelText) {
+    var bar = document.createElement('div');
+    bar.className = 'rh-pdf-bar';
+    var badge = document.createElement('span');
+    badge.className = 'rh-pdf-badge';
+    badge.textContent = labelText;
+    bar.appendChild(badge);
+    if (openHref) {
+      var link = document.createElement('a');
+      link.className = 'rh-pdf-open-link';
+      link.href = openHref;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Buka PDF ↗';
+      bar.appendChild(link);
+    }
+    return bar;
+  }
+  function renderIframeFallback(reasonText) {
+    if (isStale()) return false;
+    applyPdfHostClasses(true);
+    box.innerHTML = '';
+    var viewer = document.createElement('div');
+    viewer.className = 'rh-pdf-viewer';
+    viewer.appendChild(buildHeaderBar(reasonText || 'Dokumen PDF'));
+    var frame = document.createElement('iframe');
+    frame.className = 'rh-pdf-fallback-frame';
+    frame.title = opts.title || 'Pratinjau lampiran PDF';
+    frame.setAttribute('loading', 'eager');
+    frame.setAttribute('referrerpolicy', 'no-referrer');
+    frame.src = url + (url.indexOf('#') >= 0 ? '&' : '#') + 'toolbar=1&navpanes=0';
+    viewer.appendChild(frame);
+    box.appendChild(viewer);
+    return true;
+  }
+
+  applyPdfHostClasses(true);
+  box.innerHTML = '<div class="' + emptyStateClass + '">Menyiapkan pratinjau PDF…</div>';
+  var pdfDoc = null;
+  try {
+    var bytes = opts.bytes || null;
+    if (!bytes && opts.rawDataUrl && /^data:application\/pdf/i.test(opts.rawDataUrl)) {
+      bytes = rhDataUrlToUint8Array(opts.rawDataUrl);
+    }
+    if (!bytes && url) {
+      if (/^data:application\/pdf/i.test(url)) {
+        bytes = rhDataUrlToUint8Array(url);
+      } else {
+        var probed = await rhFetchAttachmentProbe(url);
+        if (!probed.ok || !probed.bytes || !probed.bytes.length) {
+          throw new Error('Gagal mengunduh file PDF (HTTP ' + (probed.status || 0) + ').');
+        }
+        bytes = probed.bytes;
+      }
+    }
+    if (!bytes || !bytes.length) throw new Error('Data PDF kosong.');
+    if (isStale()) return false;
+    var pdfjsLib = await ensurePdfJs();
+    if (isStale()) return false;
+    try {
+      pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(bytes) }).promise;
+    } catch (workerErr) {
+      pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(bytes), disableWorker: true }).promise;
+    }
+    if (isStale()) {
+      try { pdfDoc && pdfDoc.destroy(); } catch (_) {}
+      return false;
+    }
+    var totalPages = Number(pdfDoc && pdfDoc.numPages) || 0;
+    if (!totalPages) throw new Error('Dokumen PDF tidak memiliki halaman.');
+    var maxPages = Math.min(totalPages, 25);
+    var viewer = document.createElement('div');
+    viewer.className = 'rh-pdf-viewer';
+    viewer.appendChild(buildHeaderBar('PDF · ' + totalPages + ' halaman'));
+    var pagesWrap = document.createElement('div');
+    pagesWrap.className = 'rh-pdf-pages';
+    viewer.appendChild(pagesWrap);
+    box.innerHTML = '';
+    box.classList.add('rk-cuti-preview-loaded');
+    box.appendChild(viewer);
+
+    var measuredWidth = (box.clientWidth || (heroEl && heroEl.clientWidth) || (window.innerWidth ? Math.min(window.innerWidth - 48, 560) : 340)) - 24;
+    var targetWidth = Math.max(240, Math.min(720, measuredWidth));
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    for (var pageNo = 1; pageNo <= maxPages; pageNo++) {
+      if (isStale()) {
+        try { pdfDoc.destroy(); } catch (_) {}
+        return false;
+      }
+      var page = await pdfDoc.getPage(pageNo);
+      if (isStale()) {
+        try { page.cleanup && page.cleanup(); pdfDoc.destroy(); } catch (_) {}
+        return false;
+      }
+      var baseVp = page.getViewport({ scale: 1 });
+      var fitScale = targetWidth / Math.max(1, baseVp.width);
+      var renderVp = page.getViewport({ scale: fitScale * dpr });
+      var canvas = document.createElement('canvas');
+      canvas.className = 'rh-pdf-page';
+      canvas.width = Math.max(1, Math.floor(renderVp.width));
+      canvas.height = Math.max(1, Math.floor(renderVp.height));
+      canvas.setAttribute('aria-label', 'Halaman ' + pageNo + ' dari ' + totalPages);
+      var ctx = canvas.getContext('2d', { alpha: false });
+      if (ctx) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
+      }
+      try { page.cleanup && page.cleanup(); } catch (_) {}
+      pagesWrap.appendChild(canvas);
+    }
+    if (totalPages > maxPages) {
+      var moreNote = document.createElement('div');
+      moreNote.className = 'rh-pdf-more';
+      moreNote.textContent = 'Menampilkan ' + maxPages + ' dari ' + totalPages + ' halaman. Gunakan Buka PDF ↗ untuk dokumen penuh.';
+      pagesWrap.appendChild(moreNote);
+    }
+    try { pdfDoc.destroy(); } catch (_) {}
+    return true;
+  } catch (err) {
+    try { pdfDoc && pdfDoc.destroy(); } catch (_) {}
+    if (isStale()) return false;
+    console.warn('[ReHolz] PDF inline canvas fallback:', err && err.message || err);
+    return renderIframeFallback('Dokumen PDF');
+  }
+}
+
+async function rhRenderAttachmentSmart(box, url, raw, mimeHint, opts) {
+  opts = opts || {};
+  if (!box) return;
+  var srcUrl = String(url || '').trim();
+  var rawVal = String(raw || '').trim();
+  var mime = String(mimeHint || '').toLowerCase();
+  var heroEl = opts.heroEl || (box.closest ? box.closest('.rh-reim-evidence-hero') : null);
+  var stateClass = String(opts.stateClass || 'rh-mobile-file-message');
+  var imgClass = String(opts.imgClass || '');
+  var imgStyle = String(opts.imgStyle || '');
+  var mediaClass = String(opts.mediaClass || '');
+  function isStale() {
+    if (typeof opts.isStale === 'function') return !!opts.isStale();
+    return !box.isConnected;
+  }
+  box.classList.remove('is-pdf', 'rk-cuti-preview-loaded');
+  if (heroEl) heroEl.classList.remove('is-pdf');
+
+  var isPdf = mime === 'application/pdf' || /^data:application\/pdf/i.test(rawVal) || /\.pdf(?:$|[?#])/i.test(rawVal) || /\.pdf(?:$|[?#])/i.test(srcUrl);
+  var isVideo = mime.indexOf('video/') === 0 || /\.(?:mp4|webm|ogg|mov)(?:$|[?#])/i.test(rawVal);
+  var isAudio = mime.indexOf('audio/') === 0 || /\.(?:mp3|m4a|wav|oga)(?:$|[?#])/i.test(rawVal);
+  var isImage = mime.indexOf('image/') === 0 || /^data:image\//i.test(rawVal) || /\.(?:jpe?g|png|webp|gif|bmp|avif)(?:$|[?#])/i.test(rawVal);
+
+  if (isPdf) {
+    return rhRenderPdfInline(box, srcUrl, Object.assign({}, opts, {
+      heroEl: heroEl,
+      rawDataUrl: /^data:application\/pdf/i.test(rawVal) ? rawVal : ''
+    }));
+  }
+  if (isVideo || isAudio) {
+    box.innerHTML = '';
+    var media = document.createElement(isVideo ? 'video' : 'audio');
+    if (mediaClass) media.className = mediaClass;
+    media.controls = true;
+    media.preload = 'metadata';
+    media.src = srcUrl;
+    if (!isStale()) box.appendChild(media);
+    return true;
+  }
+
+  function showMsg(text) {
+    if (isStale()) return;
+    box.classList.remove('is-pdf');
+    if (heroEl) heroEl.classList.remove('is-pdf');
+    box.innerHTML = '';
+    var msg = document.createElement('div');
+    msg.className = stateClass;
+    msg.textContent = text;
+    if (srcUrl && !opts.omitFallbackLink) {
+      var link = document.createElement('a');
+      link.href = srcUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = ' Buka lampiran ↗';
+      link.style.cssText = 'display:inline-block;margin-left:6px;font-weight:700;color:#007850';
+      msg.appendChild(link);
+    }
+    box.appendChild(msg);
+  }
+
+  box.innerHTML = '<div class="' + stateClass + '">Memuat lampiran…</div>';
+  var img = document.createElement('img');
+  if (imgClass) img.className = imgClass;
+  if (imgStyle) img.style.cssText = imgStyle;
+  img.style.display = 'none';
+  img.alt = opts.alt || 'Lampiran pengajuan';
+  img.decoding = 'async';
+  img.loading = 'eager';
+  var retriedUrl = false;
+  img.addEventListener('load', function() {
+    if (isStale()) return;
+    var loader = box.querySelector('.' + stateClass);
+    if (loader) loader.remove();
+    img.style.display = '';
+    box.classList.add('rk-cuti-preview-loaded');
+  });
+  img.addEventListener('error', async function() {
+    if (isStale()) return;
+    if (!isImage) {
+      try {
+        var probed = await rhFetchAttachmentProbe(srcUrl);
+        if (isStale()) return;
+        if (probed.isPdf) {
+          await rhRenderPdfInline(box, srcUrl, Object.assign({}, opts, { heroEl: heroEl, bytes: probed.bytes }));
+          return;
+        }
+        if (probed.isAudio || probed.isVideo) {
+          box.innerHTML = '';
+          var m = document.createElement(probed.isVideo ? 'video' : 'audio');
+          if (mediaClass) m.className = mediaClass;
+          m.controls = true; m.preload = 'metadata'; m.src = srcUrl;
+          box.appendChild(m);
+          return;
+        }
+      } catch (_) {}
+    }
+    if (!retriedUrl && typeof opts.onRetryUrl === 'function' && !/^(?:data:|blob:)/i.test(rawVal)) {
+      retriedUrl = true;
+      try {
+        var fresh = await opts.onRetryUrl();
+        if (isStale()) return;
+        if (fresh) {
+          srcUrl = String(fresh);
+          if (typeof opts.onUrlRefreshed === 'function') opts.onUrlRefreshed(srcUrl);
+          img.src = srcUrl;
+          return;
+        }
+      } catch (_) {}
+    }
+    showMsg(isImage ? (opts.imgErrorText || 'Foto lampiran tidak dapat dimuat.') : (opts.unsupportedText || 'Pratinjau tidak tersedia untuk format ini.'));
+  });
+  img.src = srcUrl;
+  box.appendChild(img);
+  return true;
+}
+
+window.ensurePdfJs = ensurePdfJs;
+window.rhIsPdfBytes = rhIsPdfBytes;
+window.rhRenderPdfInline = rhRenderPdfInline;
+window.rhRenderAttachmentSmart = rhRenderAttachmentSmart;
 
 var sb = null;
 async function getSb() {
@@ -10701,9 +11120,19 @@ function registerAppServiceWorker() {
         hadCtrlOnBind = true;
         return;
       }
-      if (window.__rhSwReloading || rhIsBusyForAutoUpdate()) return;
+      if (window.__rhSwReloading) return;
+      if (rhIsBusyForAutoUpdate()) {
+        window.__rhPendingAutoUpdateTarget = window.__rhPendingAutoUpdateTarget || 'sw-update';
+        return;
+      }
       window.__rhSwReloading = true;
       rhPerformReleaseReload('sw-update').catch(function () { window.__rhSwReloading = false; });
+    });
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      var data = ev && ev.data;
+      if (data && data.type === 'REHOLZ_SW_UPDATED') {
+        rhCheckForAppUpdate(true);
+      }
     });
   }
   return navigator.serviceWorker.register('./sw.js?v=98', { scope: './', updateViaCache: 'none' }).then(function(registration) {
@@ -10748,7 +11177,9 @@ function runReleaseUpgradeGate() {
     var params = new URL(location.href).searchParams;
     forcedByWorker = !!(params.get('__reh_force_update'));
     rebooted = !!(params.get('__reh_reboot'));
-    if (sessionStorage.getItem('rh_auto_update_target') === RH_HTML_RELEASE) {
+    var lastTarget = sessionStorage.getItem('rh_auto_update_target') || '';
+    var localSig = rhGetCurrentDocumentAppSignature();
+    if (lastTarget && (lastTarget === RH_HTML_RELEASE || (localSig && lastTarget === localSig))) {
       sessionStorage.removeItem('rh_auto_update_target');
     }
   } catch (e) {}
@@ -10781,6 +11212,7 @@ function rhIsBusyForAutoUpdate() {
 }
 
 async function rhPerformReleaseReload(targetRelease) {
+  window.__rhPendingAutoUpdateTarget = '';
   try { sessionStorage.setItem('rh_auto_update_target', String(targetRelease || RH_HTML_RELEASE)); } catch (e) {}
   try {
     if (window.caches && typeof caches.keys === 'function') {
@@ -10802,54 +11234,96 @@ async function rhPerformReleaseReload(targetRelease) {
   }
 }
 
+function rhFlushPendingAppUpdate() {
+  var pending = window.__rhPendingAutoUpdateTarget || '';
+  if (!pending || rhIsBusyForAutoUpdate() || window.__rhSwReloading) return false;
+  window.__rhSwReloading = true;
+  try { if (typeof toast === 'function') toast('Memperbarui ke versi terbaru…'); } catch (_) {}
+  rhPerformReleaseReload(pending).catch(function () { window.__rhSwReloading = false; });
+  return true;
+}
+
 var RH_LAST_UPDATE_CHECK_AT = 0;
+var RH_UPDATE_CHECK_INFLIGHT = null;
 async function rhCheckForAppUpdate(force) {
+  if (RH_UPDATE_CHECK_INFLIGHT) return RH_UPDATE_CHECK_INFLIGHT;
+  if (window.__rhPendingAutoUpdateTarget && !rhIsBusyForAutoUpdate()) {
+    return rhFlushPendingAppUpdate();
+  }
   var now = Date.now();
-  if (!force && RH_LAST_UPDATE_CHECK_AT && (now - RH_LAST_UPDATE_CHECK_AT) < 45000) return false;
+  if (!force && RH_LAST_UPDATE_CHECK_AT && (now - RH_LAST_UPDATE_CHECK_AT) < 8000) return false;
   RH_LAST_UPDATE_CHECK_AT = now;
+  RH_UPDATE_CHECK_INFLIGHT = (async function () {
+    try {
+      if (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === 'function') {
+        var reg = await navigator.serviceWorker.getRegistration('./');
+        if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
+        if (reg && reg.waiting) { try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {} }
+      }
+    } catch (e) {}
+    try {
+      var res = await fetch('./index.html?_rhv=' + now, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
+      if (!res || !res.ok) return false;
+      var text = await res.text();
+      var m = text.match(/<meta[^>]+name=["']reholz-release["'][^>]+content=["']([^"']+)["']/i) ||
+        text.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']reholz-release["']/i);
+      var remoteRelease = m && m[1] ? String(m[1]).trim() : '';
+      var remoteSig = rhExtractHtmlAppSignature(text);
+      var localSig = rhGetCurrentDocumentAppSignature();
+      var lastAutoTarget = '';
+      try {
+        lastAutoTarget = sessionStorage.getItem('rh_auto_update_target') || '';
+        if (lastAutoTarget && localSig && lastAutoTarget === localSig) {
+          sessionStorage.removeItem('rh_auto_update_target');
+          lastAutoTarget = '';
+        }
+      } catch (e) {}
+      var targetToken = remoteSig || remoteRelease;
+      if (rhShouldAutoReloadUpdate(RH_HTML_RELEASE, remoteRelease, lastAutoTarget, false, localSig, remoteSig)) {
+        if (rhIsBusyForAutoUpdate()) {
+          window.__rhPendingAutoUpdateTarget = targetToken;
+          return false;
+        }
+        if (window.__rhSwReloading) return false;
+        window.__rhSwReloading = true;
+        setSplash('Memperbarui ke versi terbaru…');
+        try { if (typeof toast === 'function') toast('Pembaruan tersedia. Memuat ulang aplikasi…'); } catch (_) {}
+        await rhPerformReleaseReload(targetToken);
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  })();
   try {
-    if (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === 'function') {
-      var reg = await navigator.serviceWorker.getRegistration('./');
-      if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
-    }
-  } catch (e) {}
-  try {
-    var res = await fetch('./index.html?_rhv=' + now, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
-    if (!res || !res.ok) return false;
-    var text = await res.text();
-    var m = text.match(/<meta[^>]+name=["']reholz-release["'][^>]+content=["']([^"']+)["']/i) ||
-      text.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']reholz-release["']/i);
-    var remoteRelease = m && m[1] ? String(m[1]).trim() : '';
-    var lastAutoTarget = '';
-    try { lastAutoTarget = sessionStorage.getItem('rh_auto_update_target') || ''; } catch (e) {}
-    if (rhShouldAutoReloadUpdate(RH_HTML_RELEASE, remoteRelease, lastAutoTarget, rhIsBusyForAutoUpdate())) {
-      setSplash('Memperbarui ke versi terbaru (' + remoteRelease + ')…');
-      await rhPerformReleaseReload(remoteRelease);
-      return true;
-    }
-  } catch (e) {}
-  return false;
+    return await RH_UPDATE_CHECK_INFLIGHT;
+  } finally {
+    RH_UPDATE_CHECK_INFLIGHT = null;
+  }
 }
 window.rhCheckForAppUpdate = rhCheckForAppUpdate;
+window.rhFlushPendingAppUpdate = rhFlushPendingAppUpdate;
 if (typeof document !== 'undefined' && !window.__rhAutoUpdateHooksBound) {
   window.__rhAutoUpdateHooksBound = true;
-  setTimeout(function () { rhCheckForAppUpdate(false); }, 3500);
+  setTimeout(function () { rhCheckForAppUpdate(true); }, 1000);
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') {
       if (typeof rhCheckDayRollover === 'function') rhCheckDayRollover();
       rhCheckForAppUpdate(false);
     }
   });
-  window.addEventListener('pageshow', function (ev) {
+  window.addEventListener('pageshow', function () {
     if (typeof rhCheckDayRollover === 'function') rhCheckDayRollover();
-    if (ev && ev.persisted) rhCheckForAppUpdate(true);
+    rhCheckForAppUpdate(false);
   });
   window.addEventListener('focus', function () {
     if (typeof rhCheckDayRollover === 'function') rhCheckDayRollover();
+    rhCheckForAppUpdate(false);
   });
-  window.addEventListener('online', function () { rhCheckForAppUpdate(false); });
+  window.addEventListener('online', function () { rhCheckForAppUpdate(true); });
   setInterval(function () { if (typeof rhCheckDayRollover === 'function') rhCheckDayRollover(); }, 60000);
-  setInterval(function () { rhCheckForAppUpdate(false); }, 300000);
+  setInterval(function () {
+    if (document.visibilityState === 'visible') rhCheckForAppUpdate(false);
+  }, 60000);
 }
 
 var PREP_CACHE_KEY = 'reh_pres_assets_ready_' + RH_HTML_RELEASE;
@@ -14410,6 +14884,7 @@ function camStop() {
     CAM.stream.getTracks().forEach(function(t) { t.stop(); });
     CAM.stream = null;
   }
+  if (typeof rhFlushPendingAppUpdate === 'function') rhFlushPendingAppUpdate();
 }
 
 var RH_SOFT_WARN_AT = Object.create(null);
@@ -14747,6 +15222,7 @@ async function submitAttendance() {
     if (!completed && $('attStep2').style.display !== 'none') {
       try { updateFaceState(); } catch (e) { if (b) b.disabled = false; }
     }
+    if (typeof rhFlushPendingAppUpdate === 'function') rhFlushPendingAppUpdate();
   }
 }
 
@@ -16574,6 +17050,7 @@ async function paintMobileTimeOffAttachment(row, requestId) {
   var box = document.getElementById('cdetFilePreview');
   var open = document.getElementById('cdetFileOpen');
   if (!box) return;
+  box.classList.remove('is-pdf');
   var raw = mobileTimeOffAttachmentValue(row);
   if (!raw) { box.innerHTML = '<div class="rh-mobile-file-message">Tidak ada lampiran pada pengajuan ini.</div>'; return; }
   box.innerHTML = '<div class="rh-mobile-file-message">Memuat lampiran…</div>';
@@ -16603,37 +17080,30 @@ async function paintMobileTimeOffAttachment(row, requestId) {
     }
     RH_MOBILE_CUTI_OBJECT_URL = localObjectUrl || '';
     var mime = mobileTimeOffAttachmentMime(row, raw);
-    var isImage = mime.indexOf('image/') === 0 || /^data:image\//i.test(raw) || /\.(?:jpe?g|png|webp|gif|bmp)(?:$|[?#])/i.test(raw);
-    var isPdf = mime === 'application/pdf' || /^data:application\/pdf/i.test(raw) || /\.pdf(?:$|[?#])/i.test(raw);
-    box.innerHTML = '';
-    if (isImage) {
-      var img = document.createElement('img');
-      img.alt = 'Lampiran pengajuan Time Off'; img.loading = 'eager'; img.decoding = 'async';
-      img.style.cssText = 'display:block;max-width:100%;max-height:250px;width:auto;height:auto;object-fit:contain;margin:0 auto;border-radius:10px;background:#f7f9f7';
-      img.onerror = function () {
-        if(img.dataset.retryAttempted!=='1' && !/^(?:data:|blob:)/i.test(raw)){
-          img.dataset.retryAttempted='1';
-          window.resolveEvidenceDisplayUrl(raw,true).then(function(freshUrl){
-            if(!img.isConnected||!freshUrl)return;
-            url=freshUrl;img.src=freshUrl;
-            if(open)open.innerHTML='<a href="'+esc(freshUrl)+'" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:8px;font-weight:700;word-break:break-all">Buka / unduh lampiran ↗</a>';
-          }).catch(function(){if(box.isConnected)box.innerHTML='<div class="rh-mobile-file-message">Foto lampiran tidak dapat dimuat. Gunakan tombol Buka lampiran atau periksa akses file.</div>';});
-        }else box.innerHTML = '<div class="rh-mobile-file-message">Foto lampiran tidak dapat dimuat. Gunakan tombol Buka lampiran atau periksa akses file.</div>';
-      };
-      img.src = url; box.appendChild(img);
-    } else if (isPdf) {
-      var frame = document.createElement('iframe');
-      frame.title = 'Pratinjau lampiran Time Off';
-      frame.style.cssText = 'display:block;width:100%;height:250px;border:1px solid #e1e9e3;border-radius:10px;background:#fff';
-      frame.src = url + '#toolbar=1&navpanes=0'; box.appendChild(frame);
-    } else {
-      box.innerHTML = '<div class="rh-mobile-file-message">Pratinjau tidak tersedia untuk format ini. Gunakan tombol Buka lampiran.</div>';
+    function updateOpenLink(href) {
+      if (open && href) {
+        open.innerHTML = '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:8px;font-weight:700;word-break:break-all">Buka / unduh lampiran ↗</a>';
+      }
     }
-    if (open) open.innerHTML = '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:8px;font-weight:700;word-break:break-all">Buka / unduh lampiran ↗</a>';
+    updateOpenLink(url);
+    await rhRenderAttachmentSmart(box, url, raw, mime, {
+      stateClass: 'rh-mobile-file-message',
+      imgStyle: 'display:block;max-width:100%;max-height:250px;width:auto;height:auto;object-fit:contain;margin:0 auto;border-radius:10px;background:#f7f9f7',
+      alt: 'Lampiran pengajuan Time Off',
+      title: 'Pratinjau lampiran Time Off',
+      openHref: url,
+      omitFallbackLink: !!open,
+      imgErrorText: 'Foto lampiran tidak dapat dimuat. Gunakan tombol Buka lampiran atau periksa akses file.',
+      unsupportedText: 'Pratinjau tidak tersedia untuk format ini. Gunakan tombol Buka lampiran.',
+      isStale: function () { return !box.isConnected || String(box.dataset.requestId || '') !== String(requestId); },
+      onRetryUrl: function () { return window.resolveEvidenceDisplayUrl(raw, true); },
+      onUrlRefreshed: updateOpenLink
+    });
   } catch (err) {
     console.warn('[ReHolz] Mobile Time Off attachment could not be displayed:', err && err.message || err);
     if (localObjectUrl) { try { URL.revokeObjectURL(localObjectUrl); } catch (_) {} }
     if (box.isConnected && String(box.dataset.requestId || '') === String(requestId)) {
+      box.classList.remove('is-pdf');
       box.innerHTML = '<div class="rh-mobile-file-message">Lampiran tidak dapat dimuat. Muat ulang pengajuan atau coba buka kembali.</div>';
       if (open && /^https?:\/\//i.test(raw)) open.innerHTML = '<a href="' + esc(raw) + '" target="_blank" rel="noopener noreferrer" style="word-break:break-all">Buka lampiran ↗</a>';
     }
@@ -18294,48 +18764,37 @@ async function paintReimbursementAttachmentPreview(row,requestId,box){
   if(typeof box==='string')box=document.getElementById(box);
   if(!box)return;
   var raw=reimbursementAttachmentPath(row),id=String(requestId||'');
+  var heroEl=box.closest?box.closest('.rh-reim-evidence-hero'):null;
   box.dataset.requestId=id;
+  box.classList.remove('is-pdf');
+  if(heroEl)heroEl.classList.remove('is-pdf');
   if(!raw){box.innerHTML='<div class="rh-reim-proof-state">Tidak ada lampiran pada pengajuan ini.</div>';return;}
   box.innerHTML='<div class="rh-reim-proof-state">Memuat lampiran…</div>';
   function isCurrent(){return box.isConnected&&String(box.dataset.requestId||'')===id;}
-  function showFrame(url){
-    if(!isCurrent())return;
-    box.innerHTML='';
-    var frame=document.createElement('iframe');
-    frame.className='rh-reim-proof-frame';frame.title='Lampiran pengajuan Reimbursement';
-    frame.setAttribute('loading','eager');frame.setAttribute('referrerpolicy','no-referrer');
-    frame.src=url+(String(url).indexOf('#')>=0?'&':'#')+'toolbar=0&navpanes=0';
-    box.appendChild(frame);
-  }
   try{
     var url=await getReimbursementAttachmentDisplayUrl(raw);
     if(!isCurrent())return;
     var mime=reimbursementAttachmentMime(row,raw);
-    var isPdf=mime==='application/pdf'||/\.pdf(?:$|[?#])/i.test(raw);
-    var isImage=mime.indexOf('image/')===0||/\.(?:jpe?g|png|webp|gif|bmp|avif)(?:$|[?#])/i.test(raw);
-    var isVideo=mime.indexOf('video/')===0||/\.(?:mp4|webm|ogg|mov)(?:$|[?#])/i.test(raw);
-    var isAudio=mime.indexOf('audio/')===0||/\.(?:mp3|m4a|wav|oga)(?:$|[?#])/i.test(raw);
-    if(isPdf){showFrame(url);return;}
-    if(isVideo||isAudio){
-      box.innerHTML='';var media=document.createElement(isVideo?'video':'audio');
-      media.className='rh-reim-proof-media';media.controls=true;media.preload='metadata';media.src=url;
-      if(isCurrent())box.appendChild(media);return;
-    }
-    if(isImage){
-      box.innerHTML='';var knownImg=document.createElement('img');
-      knownImg.className='rh-reim-proof-image';knownImg.alt='Foto bukti transaksi Reimbursement';knownImg.decoding='async';knownImg.loading='eager';
-      knownImg.onerror=function(){if(isCurrent())box.innerHTML='<div class="rh-reim-proof-state">Foto lampiran tidak dapat dimuat.</div>';};
-      knownImg.src=url;box.appendChild(knownImg);return;
-    }
-    // Object storage path sering tidak memiliki ekstensi dan RPC tidak mengirim MIME.
-    // Coba gambar lebih dahulu; bila bukan gambar (misalnya PDF), gunakan viewer inline.
-    box.innerHTML='';var unknown=document.createElement('img');
-    unknown.className='rh-reim-proof-image';unknown.alt='Pratinjau lampiran Reimbursement';unknown.decoding='async';unknown.loading='eager';
-    var switched=false;unknown.onerror=function(){if(!switched){switched=true;showFrame(url);}};
-    unknown.src=url;box.appendChild(unknown);
+    await rhRenderAttachmentSmart(box,url,raw,mime,{
+      heroEl:heroEl,
+      stateClass:'rh-reim-proof-state',
+      imgClass:'rh-reim-proof-image',
+      mediaClass:'rh-reim-proof-media',
+      alt:'Foto bukti transaksi Reimbursement',
+      title:'Lampiran pengajuan Reimbursement',
+      openHref:url,
+      imgErrorText:'Foto lampiran tidak dapat dimuat.',
+      unsupportedText:'Pratinjau tidak tersedia untuk format ini.',
+      isStale:function(){return !isCurrent();},
+      onRetryUrl:function(){return getReimbursementAttachmentDisplayUrl(raw);}
+    });
   }catch(error){
     console.warn('[ReHolz] Reimbursement attachment preview failed:',error&&error.message||error);
-    if(isCurrent())box.innerHTML='<div class="rh-reim-proof-state">Lampiran tidak dapat dimuat.</div>';
+    if(isCurrent()){
+      box.classList.remove('is-pdf');
+      if(heroEl)heroEl.classList.remove('is-pdf');
+      box.innerHTML='<div class="rh-reim-proof-state">Lampiran tidak dapat dimuat.</div>';
+    }
   }
 }
 window.paintReimbursementAttachmentPreview=paintReimbursementAttachmentPreview;
@@ -18753,6 +19212,7 @@ function stopFaceSelf() {
   }
   var v = $('faceVideo');
   if (v) v.srcObject = null;
+  if (typeof rhFlushPendingAppUpdate === 'function') rhFlushPendingAppUpdate();
 }
 
 async function saveSelfFace() {
@@ -19256,7 +19716,7 @@ function downloadAppHtml() {
 
 
 
-<script>
+<script data-rh-app="1">
 /* ReHolz theme locked to the built-in More-Than-Wood palette. */
 (function(){try{document.documentElement.removeAttribute('data-theme');localStorage.removeItem('rh_theme_v1');localStorage.removeItem('rh_fonts_v1');}catch(e){}})();
 </script>
@@ -20529,7 +20989,7 @@ function downloadAppHtml() {
   </main>
 </div>
 
-<script id="rh-facecache-startup-shim">
+<script id="rh-facecache-startup-shim" data-rh-app="1">
 /* Compatibility bridge: the core is an ES module; desktop is a classic script. */
 (function (w) {
   function fallbackGet(nik, ver) {
@@ -20554,7 +21014,7 @@ function downloadAppHtml() {
 })(window);
 </script>
 
-<script>
+<script data-rh-app="1">
 /* ==========================================================================
    ReHolz Desktop HR Console — logika tampilan desktop untuk role HR/Admin.
    Prinsip:
@@ -21859,24 +22319,48 @@ function downloadAppHtml() {
         '<div class="rk-manage-reason-box"><b>Alasan Pengajuan</b><p>' + escH(info.reasonText) + '</p></div>' +
         (info.cancelReason ? '<div class="rk-manage-reason-box"><b>Alasan Pembatalan</b><p>' + escH(info.cancelReason) + '</p></div>' : '') +
         '<div class="rk-manage-reason-box"><b>Catatan Atasan & HR</b><p>Atasan: ' + escH(info.managerNote) + '\nHR: ' + escH(info.hrNote) + '</p></div>' +
+        (info.attachment ? '<div id="rkManageToAttPreview" class="rh-manage-att-preview"><div class="rk-cuti-preview-message">Memuat pratinjau lampiran…</div></div>' : '') +
         '<div class="rk-manage-modal-foot"><button type="button" class="rk-btn ghost" data-rk-manage-timeoff-close="1">Tutup</button>' + editFoot + deleteFoot + '</div>';
-    }
-    if (info.attachment && !/^(https?:|data:|blob:)/i.test(info.attachment) && typeof resolveEvidenceDisplayUrl === 'function') {
-      resolveEvidenceDisplayUrl(info.attachment).then(function (signedUrl) {
-        var link = document.getElementById('rkManageToAttLink');
-        if (link && signedUrl) {
-          link.href = signedUrl;
-          link.textContent = 'Lihat Lampiran';
-          link.style.pointerEvents = '';
-          link.style.opacity = '';
-        }
-      }).catch(function () {
-        var link = document.getElementById('rkManageToAttLink');
-        if (link) { link.textContent = 'Lampiran tersimpan (gagal memuat tautan)'; }
-      });
     }
     shade.dataset.requestId = info.id;
     shade.classList.add('on');
+    if (info.attachment) {
+      (async function () {
+        try {
+          var rawAtt = String(info.attachment || '').trim();
+          if (rawAtt === '__INLINE__' && typeof window.rhResolveTimeOffAttachmentSource === 'function') {
+            rawAtt = await window.rhResolveTimeOffAttachmentSource(row, info.id);
+          }
+          var resolvedAtt = rawAtt;
+          if (rawAtt && !/^(https?:|data:|blob:)/i.test(rawAtt) && typeof resolveEvidenceDisplayUrl === 'function') {
+            resolvedAtt = await resolveEvidenceDisplayUrl(rawAtt);
+          }
+          var link = document.getElementById('rkManageToAttLink');
+          if (link && resolvedAtt) {
+            link.href = resolvedAtt;
+            link.textContent = 'Lihat Lampiran';
+            link.style.pointerEvents = '';
+            link.style.opacity = '';
+          }
+          var previewBox = document.getElementById('rkManageToAttPreview');
+          if (previewBox && resolvedAtt && typeof window.rhRenderAttachmentSmart === 'function') {
+            var mimeAtt = typeof window.approvalTimeOffAttachmentMime === 'function' ? window.approvalTimeOffAttachmentMime(row, rawAtt) : '';
+            await window.rhRenderAttachmentSmart(previewBox, resolvedAtt, rawAtt, mimeAtt, {
+              stateClass: 'rk-cuti-preview-message',
+              imgClass: 'rh-manage-att-img',
+              openHref: resolvedAtt,
+              omitFallbackLink: true,
+              isStale: function () { return !previewBox.isConnected || String(shade.dataset.requestId || '') !== String(info.id); }
+            });
+          }
+        } catch (_) {
+          var link = document.getElementById('rkManageToAttLink');
+          if (link) { link.textContent = 'Lampiran tersimpan (gagal memuat tautan)'; }
+          var previewBox = document.getElementById('rkManageToAttPreview');
+          if (previewBox) { previewBox.innerHTML = '<div class="rk-cuti-preview-message">Pratinjau lampiran tidak dapat dimuat.</div>'; }
+        }
+      })();
+    }
   }
   /* ---------------- Delegasi Approval (Sistem & Laporan) ---------------- */
   var delegationUI = { draft: null, saving: false, q: '' };
@@ -28688,6 +29172,7 @@ function renderMyApprovalsPage(){
     var openBox=document.getElementById('rkCutiOpenFile');
     if(!box)return;
     var requestId=String(reqId || (document.getElementById('rkCutiDetailShade')||{}).dataset.requestId||'');
+    box.classList.remove('is-pdf','rk-cuti-preview-loaded');
     box.innerHTML='<div class="rk-cuti-preview-message"><span class="spin" aria-hidden="true"></span><div style="margin-top:10px">Memuat lampiran…</div></div>';
     var rawFile=String(file||'').trim();
     var resolvedPromise = (rawFile==='__INLINE__' && typeof window.rhResolveTimeOffAttachmentSource==='function')
@@ -28706,7 +29191,7 @@ function renderMyApprovalsPage(){
       if(!box.isConnected || String((document.getElementById('rkCutiDetailShade')||{}).dataset.requestId||'')!==String(requestId))return;
       box.innerHTML='<div class="rk-cuti-preview-message">Lampiran membutuhkan waktu lebih lama untuk dibuka.</div>';
     },12000);
-    resolvedPromise.then(function(res){
+    resolvedPromise.then(async function(res){
       clearTimeout(timer);
       var url=res && res.url || '';
       var localUrl=res && res.localUrl || '';
@@ -28715,35 +29200,35 @@ function renderMyApprovalsPage(){
         if(localUrl&&/^blob:/i.test(localUrl)){try{URL.revokeObjectURL(localUrl);}catch(_){}}
         return;
       }
-      var mimeLower=String(mime||'').toLowerCase();
-      var isImage=(mimeLower.indexOf('image/')===0)||/^data:image\//i.test(rawFile)||/^blob:/i.test(url)&&/^data:image\//i.test(rawFile)||/\.(png|jpe?g|webp|gif|bmp)(?:$|[?#])/i.test(rawFile);
-      var isPdf=(mimeLower==='application/pdf')||/^data:application\/pdf/i.test(rawFile)||/\.pdf(?:$|[?#])/i.test(rawFile);
-      box.innerHTML='';
-      if(isImage){
-        var img=document.createElement('img');img.className='rk-cuti-preview-image';img.alt='Lampiran pengajuan Time Off';img.decoding='async';img.loading='eager';
-        var retried=false;
-        img.addEventListener('error',function(){
-          if(!retried&&!/^data:/i.test(rawFile)){
-            retried=true;window.resolveEvidenceDisplayUrl(rawFile,true).then(function(fresh){if(!img.isConnected||!fresh)return;img.src=fresh;if(openBox)openBox.innerHTML='<a href="'+escH(fresh)+'" target="_blank" rel="noopener noreferrer">Buka lampiran ↗</a>';}).catch(function(){if(box.isConnected)box.innerHTML='<div class="rk-cuti-preview-message">Gambar lampiran gagal dibaca.</div>';});
-          }else box.innerHTML='<div class="rk-cuti-preview-message">Gambar lampiran gagal dibaca.</div>';
-        });
-        img.addEventListener('load',function(){box.classList.add('rk-cuti-preview-loaded');});
-        img.src=url;box.appendChild(img);
-      } else if(isPdf){
-        var iframe=document.createElement('iframe');iframe.className='rk-cuti-preview-pdf';iframe.title='Pratinjau lampiran PDF';iframe.src=url+'#toolbar=1&navpanes=0';box.appendChild(iframe);
-      } else {
-        box.innerHTML='<div class="rk-cuti-preview-message">Pratinjau tidak tersedia untuk tipe file ini. Gunakan tautan Buka lampiran.</div>';
-      }
-      if(openBox){
-        openBox.innerHTML='<a href="'+escH(url)+'" target="_blank" rel="noopener noreferrer">Buka lampiran ↗</a>';
-        if(localUrl&&/^blob:/i.test(localUrl)){
-          box.setAttribute('data-object-url',localUrl);openBox.setAttribute('data-object-url',localUrl);
+      function updateOpenBox(href){
+        if(openBox&&href){
+          openBox.innerHTML='<a href="'+escH(href)+'" target="_blank" rel="noopener noreferrer">Buka lampiran ↗</a>';
         }
-      } else if(localUrl&&/^blob:/i.test(localUrl)) box.setAttribute('data-object-url',localUrl);
+      }
+      updateOpenBox(url);
+      if(localUrl&&/^blob:/i.test(localUrl)){
+        box.setAttribute('data-object-url',localUrl);
+        if(openBox)openBox.setAttribute('data-object-url',localUrl);
+      }
+      var resolvedMime = mime || (typeof window.approvalTimeOffAttachmentMime==='function' ? window.approvalTimeOffAttachmentMime(rowObj||{}, rawFile) : '');
+      await window.rhRenderAttachmentSmart(box, url, rawFile, resolvedMime, {
+        stateClass: 'rk-cuti-preview-message',
+        imgClass: 'rk-cuti-preview-image',
+        alt: 'Lampiran pengajuan Time Off',
+        title: 'Pratinjau lampiran PDF',
+        openHref: url,
+        omitFallbackLink: !!openBox,
+        imgErrorText: 'Gambar lampiran gagal dibaca.',
+        unsupportedText: 'Pratinjau tidak tersedia untuk tipe file ini. Gunakan tautan Buka lampiran.',
+        isStale: function(){ return !box.isConnected || String((document.getElementById('rkCutiDetailShade')||{}).dataset.requestId||'')!==String(requestId); },
+        onRetryUrl: function(){ return window.resolveEvidenceDisplayUrl(rawFile,true); },
+        onUrlRefreshed: updateOpenBox
+      });
     }).catch(function(err){
       clearTimeout(timer);
       if(!box.isConnected || String((document.getElementById('rkCutiDetailShade')||{}).dataset.requestId||'')!==String(requestId))return;
       console.warn('[ReHolz] Time Off attachment preview failed:',err&&err.message||err);
+      box.classList.remove('is-pdf');
       box.innerHTML='<div class="rk-cuti-preview-message">Lampiran tidak dapat dipratinjau.</div>';
       if(openBox && /^https?:\/\//i.test(rawFile))openBox.innerHTML='<a href="'+escH(rawFile)+'" target="_blank" rel="noopener noreferrer">Buka lampiran ↗</a>';
     });
@@ -37332,5 +37817,33 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
 .rk-mig-probe.ok { background: #EAF6EE; color: #00553A; border: 1px solid #A8D5B9; }
 .rk-mig-probe.no { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
 @media (max-width: 980px) { .rk-mig-grid { grid-template-columns: 1fr; } }
+</style>
+<style id="rh-pdf-viewer-styles" data-rh-app="1">
+.rh-pdf-viewer { display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; background: #F5F8F6; border-radius: 8px; overflow: hidden; }
+.rh-pdf-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 11px; background: #EDF4EF; border-bottom: 1px solid #D9E6DD; flex-shrink: 0; }
+.rh-pdf-badge { font-size: 11px; font-weight: 750; color: #194A34; letter-spacing: 0.01em; }
+.rh-pdf-open-link { font-size: 11px; font-weight: 750; color: #007850; text-decoration: none; white-space: nowrap; }
+.rh-pdf-open-link:hover { text-decoration: underline; }
+.rh-pdf-pages { flex: 1 1 auto; min-height: 0; max-height: 430px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 10px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.rh-pdf-page { display: block; width: 100%; height: auto; border-radius: 4px; background: #FFFFFF; box-shadow: 0 1px 4px rgba(0, 48, 30, 0.12); }
+.rh-pdf-more { padding: 8px 10px; font-size: 11.5px; color: #4E6256; text-align: center; }
+.rh-pdf-fallback-frame { display: block; width: 100%; height: 340px; border: 0; background: #FFFFFF; }
+.rh-mobile-file-preview.is-pdf { padding: 0; border-color: #D2E1D7; overflow: hidden; }
+.rh-reim-evidence-hero.is-pdf,
+.rh-reim-evidence-hero.is-pdf .rh-reim-evidence { height: auto !important; min-height: 300px; max-height: 480px !important; align-items: stretch; justify-content: flex-start; overflow: hidden; }
+.rh-reim-evidence-hero.is-pdf .rh-pdf-pages { max-height: 430px; }
+body.rh-desk-on .rk-cuti-inline-preview.is-pdf { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; overflow: hidden; }
+body.rh-desk-on .rk-cuti-inline-preview.is-pdf .rh-pdf-viewer { height: 100%; border-radius: 0; }
+body.rh-desk-on .rk-cuti-inline-preview.is-pdf .rh-pdf-pages { max-height: none; flex: 1 1 auto; }
+body.rh-desk-on .rk-cuti-inline-preview.is-pdf .rh-pdf-fallback-frame { height: 100%; flex: 1 1 auto; }
+@media (min-width: 1024px) {
+  body.rh-desk-on .rh-reim-detail-modal .rh-reim-evidence-hero.is-pdf,
+  body.rh-desk-on .rh-reim-detail-modal .rh-reim-evidence-hero.is-pdf .rh-reim-evidence { height: 100% !important; min-height: 420px; max-height: calc(88vh - 54px) !important; }
+  body.rh-desk-on .rh-reim-detail-modal .rh-reim-evidence-hero.is-pdf .rh-pdf-pages { max-height: none; flex: 1 1 auto; }
+  body.rh-desk-on .rh-reim-detail-modal .rh-reim-evidence-hero.is-pdf .rh-pdf-fallback-frame { height: 100%; flex: 1 1 auto; }
+}
+.rh-manage-att-preview { margin-bottom: 12px; border: 1px solid #DDE8E0; border-radius: 12px; background: #F7FAF8; overflow: hidden; }
+.rh-manage-att-preview.is-pdf .rh-pdf-pages { max-height: 360px; }
+.rh-manage-att-img { display: block; max-width: 100%; max-height: 320px; margin: 10px auto; border-radius: 8px; object-fit: contain; }
 </style>
 </body></html>

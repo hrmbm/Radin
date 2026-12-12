@@ -744,4 +744,25 @@ Dokumen ini mencatat seluruh **rencana kerja**, **hasil baca/analisa**, dan **se
     - Menambahkan banner umpan balik inline `.rk-manage-form-msg` (`setManageFormFeedback` + `focusManageField`) di `#rkAttendanceAdjustForm`, `#rkTimeOffAdjustForm`, dan `#rkReimAdjustForm`, delegated `submit` listener pada `#rkp-manage`, helper `applyManageSavedDateRange` (penjaga batas <= 400 hari), serta aturan dasar `.rk-toast` global dengan `z-index: 10120`.
     - Memperluas pengujian regresi Segmen 25 di `/tests/pure-logic.test.mjs` agar memastikan tidak ada lagi pemanggilan `confirm(` native pada handler `#rkp-manage` serta memverifikasi kelengkapan elemen form dan `rhManageConfirm`.
 
+---
+
+### Segmen 26 — Pratinjau PDF Langsung di Antarmuka & Pembaruan Otomatis PWA Tanpa Klik Manual (Selesai)
+- **Plan Segmen 26**:
+  1. **Analisa Root Cause Pratinjau PDF & Auto-Update PWA**:
+     - Lampiran pengajuan Time Off & Reimbursement disimpan di Supabase Storage sebagai object path UUID tanpa ekstensi (`.pdf` tidak selalu ada pada path) dan tabel tidak mengirim MIME, sementara pratinjau sebelumnya mengandalkan `<iframe>` yang tidak dapat merender PDF di mobile PWA/WebView atau langsung menolak format tak berekstensi.
+     - Pemeriksaan pembaruan PWA (`rhCheckForAppUpdate`) sebelumnya hanya membandingkan `<meta name="reholz-release">` (dan cooldown 45 detik), sehingga pembaruan `index.html` saat marker rilis & `RH_SW_RELEASE` tidak berubah tidak memicu reload otomatis hingga pengguna menekan **Muat Ulang Aplikasi** secara manual.
+  2. **Pratinjau PDF & Media Cerdas Langsung di UI (`/index.html` + `/sw.js`)**:
+     - Menambahkan loader `ensurePdfJs()` (`pdfjs-dist@3.11.174` dengan worker + fallback `disableWorker: true`, dan allowlist cache CDN di `/sw.js`) serta `rhRenderPdfInline(...)` untuk merender seluruh halaman PDF ke `<canvas>` HiDPI yang dapat digulir langsung di antarmuka (disertai fallback `<iframe>` + tautan `Buka PDF ↗` bila offline/non-CORS).
+     - Menambahkan `rhFetchAttachmentProbe(...)` (`Content-Type` + pengecekan header biner `%PDF-`) dan `rhRenderAttachmentSmart(...)` agar path Storage tanpa ekstensi otomatis mendeteksi PDF vs gambar/audio/video.
+     - Menyambungkan `rhRenderAttachmentSmart` ke **seluruh titik pratinjau pengajuan**: Mobile Time Off (`paintMobileTimeOffAttachment`), Mobile & Desktop Reimbursement (`paintReimbursementAttachmentPreview`), Desktop Time Off (`renderDesktopCutiAttachment`), dan Modal Detail Time Off Settings (`openManageTimeOffModal`), lengkap dengan CSS `.rh-pdf-viewer` dan penyesuaian `.is-pdf`.
+  3. **Pembaruan Otomatis PWA Berbasis Content-Signature & SW Signal (`/index.html` + `/sw.js`)**:
+     - Menandai blok `<style data-rh-app="1">` dan `<script data-rh-app="1">` serta menambahkan `rhExtractHtmlAppSignature(...)` & `rhGetCurrentDocumentAppSignature()` agar setiap perubahan konten aplikasi terdeteksi otomatis meskipun `reholz-release` tetap `v14.20.0-backend-push`.
+     - Menurunkan cooldown cek menjadi `8` detik, mengecek saat startup (`1` detik setelah boot), `visibilitychange`, `pageshow`, `focus`, `online`, interval `60` detik saat tab aktif, dan pesan `REHOLZ_SW_UPDATED` dari Service Worker, serta menampung `__rhPendingAutoUpdateTarget` bila kamera/submit sedang aktif dan menjalankannya otomatis melalui `rhFlushPendingAppUpdate()` begitu selesai.
+  4. **Unit Test & Verifikasi**: Menambahkan regresi Segmen 26 di `/tests/pure-logic.test.mjs` dan memverifikasi `node --check`, `node --test`, `compile_applet`, dan `lint_applet`.
+- **Progress Segmen 26**:
+  - `/sw.js`: Mengizinkan cache CDN `pdfjs-dist@3.11.174/` pada `isImmutableCdnAsset` dan mengirim pesan `REHOLZ_SW_UPDATED` ke client aktif saat `activate`, sambil mempertahankan konstanta `RH_SW_RELEASE`, `RH_SHELL_CACHE`, dan `RH_EXPECTED_HTML_RELEASE`.
+  - `/index.html`: Menambahkan `ensurePdfJs`, `rhDataUrlToUint8Array`, `rhIsPdfBytes`, `rhFetchAttachmentProbe`, `rhRenderPdfInline`, `rhRenderAttachmentSmart`, CSS `#rh-pdf-viewer-styles`, wiring keempat viewer pengajuan, serta mekanisme auto-update berbasis content-signature (`rhExtractHtmlAppSignature`, `rhGetCurrentDocumentAppSignature`, `rhShouldAutoReloadUpdate`, `rhFlushPendingAppUpdate`, `rhCheckForAppUpdate`).
+  - `/tests/pure-logic.test.mjs`: Menambahkan pengujian PDF magic bytes, wiring keempat viewer, kecocokan 1:1 signature DOM vs raw HTML, dan simulasi auto-update tanpa reload loop.
+
+
 

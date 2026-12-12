@@ -59,8 +59,8 @@ function isImmutableCdnAsset(urlValue) {
   try {
     const u = new URL(urlValue);
     if (u.protocol !== 'https:') return false;
-    if (u.hostname === 'cdn.jsdelivr.net' && (u.pathname.includes('@vladmandic/face-api@1.7.12/') || u.pathname.includes('leaflet@1.9.4/') || u.pathname.includes('@supabase/supabase-js@2'))) return true;
-    if (u.hostname === 'unpkg.com' && (u.pathname.includes('leaflet@1.9.4/') || u.pathname.includes('@supabase/supabase-js@2'))) return true;
+    if (u.hostname === 'cdn.jsdelivr.net' && (u.pathname.includes('@vladmandic/face-api@1.7.12/') || u.pathname.includes('leaflet@1.9.4/') || u.pathname.includes('@supabase/supabase-js@2') || u.pathname.includes('pdfjs-dist@3.11.174/'))) return true;
+    if (u.hostname === 'unpkg.com' && (u.pathname.includes('leaflet@1.9.4/') || u.pathname.includes('@supabase/supabase-js@2') || u.pathname.includes('pdfjs-dist@3.11.174/'))) return true;
     return false;
   } catch (_) { return false; }
 }
@@ -167,6 +167,7 @@ self.addEventListener('activate', event => {
     for (const client of openClients) {
       if (!isAppNavigation(client.url)) continue;
       try {
+        try { client.postMessage({ type: 'REHOLZ_SW_UPDATED', release: RH_SW_RELEASE }); } catch (_) {}
         const current = new URL(client.url);
         if (!oldShellCaches.length || current.searchParams.has('__reh_reboot') || current.searchParams.get('__reh_force_update') === RH_SW_RELEASE) continue;
         const target = new URL(RH_CANONICAL_APP_URL.href);

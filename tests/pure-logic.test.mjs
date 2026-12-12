@@ -1639,3 +1639,100 @@ test('Segmen 25: Flexible Time Off & Reimbursement adjustment SQL + UI + mobile 
   assert.equal(absenHeroPart.includes('det-pill'), false);
   assert.match(absenDetailSlice, /<div class="det-body"><div class="det-status-bar"><div class="det-pill">/);
 });
+
+test('Segmen 26: Inline PDF canvas viewer and content-signature PWA auto-update hold', () => {
+  // 1. SW caches PDF.js CDN & notifies open clients on activation
+  assert.match(swJs, /pdfjs-dist@3\.11\.174\//);
+  assert.match(swJs, /REHOLZ_SW_UPDATED/);
+
+  // 2. PDF pure detection & CDN config
+  assert.match(indexHtml, /pdfjs-dist@3\.11\.174\/build\/pdf\.min\.js/);
+  assert.match(indexHtml, /pdfjs-dist@3\.11\.174\/build\/pdf\.worker\.min\.js/);
+  assert.match(indexHtml, /function ensurePdfJs\(/);
+  assert.match(indexHtml, /async function rhRenderPdfInline\(/);
+  assert.match(indexHtml, /async function rhRenderAttachmentSmart\(/);
+  assert.match(indexHtml, /\.rh-pdf-viewer\s*\{/);
+  assert.match(indexHtml, /\.rh-reim-evidence-hero\.is-pdf/);
+
+  const pdfHelperCtx = loadSlice(
+    'function rhDataUrlToUint8Array(',
+    'async function rhFetchAttachmentProbe('
+  );
+  assert.equal(pdfHelperCtx.rhIsPdfBytes(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37])), true);
+  assert.equal(pdfHelperCtx.rhIsPdfBytes(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), false);
+
+  // 3. All Time Off & Reimbursement attachment viewers route through rhRenderAttachmentSmart
+  const mobToSlice = indexHtml.slice(
+    indexHtml.indexOf('async function paintMobileTimeOffAttachment('),
+    indexHtml.indexOf('function openCutiDetail(')
+  );
+  assert.match(mobToSlice, /rhRenderAttachmentSmart\(/);
+
+  const reimSlice = indexHtml.slice(
+    indexHtml.indexOf('async function paintReimbursementAttachmentPreview('),
+    indexHtml.indexOf('function openMobileReimbursementDetail(')
+  );
+  assert.match(reimSlice, /rhRenderAttachmentSmart\(/);
+
+  const deskToSlice = indexHtml.slice(
+    indexHtml.indexOf('function renderDesktopCutiAttachment('),
+    indexHtml.indexOf('function submitDesktopCutiAction(')
+  );
+  assert.match(deskToSlice, /window\.rhRenderAttachmentSmart\(/);
+
+  const manageModalSlice = indexHtml.slice(
+    indexHtml.indexOf('function openManageTimeOffModal('),
+    indexHtml.indexOf('/* ---------------- Delegasi Approval')
+  );
+  assert.match(manageModalSlice, /rkManageToAttPreview/);
+  assert.match(manageModalSlice, /rhRenderAttachmentSmart/);
+
+  // 4. HTML content signature prevents reload loops on matching live HTML & detects updates even when reholz-release is unchanged
+  const matchedBlocks = [];
+  const blockRe = /<(script|style)\b(?=[^>]*\bdata-rh-app=["']1["'])[^>]*>([\s\S]*?)<\/\1>/gi;
+  let bm;
+  while ((bm = blockRe.exec(indexHtml)) !== null) {
+    matchedBlocks.push(bm[2] || '');
+  }
+  assert.ok(matchedBlocks.length >= 8, 'Expected >=8 tagged app script/style blocks for content signature');
+
+  const sigCtx = loadSlice(
+    'function rhHashBlockListSignature(',
+    'function rhParseAttendanceAdjustmentMeta(',
+    {
+      RH_HTML_RELEASE: 'v14.20.0-backend-push',
+      document: {
+        readyState: 'complete',
+        querySelectorAll: () => matchedBlocks.map((textContent) => ({ textContent }))
+      }
+    }
+  );
+  const remoteSig = sigCtx.rhExtractHtmlAppSignature(indexHtml);
+  const liveSig = sigCtx.rhGetCurrentDocumentAppSignature();
+  assert.ok(remoteSig.startsWith('v14.20.0-backend-push~'));
+  assert.equal(liveSig, remoteSig, 'Live document signature must match raw index.html signature byte-for-byte');
+  assert.equal(
+    sigCtx.rhShouldAutoReloadUpdate('v14.20.0-backend-push', 'v14.20.0-backend-push', '', false, liveSig, remoteSig),
+    false
+  );
+
+  const modifiedHtml = indexHtml.replace('Memuat lampiran…', 'Memuat lampiran PDF terbaru…');
+  const modifiedSig = sigCtx.rhExtractHtmlAppSignature(modifiedHtml);
+  assert.notEqual(modifiedSig, liveSig);
+  assert.equal(
+    sigCtx.rhShouldAutoReloadUpdate('v14.20.0-backend-push', 'v14.20.0-backend-push', '', false, liveSig, modifiedSig),
+    true
+  );
+  assert.equal(
+    sigCtx.rhShouldAutoReloadUpdate('v14.20.0-backend-push', 'v14.20.0-backend-push', '', true, liveSig, modifiedSig),
+    false
+  );
+  assert.equal(
+    sigCtx.rhShouldAutoReloadUpdate('v14.20.0-backend-push', 'v14.20.0-backend-push', modifiedSig, false, liveSig, modifiedSig),
+    false
+  );
+
+  assert.match(indexHtml, /function rhFlushPendingAppUpdate\(/);
+  assert.match(indexHtml, /REHOLZ_SW_UPDATED/);
+});
+
