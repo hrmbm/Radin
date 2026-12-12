@@ -18740,13 +18740,16 @@ function buildReimbursementApprovalDetail(row,id,canAct){
   }else if(canReqCancel){
     ownerControls='<div class="rk-cuti-cancel-box" style="margin-top:14px"><label for="rhReimCancelReason">Ajukan Pembatalan Reimbursement Disetujui</label><textarea id="rhReimCancelReason" maxlength="300" rows="2" placeholder="Alasan pembatalan (minimal 3 karakter)"></textarea><div class="rh-reim-actions rk-cuti-detail-actions" style="margin-top:10px"><button type="button" class="rk-btn" data-reim-owner-req-cancel="1">Ajukan Pembatalan</button></div></div>';
   }
+  var reqNik=String(row.employee_id||row.nik||row.employeeId||'').trim();
+  var faceVer=Number(row.faceVer||row.face_photo_ver||row.facePhotoVer||(reqNik&&(typeof faceVerOf==='function'?faceVerOf(reqNik):(window.DATA&&DATA.faceVer&&DATA.faceVer[reqNik])))||0)||0;
+  var requesterAva='<span class="req-ava rh-reim-requester-ava"'+(reqNik?faceWrap(reqNik,name,faceVer):'')+' data-fallback="'+esc(initials(name)||'K')+'" aria-label="Foto karyawan: '+esc(name)+'">'+(reqNik?avaInner(reqNik,name,faceVer):esc(initials(name)||'K'))+'</span>';
   return '<div class="rh-reim-approval-detail" data-reimbursement-id="'+esc(id)+'">'+
     '<div class="rh-reim-evidence-hero'+(attachment?' has-attachment':' is-compact')+'">'+
       '<div class="rh-reim-evidence" id="rhReimProof" data-request-id="'+esc(id)+'"><div class="rh-reim-proof-state">'+proofMessage+'</div></div>'+
     '</div>'+
     '<div class="rh-reim-detail-body">'+
       '<div class="rh-reim-status-bar"><span class="pill '+status.tone+' rh-reim-status-pill">'+esc(status.text)+'</span></div>'+
-      '<div class="det-row rh-reim-requester"><small>Pengajuan Reimbursement</small><div><b>'+esc(name)+'</b></div><div>'+esc(nik)+'</div><div class="sub">Diajukan '+esc(created)+'</div></div>'+
+      '<div class="det-row rh-reim-requester"><small>Pengajuan Reimbursement</small><div class="rh-reim-requester-row">'+requesterAva+'<div class="rh-reim-requester-meta"><div><b>'+esc(name)+'</b></div><div>'+esc(nik)+'</div><div class="sub">Diajukan '+esc(created)+'</div></div></div></div>'+
       '<div class="det-row"><small>Jenis Reimbursement</small><div><b>'+esc(categoryLabel)+'</b></div></div>'+
       '<div class="det-row"><small>Tanggal pengeluaran</small><div>'+esc(tglID(row.request_date||row.tanggal||'')||'—')+'</div></div>'+
       '<div class="det-row"><small>Nominal</small><div><b>'+esc(reimbursementMoney(amount))+'</b></div></div>'+
@@ -18816,6 +18819,7 @@ function openMobileReimbursementDetail(row,fromAppr,backScreen,replaceHistory,fo
     }
   };
   go('s-rdet',replaceHistory?'replace':undefined);saveLastScreen('s-rdet',{id:id});
+  if(typeof hydrateFaces==='function')hydrateFaces();
   paintReimbursementAttachmentPreview(row,id,'rhReimProof');
   if(focusCancel){
     setTimeout(function(){
@@ -19025,12 +19029,15 @@ function openApprList(kind, opts) {
     if (!(r.reimbursement || []).length) html = '<div class="empty">Tidak ada pengajuan Reimbursement.</div>';
     else html = r.reimbursement.map(function(x) {
       var id=reimbursementRequestId(x),name=x.employee_name||x.nama||x.employee_id||'Karyawan';
+      var empNik=String(x.employee_id||x.nik||x.employeeId||'').trim();
+      var ver=Number(x.faceVer||x.face_photo_ver||x.facePhotoVer||(empNik?faceVerOf(empNik):0))||0;
       var status=String(x.status||'PENDING_ATASAN').toUpperCase(),stage=String(x.pending_stage||'ATASAN').toUpperCase();
       var cs=typeof rhNormalizeCancelState==='function'?rhNormalizeCancelState(x):{isCancelPending:false,isCancelPendingHr:false};
       var stageLabel=cs.isCancelPending
         ? (cs.isCancelPendingHr?'Pembatalan · Menunggu persetujuan Superadmin':'Pembatalan · Menunggu persetujuan atasan langsung')
         : (status==='PENDING_HR'||stage==='HR'?'Menunggu persetujuan Superadmin':'Menunggu persetujuan atasan langsung');
-      return '<button type="button" class="req-item" style="cursor:pointer;width:100%;text-align:left;border:0;background:#fff" onclick="openMobileReimbursementById(\''+esc(id)+'\',true)"><span class="req-ava">R</span><span class="req-body"><b>'+esc(name)+'</b><span class="sub">'+esc(String(x.category||'').toUpperCase()==='ENTERTAIN'?'Entertain':'Transport')+' · '+esc(tglID(x.request_date||''))+' · '+esc(reimbursementMoney(x.amount||0))+'</span><span class="sub">'+esc(stageLabel)+'</span></span></button>';
+      var avaHtml='<span class="req-ava"'+(empNik?faceWrap(empNik,name,ver):'')+'>'+(empNik?avaInner(empNik,name,ver):esc(initials(name)||'R'))+'</span>';
+      return '<button type="button" class="req-item" style="cursor:pointer;width:100%;text-align:left;border:0;background:#fff" onclick="openMobileReimbursementById(\''+esc(id)+'\',true)">'+avaHtml+'<span class="req-body"><b>'+esc(name)+'</b><span class="sub">'+esc(String(x.category||'').toUpperCase()==='ENTERTAIN'?'Entertain':'Transport')+' · '+esc(tglID(x.request_date||''))+' · '+esc(reimbursementMoney(x.amount||0))+'</span><span class="sub">'+esc(stageLabel)+'</span></span></button>';
     }).join('');
   } else {
     if (!(r.cuti || []).length) html = '<div class="empty">Tidak ada pengajuan Time Off.</div>';
@@ -25784,7 +25791,7 @@ function downloadAppHtml() {
         rkDeskPhotoRetryAt[id] = Date.now() + 800;
         setTimeout(function(){
           delete rkDeskPhotoRetryAt[id];
-          var retryRoot = el.closest('#rkEmpProfileShade') || el.closest('#rkPfBody') || document.getElementById('rhDesk');
+          var retryRoot = el.closest('#rkEmpProfileShade') || el.closest('#rkPfBody') || el.closest('#rkReimbursementDetailShade') || el.closest('#rkCutiDetailShade') || document.getElementById('rhDesk');
           hydrateDesktopEmployeeFaces(retryRoot);
         }, 1000);
       }
@@ -27595,6 +27602,7 @@ function renderMyApprovalsPage(){
     var all=document.getElementById('rkMyApprovalSelectAll');if(all)all.addEventListener('click',function(){var count=Object.keys(myApprovalUI.selected).length,allSelected=count===myApprovalUI.rows.length;myApprovalUI.selected=Object.create(null);if(!allSelected)myApprovalUI.rows.forEach(function(x){myApprovalUI.selected[myApprovalKey(x.kind,x.id)]=true;});paintMyApprovalsPage();});
     var bulk=document.getElementById('rkMyApprovalBulk');if(bulk)bulk.addEventListener('click',approveMySelectedApprovals);
     updateMyApprovalBulkButton();
+    hydrateDesktopEmployeeFaces(el);
   }
   function updateMyApprovalBulkButton(){
     var b=document.getElementById('rkMyApprovalBulk'),count=Object.keys(myApprovalUI.selected||{}).length;
@@ -27751,7 +27759,7 @@ function renderMyApprovalsPage(){
     var rowStatus = String(kind === 'absen' ? (x.statusApproval || x.status_approval || '') : (kind==='reimbursement' ? (x.status||'PENDING') : ((x.statusAtasan || x.status_atasan || 'PENDING') + '/' + (x.statusHR || x.status_hr || 'PENDING')))).toUpperCase();
     var isRejected = /DITOLAK|REJECTED/.test(rowStatus);
     var alasan = isRejected ? (kind === 'absen' ? (x.alasanApprovalHR || x.alasanApprovalAtasan || x.alasanApproval || '') : (x.alasanAtasan || x.alasanHR || '')) : '';
-    var _av = x.faceVer || (DATA.faceVer || {})[nik] || 0;
+    var _av = Number(x.faceVer || x.face_photo_ver || x.facePhotoVer || (DATA.faceVer || {})[nik] || 0) || 0;
     var ava = nik ? '<span class="rk-ava"' + faceWrap(nik, nama, _av) + '>' + avaHtml(nik, nama, _av) + '</span>' : '';
     var canAct = kind==='reimbursement' ? reimbursementCanActApprovalRow(x,S.user) : desktopCanActApprovalRow(kind, x);
     var cancelStateItem = typeof window.rhNormalizeCancelState === 'function' ? window.rhNormalizeCancelState(x) : { isCancelPending: false, isCancelPendingHr: false };
@@ -27804,6 +27812,7 @@ function renderMyApprovalsPage(){
     var canAct=!viewOnly&&reimbursementCanActApprovalRow(row,S.user);
     document.getElementById('rkReimbursementDetailContent').innerHTML=window.buildReimbursementApprovalDetail(row,id,canAct);
     shade.classList.add('on');
+    hydrateDesktopEmployeeFaces(shade);
     window.paintReimbursementAttachmentPreview(row,id,'rhReimProof');
   }
   function submitDesktopReimbursementAction(id,action){
@@ -35922,9 +35931,13 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
 .rh-reim-status-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px;}
 .rh-reim-status-pill{position:static!important;left:auto;top:auto;right:auto;transform:none!important;display:inline-flex;max-width:100%;white-space:normal;margin:0;}
 .rh-reim-detail-body{padding:16px 18px calc(36px + env(safe-area-inset-bottom));background:#fff;}
-.rh-reim-requester{padding-bottom:4px;border-bottom:1px solid #EDF2EE;margin-bottom:16px;}
+.rh-reim-requester{padding-bottom:10px;border-bottom:1px solid #EDF2EE;margin-bottom:16px;}
 .rh-reim-requester small{font-weight:700;color:#345C46;letter-spacing:.01em;}
-.rh-reim-requester>div:first-of-type b{font-size:16px;line-height:1.35;}
+.rh-reim-requester-row{display:flex;align-items:center;gap:12px;margin-top:8px;}
+.rh-reim-requester-ava{width:46px;height:46px;border-radius:50%;overflow:hidden;flex:0 0 46px;background:#E8F1EB;color:var(--txt,#1e2b23);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;border:1.5px solid #FFFFFF;box-shadow:0 2px 6px rgba(0,64,42,.08);}
+.rh-reim-requester-ava img{width:100%;height:100%;object-fit:cover;display:block;}
+.rh-reim-requester-meta{min-width:0;flex:1;}
+.rh-reim-requester-meta>div:first-child b{font-size:16px;line-height:1.35;}
 .rh-reim-requester .sub{margin-top:3px;font-size:12px;color:#718077;}
 .rh-reim-overbudget{padding:11px 12px;border:1px solid #E5EAE6;border-radius:10px;background:#F8FAF8;}
 .rh-reim-overbudget.is-overbudget{border-color:#E8B66D;background:#FFF7EA;color:#8E4D08;}
