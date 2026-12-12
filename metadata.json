@@ -1,0 +1,8 @@
+{
+  "name": "ReHolz HRIS",
+  "description": "Portal sistem terintegrasi untuk mengelola data karyawan ReHolz.",
+  "requestFramePermissions": [
+    "camera",
+    "geolocation"
+  ]
+}

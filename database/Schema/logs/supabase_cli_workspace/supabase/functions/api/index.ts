@@ -986,38 +986,56 @@ function decodeStoragePayload(
 async function uploadProfilePhoto(token: string, targetEmployeeId: string, dataUrl: string) {
   token = String(token || '').trim()
   targetEmployeeId = String(targetEmployeeId || '').trim()
-  if (!token) throw new Error('Sesi tidak tersedia. Silakan login ulang.')
+  let resolvedTarget = targetEmployeeId
+  try {
+    if (!token) throw new Error('Sesi tidak tersedia. Silakan login ulang.')
 
-  const { mime, bytes } = decodeStoragePayload(
-    dataUrl,
-    ['image/jpeg', 'image/png', 'image/webp'],
-    5 * 1024 * 1024,
-    { minBytes: 100 }
-  )
+    const { mime, bytes } = decodeStoragePayload(
+      dataUrl,
+      ['image/jpeg', 'image/png', 'image/webp'],
+      5 * 1024 * 1024,
+      { minBytes: 100 }
+    )
 
-  const auth = await supabase.rpc('authorize_profile_photo_upload', {
-    p_token: token,
-    p_target_employee_id: targetEmployeeId || null,
-  })
-  if (auth.error) throw new Error('Validasi upload foto profil gagal: ' + auth.error.message)
-  const authData = typeof auth.data === 'string' ? JSON.parse(auth.data) : auth.data
-  if (!authData || authData.success !== true || !authData.object_path || !authData.storage_path) {
-    throw new Error('Sesi atau hak upload foto profil tidak valid.')
+    const auth = await supabase.rpc('authorize_profile_photo_upload', {
+      p_token: token,
+      p_target_employee_id: targetEmployeeId || null,
+    })
+    if (auth.error) throw new Error('Validasi upload foto profil gagal: ' + auth.error.message)
+    const authData = typeof auth.data === 'string' ? JSON.parse(auth.data) : auth.data
+    if (!authData || authData.success !== true || !authData.object_path || !authData.storage_path) {
+      throw new Error('Sesi atau hak upload foto profil tidak valid.')
+    }
+    if (authData.target_employee_id) resolvedTarget = String(authData.target_employee_id)
+
+    const objectPath = String(authData.object_path)
+    const storagePath = String(authData.storage_path)
+    const { error: uploadError } = await supabase.storage
+      .from('profile-photos')
+      .upload(objectPath, bytes, { contentType: mime, upsert: false, cacheControl: '3600' })
+    if (uploadError) throw new Error('Upload foto profil gagal: ' + uploadError.message)
+
+    const saved = await supabase.rpc('confirm_profile_photo_upload', {
+      p_token: token,
+      p_storage_path: storagePath,
+    })
+    if (saved.error) throw new Error('Foto profil terunggah tetapi konfirmasi gagal: ' + saved.error.message)
+    return { success: true, storagePath, objectPath, targetEmployeeId: resolvedTarget || null }
+  } catch (err: any) {
+    try {
+      if (token) {
+        await supabase.rpc('log_activity', {
+          p_token: token,
+          p_action: 'PROFILE_PHOTO_UPLOAD_FAILED',
+          p_module: 'FACE ID',
+          p_target: resolvedTarget || null,
+          p_detail: String(err?.message || err || 'Gagal mengunggah foto profil').slice(0, 300),
+          p_status: 'FAILED',
+        })
+      }
+    } catch (_) {}
+    throw err
   }
-
-  const objectPath = String(authData.object_path)
-  const storagePath = String(authData.storage_path)
-  const { error: uploadError } = await supabase.storage
-    .from('profile-photos')
-    .upload(objectPath, bytes, { contentType: mime, upsert: false, cacheControl: '3600' })
-  if (uploadError) throw new Error('Upload foto profil gagal: ' + uploadError.message)
-
-  const saved = await supabase.rpc('confirm_profile_photo_upload', {
-    p_token: token,
-    p_storage_path: storagePath,
-  })
-  if (saved.error) throw new Error('Foto profil terunggah tetapi konfirmasi gagal: ' + saved.error.message)
-  return { success: true, storagePath, objectPath }
 }
 
 async function getProfilePhotoSignedUrl(token: string, storagePath: string) {
@@ -1080,15 +1098,22 @@ async function getProfilePhotoSignedUrls(token: string, storagePaths: string[]) 
   const byObjectPath: Record<string, string> = {}
   for (const item of data || []) {
     if (item && item.path && item.signedUrl) {
-      byObjectPath[String(item.path)] = String(item.signedUrl)
+      const rawKey = String(item.path).replace(/^profile-photos\//i, '').replace(/^\/+/, '')
+      const urlVal = String(item.signedUrl)
+      byObjectPath[rawKey] = urlVal
+      try {
+        byObjectPath[decodeURIComponent(rawKey)] = urlVal
+      } catch (_) {}
     }
   }
   const signedUrls = paths.map((origPath, idx) => {
-    const clean = objectPaths[idx] || origPath.replace(/^profile-photos\//i, '')
+    const clean = (objectPaths[idx] || origPath.replace(/^profile-photos\//i, '')).replace(/^\/+/, '')
+    let cleanDecoded = clean
+    try { cleanDecoded = decodeURIComponent(clean) } catch (_) {}
     return {
       path: origPath,
       objectPath: clean,
-      signedUrl: byObjectPath[clean] || '',
+      signedUrl: byObjectPath[clean] || byObjectPath[cleanDecoded] || '',
     }
   })
   return { success: true, signedUrls }

@@ -11776,9 +11776,18 @@ async function saveFaceReferenceAndRefresh(descriptor, photo) {
     S.face = S.face || {};
     S.face.registered = true; S.face.canRegister = true;
     await renderAkun();
+    try { if (typeof renderHome === 'function') renderHome(); } catch (_) {}
+    try { if (window.RHDeskApi && typeof window.RHDeskApi.refreshEmployeePhoto === 'function') await window.RHDeskApi.refreshEmployeePhoto(); } catch (_) {}
     renderFaceBanner();
     return saved;
   } catch (e) {
+    try {
+      var failMsg = String((e && e.message) || e || 'Gagal memperbarui foto Face ID');
+      if (failMsg !== 'STALE') {
+        rhLogActivity('FAILED', 'FACE ID', nik, 'Gagal memperbarui foto profil / Face ID: ' + failMsg.slice(0, 180), 'FAILED');
+        if (e && typeof e === 'object') e._faceActivityLogged = true;
+      }
+    } catch (_) {}
     if (serverSaved) {
       // Server may have accepted the new photo, so never restore the prior local descriptor.
       S.myDescriptor = null; S.myDescriptorVer = null;
@@ -12624,7 +12633,13 @@ function renderHome() {
   var e = S.user.employee || {};
   $('homeGreet').textContent = greetByHour() + ',';
   $('homeName').textContent = S.user.nama;
-  $('homeAva').innerHTML = avaInner(S.user.nik, S.user.nama, e.facePhotoVer || 0);
+  var homeAvaEl = $('homeAva');
+  if (homeAvaEl) {
+    var homeVer = e.facePhotoVer || DATA.faceVer[S.user.nik] || 0;
+    homeAvaEl.setAttribute('data-facenik', String(S.user.nik));
+    homeAvaEl.setAttribute('data-facever', String(homeVer));
+    homeAvaEl.innerHTML = avaInner(S.user.nik, S.user.nama, homeVer);
+  }
   var now = new Date();
   $('shiftHeadTitle').textContent = 'Jadwal Shift — ' + hariID(now) + ', ' + now.getDate() + ' ' + bulanID(now) + ' ' + now.getFullYear();
   renderShiftStatus();
@@ -16890,19 +16905,33 @@ var FACE_REF_UPLOAD_NIK = null;
 function faceMgrPickPhoto(nik) { if(!navigator.onLine){toast('Koneksi internet diperlukan untuk mengubah foto Face ID.');return;} FACE_REF_UPLOAD_NIK=String(nik||'');var inp=$('faceRefUploadInput');if(!inp){toast('Fitur pemilihan foto tidak tersedia.');return;}inp.value='';inp.click();}
 async function faceMgrHandleUpload(input) {
  var nik=FACE_REF_UPLOAD_NIK, file=input&&input.files&&input.files[0]; if(!nik||!file)return;
- try { if(!navigator.onLine)throw new Error('Koneksi internet diperlukan. Foto belum disimpan.'); if(!/^image\/(jpeg|jpg|png)$/.test(file.type||''))throw new Error('Gunakan gambar JPG atau PNG.'); if(file.size>3*1024*1024)throw new Error('Ukuran foto maksimal 3 MB.');
+ try { if(!navigator.onLine)throw new Error('Koneksi internet diperlukan. Foto belum disimpan.'); if(!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type||''))throw new Error('Gunakan gambar JPG, PNG, atau WebP.'); if(file.size>8*1024*1024)throw new Error('Ukuran foto maksimal 8 MB.');
  var emp=(DATA.faceList||[]).find(function(x){return String(x.nik)===nik;});if(!emp)throw new Error('Karyawan tidak ditemukan. Muat ulang daftar.');
  if(!confirm('Ganti foto referensi Face ID untuk '+emp.nama+'? Foto lama akan diganti. Penggantian ini tidak otomatis memberikan akses Face ID.'))return;
  toast('Memproses foto wajah...');await ensureNets();
  var dataUrl=await new Promise(function(resolve,reject){var r=new FileReader();r.onload=function(){resolve(String(r.result||''));};r.onerror=function(){reject(new Error('Foto gagal dibaca.'));};r.readAsDataURL(file);});
  var img=await new Promise(function(resolve,reject){var im=new Image();im.onload=function(){resolve(im);};im.onerror=function(){reject(new Error('File foto tidak dapat dibuka.'));};im.src=dataUrl;});
- if(img.width<160||img.height<160)throw new Error('Resolusi foto terlalu rendah. Gunakan foto yang lebih jelas.');
- var ds=await faceapi.detectAllFaces(img,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.4})).withFaceLandmarks().withFaceDescriptors();
+ var origW=img.naturalWidth||img.width||0, origH=img.naturalHeight||img.height||0;
+ if(origW<160||origH<160)throw new Error('Resolusi foto terlalu rendah. Gunakan foto yang lebih jelas.');
+ var detScale=Math.min(1,640/Math.max(origW,origH));
+ var detCanvas=document.createElement('canvas');
+ detCanvas.width=Math.max(1,Math.round(origW*detScale));
+ detCanvas.height=Math.max(1,Math.round(origH*detScale));
+ var detCtx=detCanvas.getContext('2d');if(!detCtx)throw new Error('Browser tidak dapat memproses gambar.');
+ detCtx.drawImage(img,0,0,detCanvas.width,detCanvas.height);
+ var ds=await faceapi.detectAllFaces(detCanvas,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.4})).withFaceLandmarks().withFaceDescriptors();
  if(!ds||ds.length!==1)throw new Error(ds&&ds.length>1?'Foto harus menampilkan satu wajah.':'Wajah tidak terdeteksi. Gunakan foto wajah yang jelas dan menghadap kamera.');
  var desc=Array.from(ds[0].descriptor||[]);if(desc.length!==128)throw new Error('Data pengenal wajah tidak valid.');
- var photoPayload=await rhPrepareAndUploadProfilePhoto(nik, dataUrl);
+ var upScale=Math.min(1,480/Math.max(origW,origH));
+ var upCanvas=document.createElement('canvas');
+ upCanvas.width=Math.max(1,Math.round(origW*upScale));
+ upCanvas.height=Math.max(1,Math.round(origH*upScale));
+ var upCtx=upCanvas.getContext('2d');if(!upCtx)throw new Error('Browser tidak dapat memproses gambar.');
+ upCtx.drawImage(img,0,0,upCanvas.width,upCanvas.height);
+ var photo=upCanvas.toDataURL('image/jpeg',0.78);
+ var photoPayload=await rhPrepareAndUploadProfilePhoto(nik, photo);
  var result=await api('hrSaveFaceReference',[{nik:nik,descriptor:desc,photo:photoPayload}],45000);try{RHMediaCache.invalidate(nik);}catch(e){}toast((result&&result.message)||'Foto referensi berhasil diperbarui.');loadFaceMgr();
- } catch(e) {if(e&&e.message==='STALE')return;toast('❌ '+(e&&e.message?e.message:'Gagal menyimpan foto referensi.'));} finally {if(input)input.value='';FACE_REF_UPLOAD_NIK=null;}
+ } catch(e) {if(e&&e.message==='STALE')return;try{rhLogActivity('FAILED','FACE ID',String(nik||''),'Gagal unggah foto referensi Face ID: '+String((e&&e.message)||e||'Gagal menyimpan foto').slice(0,180),'FAILED');}catch(_){}toast('❌ '+(e&&e.message?e.message:'Gagal menyimpan foto referensi.'));} finally {if(input)input.value='';FACE_REF_UPLOAD_NIK=null;}
 }
 
 // Ekspos handler secara eksplisit untuk onclick/onchange inline di dalam iframe srcdoc.
@@ -17249,7 +17278,7 @@ function karBuildForm(data, opts, mode) {
   html += '<div class="field"><label>Nama Lengkap *</label><input id="kNama" value="' + esc(data.nama || '') + '"></div>';
   html += '<div class="row2"><div class="field"><label>Cabang *</label>' + karSelect('kBranch', karBranchOpts(o.branch), data.branch) + '</div><div class="field"><label>Status Kerja</label>' + karSelect('kStatusKerja', [{ v: 'Contract', t: 'Kontrak' }, { v: 'Permanent', t: 'Tetap' }, { v: 'Outsourcing', t: 'Alih Daya' }, { v: 'Intern', t: 'Magang' }], data.statusKerja) + '</div></div>';
   html += '<div class="row2"><div class="field"><label>Organisasi *</label>' + karSelectWithNew('kOrg', karStrOpts(o.organisasi), data.organisasi) + '</div><div class="field"><label>Level</label>' + karSelectWithNew('kLevel', karStrOpts(o.level), data.level) + '</div></div>';
-  html += '<div class="row2"><div class="field"><label>Jabatan *</label>' + karSelectWithNew('kPos', karStrOpts(o.jabatan), data.posisi) + '</div><div class="field"><label>Peran</label>' + karSelect('kRole', [{ v: 'KARYAWAN', t: 'Karyawan' }, { v: 'APPROVER', t: 'Approver' }, { v: 'ADMIN', t: 'Administrator' }, { v: 'SUPERADMIN', t: 'Superadmin' }], data.role || 'KARYAWAN') + '<small style="display:block;margin-top:5px;color:var(--txt-muted);font-size:11px;line-height:1.4">Approver aktif otomatis jika memiliki minimal satu bawahan langsung aktif. Pilih orang ini sebagai Atasan Langsung pada profil bawahannya.</small></div></div>';
+  html += '<div class="row2"><div class="field"><label>Jabatan *</label>' + karSelectWithNew('kPos', karStrOpts(o.jabatan), data.posisi) + '</div><div class="field"><label>Peran</label>' + karSelect('kRole', [{ v: 'KARYAWAN', t: 'Karyawan' }, { v: 'APPROVER', t: 'Approver' }, { v: 'ADMIN', t: 'Administrator' }, { v: 'SUPERADMIN', t: 'Superadmin' }], data.role || 'KARYAWAN') + '</div></div>';
   html += '<div class="field"><label>Atasan Langsung</label>' + karSelect('kAtasan', [{ v: '', t: 'Tidak ada' }].concat((o.atasan || []).map(function(a) { return { v: a.nik, t: a.nama + ' (' + a.nik + ')' }; })), data.atasanId) + '</div>';
   html += '<div class="field"><label>Tanggal Bergabung</label><input type="date" id="kJoin" value="' + esc(data.joinDate || todayISO()) + '"></div>';
   html += '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-blue" onclick="karSave(\'' + mode + '\')">💾 Simpan</button><button class="btn btn-ghost" onclick="closeSheet()">Batal</button></div>';
@@ -18588,13 +18617,16 @@ async function saveSelfFace() {
   var b = $('faceSaveBtn');
   b.disabled = true;
   b.innerHTML = '<span class="spin"></span> Memperbarui Face ID…';
-  var photo = snapFacePhoto($('faceVideo'), 160, 0.65);
+  var photo = snapFacePhoto($('faceVideo'), 360, 0.78);
   try {
     var r = await saveFaceReferenceAndRefresh(Array.from(FACESELF.desc), photo);
     toast((r && r.message) || 'Face ID dan foto berhasil diperbarui.');
     closeSheet();
   } catch (e) {
     if (e && e.message === 'STALE') return;
+    if (!e || !e._faceActivityLogged) {
+      try { rhLogActivity('FAILED', 'FACE ID', String((S.user && S.user.nik) || ''), 'Gagal simpan selfie Face ID: ' + String((e && e.message) || e || 'Gagal memperbarui Face ID.').slice(0, 180), 'FAILED'); } catch (_) {}
+    }
     toast((e && e.message) || 'Gagal memperbarui Face ID.');
     b.disabled = false;
     b.textContent = 'Simpan Foto Profil';
@@ -18774,8 +18806,16 @@ async function changeProfileFaceByUpload(input) {
   if (input) input.value = '';
   if (!S.user) { toast('Masuk sebelum mengubah foto profil.'); return; }
   if (!file) return;
-  if (!/^image\/(jpeg|png|webp)$/i.test(file.type || '')) { toast('Pilih foto JPG, PNG, atau WebP.'); return; }
-  if (file.size > 8 * 1024 * 1024) { toast('Ukuran foto maksimal 8 MB.'); return; }
+  if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type || '')) {
+    try { rhLogActivity('FAILED', 'FACE ID', String(S.user.nik || ''), 'Format foto profil tidak didukung: ' + String(file.type || 'kosong').slice(0, 80), 'FAILED'); } catch (_) {}
+    toast('Pilih foto JPG, PNG, atau WebP.');
+    return;
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    try { rhLogActivity('FAILED', 'FACE ID', String(S.user.nik || ''), 'Ukuran foto profil melebihi 8 MB (' + Math.round(file.size / 1024) + ' KB)', 'FAILED'); } catch (_) {}
+    toast('Ukuran foto maksimal 8 MB.');
+    return;
+  }
   if (FACE_REFERENCE_UPDATING || FACE_PROFILE_PREPARING) { toast('Pembaruan Face ID sedang berlangsung.'); return; }
   FACE_PROFILE_PREPARING = true;
   var submitButton = document.querySelector('#shPhotoActions button[data-profile-photo-upload]');
@@ -18794,16 +18834,31 @@ async function changeProfileFaceByUpload(input) {
       im.onerror = function() { reject(new Error('File foto tidak dapat dibuka.')); };
       im.src = source;
     });
-    var scale = Math.min(1, 480 / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
-    var canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
-    canvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
-    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-    var photo = canvas.toDataURL('image/jpeg', 0.76);
-    var detection = await faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 })).withFaceLandmarks().withFaceDescriptor();
+    var origW = img.naturalWidth || img.width || 0;
+    var origH = img.naturalHeight || img.height || 0;
+    if (origW < 160 || origH < 160) {
+      throw new Error('Resolusi foto terlalu rendah. Gunakan foto yang lebih jelas.');
+    }
+    // Jalankan deteksi wajah pada canvas terskala (maks 640px) agar ringan & stabil di HP
+    var detScale = Math.min(1, 640 / Math.max(origW, origH));
+    var detCanvas = document.createElement('canvas');
+    detCanvas.width = Math.max(1, Math.round(origW * detScale));
+    detCanvas.height = Math.max(1, Math.round(origH * detScale));
+    var detCtx = detCanvas.getContext('2d');
+    if (!detCtx) throw new Error('Browser tidak dapat memproses gambar.');
+    detCtx.drawImage(img, 0, 0, detCanvas.width, detCanvas.height);
+    var detection = await faceapi.detectSingleFace(detCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 })).withFaceLandmarks().withFaceDescriptor();
     if (!detection || !detection.descriptor || detection.descriptor.length !== 128) {
       throw new Error('Wajah yang jelas tidak ditemukan. Gunakan foto menghadap kamera atau ambil selfie.');
     }
+    var scale = Math.min(1, 480 / Math.max(origW, origH));
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(origW * scale));
+    canvas.height = Math.max(1, Math.round(origH * scale));
+    var ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Browser tidak dapat memproses gambar.');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    var photo = canvas.toDataURL('image/jpeg', 0.78);
     if (submitButton) submitButton.textContent = 'Memperbarui Face ID…';
     var saved = await saveFaceReferenceAndRefresh(Array.from(detection.descriptor), photo);
     S.face = S.face || {};
@@ -18812,10 +18867,13 @@ async function changeProfileFaceByUpload(input) {
     closeSheet();
     toast((saved && saved.message) || 'Foto profil dan Face ID berhasil diperbarui.');
   } catch (e) {
+    if (!e || !e._faceActivityLogged) {
+      try { rhLogActivity('FAILED', 'FACE ID', String((S.user && S.user.nik) || ''), 'Gagal unggah foto profil mandiri: ' + String((e && e.message) || e || 'Gagal memperbarui foto profil.').slice(0, 180), 'FAILED'); } catch (_) {}
+    }
     toast((e && e.message) || 'Gagal memperbarui foto profil.');
   } finally {
     FACE_PROFILE_PREPARING = false;
-    if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Unggah Foto'; }
+    if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Unggah foto'; }
     if (currentScr() === 's-att') updateFaceState();
   }
 }
@@ -18853,8 +18911,14 @@ async function saveManagedEmployeePhoto(input) {
   }
   if (RH_MANAGED_PHOTO_BUSY) { RH_MANAGED_PHOTO_TARGET = null; toast('Pengunggahan foto lain masih berlangsung.'); return; }
   if (!navigator.onLine) { RH_MANAGED_PHOTO_TARGET = null; toast('Koneksi internet diperlukan. Foto belum disimpan.'); return; }
-  if (!/^image\/(jpeg|png|webp)$/i.test(file.type || '')) { RH_MANAGED_PHOTO_TARGET = null; toast('Gunakan foto JPG, PNG, atau WebP.'); return; }
-  if (file.size > 8 * 1024 * 1024) { RH_MANAGED_PHOTO_TARGET = null; toast('Ukuran foto maksimal 8 MB.'); return; }
+  if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type || '')) {
+    try { rhLogActivity('FAILED', 'FACE ID', String(target.nik || ''), 'Format foto karyawan tidak didukung: ' + String(file.type || 'kosong').slice(0, 80), 'FAILED'); } catch (_) {}
+    RH_MANAGED_PHOTO_TARGET = null; toast('Gunakan foto JPG, PNG, atau WebP.'); return;
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    try { rhLogActivity('FAILED', 'FACE ID', String(target.nik || ''), 'Ukuran foto karyawan melebihi 8 MB (' + Math.round(file.size / 1024) + ' KB)', 'FAILED'); } catch (_) {}
+    RH_MANAGED_PHOTO_TARGET = null; toast('Ukuran foto maksimal 8 MB.'); return;
+  }
   RH_MANAGED_PHOTO_BUSY = true;
   try {
     if (!confirm('Simpan atau ganti foto profil/Face ID untuk ' + target.nama + '? Foto referensi lama akan diganti. Ini tidak otomatis memberikan izin Face ID.')) return;
@@ -18872,25 +18936,42 @@ async function saveManagedEmployeePhoto(input) {
       im.onerror = function () { reject(new Error('File foto tidak dapat dibuka.')); };
       im.src = source;
     });
-    if ((img.naturalWidth || img.width) < 160 || (img.naturalHeight || img.height) < 160) throw new Error('Resolusi foto terlalu rendah. Gunakan foto yang lebih jelas.');
-    var detected = await faceapi.detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 })).withFaceLandmarks().withFaceDescriptors();
+    var origW = img.naturalWidth || img.width || 0;
+    var origH = img.naturalHeight || img.height || 0;
+    if (origW < 160 || origH < 160) throw new Error('Resolusi foto terlalu rendah. Gunakan foto yang lebih jelas.');
+    // Jalankan deteksi wajah pada canvas terskala (maks 640px) agar ringan & stabil di semua perangkat
+    var detScale = Math.min(1, 640 / Math.max(origW, origH));
+    var detCanvas = document.createElement('canvas');
+    detCanvas.width = Math.max(1, Math.round(origW * detScale));
+    detCanvas.height = Math.max(1, Math.round(origH * detScale));
+    var detCtx = detCanvas.getContext('2d');
+    if (!detCtx) throw new Error('Browser tidak dapat memproses gambar.');
+    detCtx.drawImage(img, 0, 0, detCanvas.width, detCanvas.height);
+    var detected = await faceapi.detectAllFaces(detCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 })).withFaceLandmarks().withFaceDescriptors();
     if (!detected || detected.length !== 1) throw new Error(detected && detected.length > 1 ? 'Foto harus berisi tepat satu wajah.' : 'Wajah tidak terdeteksi. Gunakan foto wajah yang jelas dan menghadap kamera.');
     var descriptor = Array.from(detected[0].descriptor || []);
     if (descriptor.length !== 128) throw new Error('Data pengenal wajah tidak valid.');
-    // Compress like the existing profile-photo flow before sending it to the existing API.
-    var scale = Math.min(1, 480 / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+    var scale = Math.min(1, 480 / Math.max(origW, origH));
     var canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
-    canvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+    canvas.width = Math.max(1, Math.round(origW * scale));
+    canvas.height = Math.max(1, Math.round(origH * scale));
     var ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Browser tidak dapat memproses gambar.');
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    var photo = canvas.toDataURL('image/jpeg', 0.76);
+    var photo = canvas.toDataURL('image/jpeg', 0.78);
     var photoPayload = await rhPrepareAndUploadProfilePhoto(target.nik, photo);
     var saved = await api('hrSaveFaceReference', [{ nik: target.nik, descriptor: descriptor, photo: photoPayload }], 45000);
     if (saved && (saved.ok === false || saved.success === false)) throw new Error(saved.message || 'Server tidak menyimpan foto.');
     try { await RHMediaCache.invalidate(target.nik); } catch (e) {}
     try { if (DATA && DATA.faceVer) delete DATA.faceVer[target.nik]; } catch (e) {}
+    if (S && S.user && String(S.user.nik) === String(target.nik)) {
+      try {
+        if (S.user.employee) delete S.user.employee.facePhotoVer;
+        await loadBootstrap();
+        if (typeof renderAkun === 'function') await renderAkun();
+        if (typeof renderHome === 'function') renderHome();
+      } catch (e) {}
+    }
     try {
       if (window.RHDeskApi && typeof window.RHDeskApi.refreshEmployeePhoto === 'function') await window.RHDeskApi.refreshEmployeePhoto();
     } catch (e) {}
@@ -18900,6 +18981,7 @@ async function saveManagedEmployeePhoto(input) {
     toast((saved && saved.message) || 'Foto karyawan berhasil diperbarui.');
   } catch (e) {
     if (e && e.message === 'STALE') return;
+    try { rhLogActivity('FAILED', 'FACE ID', String((target && target.nik) || ''), 'Gagal simpan foto karyawan: ' + String((e && e.message) || e || 'Foto karyawan gagal disimpan.').slice(0, 180), 'FAILED'); } catch (_) {}
     toast('❌ ' + (e && e.message || 'Foto karyawan gagal disimpan.'));
   } finally {
     RH_MANAGED_PHOTO_BUSY = false;
@@ -24956,7 +25038,7 @@ function downloadAppHtml() {
       empEmploymentStatusSelect(x.employment_status) + roleField +
       '<div class="rk-emp-edit-field"><label for="edManager">Atasan Langsung</label><select id="edManager">' + managerOptions + '</select></div>' +
       empEditorField('Tanggal Bergabung','edJoinDate',x.joinDate,'date','') + empEditorField('Tanggal Mutasi','edTransferDate',x.transferDate,'date','') + empEditorField('Tanggal Awal Kontrak','edContractStart',x.contractStartDate,'date','') + empEditorField('Tanggal Akhir Kontrak','edContractEnd',x.contractEndDate,'date','') +
-      '</div></div>' + (!isAdd && String(x.akun || '').toUpperCase() === 'AKTIF' ? '<div class="rk-emp-form-section"><h3>Foto Karyawan</h3><div class="rk-emp-photo-editor"><div data-emp-photo-preview>' + empAvatarMarkup(x, true) + '</div><div><p>Upload foto baru atau ganti foto saat ini. Gunakan satu wajah yang terlihat jelas.</p><button type="button" class="rk-btn ghost" data-emp-photo-pick>📷 Unggah / Ganti Foto</button></div></div></div>' : '') + '<div class="rk-emp-form-section"><h3>Data Pribadi</h3><div class="rk-emp-edit-grid">' +
+      '</div></div>' + (!isAdd && String(x.akun || '').toUpperCase() === 'AKTIF' ? '<div class="rk-emp-form-section"><h3>Foto Karyawan</h3><div class="rk-emp-photo-editor"><div data-emp-photo-preview>' + empAvatarMarkup(x, true) + '</div><div><button type="button" class="rk-btn ghost" data-emp-photo-pick>📷 Unggah / Ganti Foto</button></div></div></div>' : '') + '<div class="rk-emp-form-section"><h3>Data Pribadi</h3><div class="rk-emp-edit-grid">' +
       empEditorField('No. KTP','edKtp',x.ktpNumber,'text','') + empEditorField('Tempat Lahir','edBirthPlace',x.placeOfBirth,'text','') + empEditorField('Tanggal Lahir','edBirthDate',x.birthDate,'date','') + empEditorField('Nomor Telepon','edPhone',x.phone,'text','') + empEditorField('Email','edEmail',x.email,'email','') +
       empComboSelect('Pendidikan','edEducation','education',x.education,'') + empGenderSelect(x.gender) + empComboSelect('Agama','edReligion','religion',x.religion,'') + empComboSelect('Status Pernikahan','edMaritalStatus','maritalStatus',x.maritalStatus,'') +
       empEditorField('Alamat','edAddress',x.address,'textarea','full') + empEditorField('NPWP','edNpwp',x.npwp,'text','') + empEditorField('BPJS Kesehatan','edBpjsHealth',x.bpjsKesehatan,'text','') + empEditorField('BPJS Ketenagakerjaan','edBpjsWork',x.bpjsKetenagakerjaan,'text','') + empComboSelect('Nama Bank','edBankName','bankName',x.bankName,'') + empEditorField('Nomor Rekening','edBankAccount',x.bankAccount,'text','') +

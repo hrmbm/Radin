@@ -1371,6 +1371,98 @@ test('Area Sekitar keeps H code and office allowances while acting as flexible f
   assert.match(sql20261215, /effective_punctuality_status/);
 });
 
+test('Spaced employee IDs save profile photos, log FACE ID successes and failures, detect on scaled canvas, and keep UI clean', () => {
+  const sql20261216 = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261216_fix_profile_photo_spaces_and_activity_logging.sql'),
+    'utf8'
+  );
+  const edgeApi = fs.readFileSync(
+    path.join(ROOT, 'database/Schema/edge_functions/functions/api/index.ts'),
+    'utf8'
+  );
+  const edgeApiCli = fs.readFileSync(
+    path.join(ROOT, 'database/Schema/logs/supabase_cli_workspace/supabase/functions/api/index.ts'),
+    'utf8'
+  );
+  assert.equal(edgeApi, edgeApiCli);
+
+  // 1. SQL 20261216 drops [^\s] blocker, allows spaces in profile-photos & employee-documents paths, and logs FACE ID success
+  const sql20261216NoComments = sql20261216.replace(/--[^\n]*/g, '');
+  assert.equal(sql20261216NoComments.includes('[^\\s]+$'), false);
+  assert.match(sql20261216, /CREATE OR REPLACE FUNCTION public\.save_my_face\(/);
+  assert.match(sql20261216, /CREATE OR REPLACE FUNCTION public\.hr_save_face_reference\(/);
+  assert.match(sql20261216, /CREATE OR REPLACE FUNCTION public\.hr_save_employee_doc\(/);
+  assert.match(sql20261216, /CREATE OR REPLACE FUNCTION public\.reset_face_registration\(/);
+  assert.match(sql20261216, /\^\(profile-photos\|fotoreholz\)\/\[\^\\r\\n\\t\]\+\$/);
+  assert.match(sql20261216, /\^employee-documents\/\[\^\\r\\n\\t\]\+\$/);
+  assert.match(sql20261216, /'UPDATE_PROFILE_PHOTO',\s*'FACE ID'/);
+  assert.match(sql20261216, /'UPDATE_FACE_REFERENCE',\s*'FACE ID'/);
+  assert.match(sql20261216, /'RESET_FACE_ID',\s*'FACE ID'/);
+  assert.match(sql20261216, /20261216_fix_profile_photo_spaces_and_activity_logging/);
+
+  // 2. Edge Function logs uploadProfilePhoto failures to activity_log and normalizes decoded signed URL paths
+  const uploadFnMatch = edgeApi.match(/async function uploadProfilePhoto\([\s\S]*?^async function getProfilePhotoSignedUrl\(/m);
+  assert.ok(uploadFnMatch);
+  assert.match(uploadFnMatch[0], /p_action:\s*'PROFILE_PHOTO_UPLOAD_FAILED'/);
+  assert.match(uploadFnMatch[0], /p_module:\s*'FACE ID'/);
+  assert.match(uploadFnMatch[0], /p_status:\s*'FAILED'/);
+  assert.match(edgeApi, /byObjectPath\[decodeURIComponent\(rawKey\)\]\s*=\s*urlVal/);
+
+  // 3. Frontend extracts spaced storage paths & signed URLs accurately, uses scaled canvas detection, logs failures, and strips intrusive guides
+  const photoCtx = loadSlice('function rhExtractProfilePhotoStoragePath(', 'async function rhResolveProfilePhotoUrls(');
+  assert.equal(
+    photoCtx.rhExtractProfilePhotoStoragePath('profile-photos/ST 261201/abc-123'),
+    'profile-photos/ST 261201/abc-123'
+  );
+  assert.equal(
+    photoCtx.rhExtractProfilePhotoStoragePath('https://qfnlnaaamgbdfpapalvc.supabase.co/storage/v1/object/sign/profile-photos/ST%20261201/abc-123?token=xyz'),
+    'profile-photos/ST 261201/abc-123'
+  );
+
+  const selfUploadSlice = indexHtml.slice(
+    indexHtml.indexOf('async function changeProfileFaceByUpload('),
+    indexHtml.indexOf('var RH_MANAGED_PHOTO_TARGET =')
+  );
+  assert.match(selfUploadSlice, /detCanvas/);
+  assert.match(selfUploadSlice, /faceapi\.detectSingleFace\(detCanvas/);
+  assert.match(selfUploadSlice, /rhLogActivity\('FAILED',\s*'FACE ID'/);
+
+  const mgrUploadSlice = indexHtml.slice(
+    indexHtml.indexOf('async function faceMgrHandleUpload('),
+    indexHtml.indexOf('window.faceMgrPickPhoto =')
+  );
+  assert.match(mgrUploadSlice, /image\\\/\(jpeg\|jpg\|png\|webp\)/);
+  assert.match(mgrUploadSlice, /8\s*\*\s*1024\s*\*\s*1024/);
+  assert.match(mgrUploadSlice, /detCanvas/);
+  assert.match(mgrUploadSlice, /rhLogActivity\('FAILED',\s*'FACE ID'/);
+
+  const managedSlice = indexHtml.slice(
+    indexHtml.indexOf('async function saveManagedEmployeePhoto('),
+    indexHtml.indexOf('window.pickManagedEmployeePhoto =')
+  );
+  assert.match(managedSlice, /detCanvas/);
+  assert.match(managedSlice, /faceapi\.detectAllFaces\(detCanvas/);
+  assert.match(managedSlice, /rhLogActivity\('FAILED',\s*'FACE ID'/);
+
+  const selfCamSlice = indexHtml.slice(
+    indexHtml.indexOf('async function saveSelfFace('),
+    indexHtml.indexOf('function loadMyRequests(')
+  );
+  assert.match(selfCamSlice, /snapFacePhoto\(\$\('faceVideo'\),\s*360,\s*0\.78\)/);
+  assert.match(selfCamSlice, /rhLogActivity\('FAILED',\s*'FACE ID'/);
+
+  const homeSlice = indexHtml.slice(
+    indexHtml.indexOf('function renderHome('),
+    indexHtml.indexOf('function renderHomeAnnouncement(')
+  );
+  assert.match(homeSlice, /homeAvaEl\.setAttribute\('data-facenik'/);
+  assert.match(homeSlice, /homeAvaEl\.setAttribute\('data-facever'/);
+
+  assert.equal(indexHtml.includes('Approver aktif otomatis jika memiliki minimal satu bawahan langsung aktif'), false);
+  assert.equal(indexHtml.includes('Upload foto baru atau ganti foto saat ini. Gunakan satu wajah yang terlihat jelas.'), false);
+});
+
+
 
 
 
