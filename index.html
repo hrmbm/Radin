@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head>
-<meta name="reholz-release" content="v14.21.0-flex-incentive">
+<meta name="reholz-release" content="v14.21.1-flex-incentive">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="preconnect" href="https://unpkg.com" crossorigin="">
@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa-192x192.png">
-<meta name="app-release" content="v14.21.0-flex-incentive">
+<meta name="app-release" content="v14.21.1-flex-incentive">
 <title>ReHolz HRIS</title>
 <meta name="description" content="Portal sistem terintegrasi untuk mengelola data karyawan ReHolz.">
 <meta property="og:title" content="ReHolz HRIS">
@@ -4455,8 +4455,8 @@ if (typeof window !== 'undefined') {
   window.SUPABASE_ANON_KEY = SUPABASE_ANON_KEY;
 }
 var APP_VERSION = '6.9-REHOLZ-REIMBURSEMENT-REALIZATION-APPROVAL-SDR'; // Kept in sync with existing app-version RPC to avoid forced reload loops.
-var RH_HTML_RELEASE = 'v14.21.0-flex-incentive';
-var RH_DISPLAY_VERSION = 'v14.21.0';
+var RH_HTML_RELEASE = 'v14.21.1-flex-incentive';
+var RH_DISPLAY_VERSION = 'v14.21.1';
 var RH_RELEASE_STORAGE_KEY = 'reh_html_release_seen';
 var RH_RELEASE_UPGRADE_ACTIVE = false;
 var MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
@@ -9037,10 +9037,12 @@ function rhSyncSearchableSelect(sel) {
   }
   if (!chosen && sel.selectedIndex >= 0 && list[sel.selectedIndex]) chosen = list[sel.selectedIndex];
   var labelText = chosen ? chosen.label : 'Pilih...';
-  ui.btnText.textContent = labelText;
-  ui.btnText.classList.toggle('is-empty', !(chosen && chosen.value));
-  ui.btn.disabled = !!sel.disabled;
-  ui.wrap.classList.toggle('is-disabled', !!sel.disabled);
+  if (ui.btnText.textContent !== labelText) ui.btnText.textContent = labelText;
+  var isEmpty = !(chosen && chosen.value);
+  if (ui.btnText.classList.contains('is-empty') !== isEmpty) ui.btnText.classList.toggle('is-empty', isEmpty);
+  var isDis = !!sel.disabled;
+  if (ui.btn.disabled !== isDis) ui.btn.disabled = isDis;
+  if (ui.wrap.classList.contains('is-disabled') !== isDis) ui.wrap.classList.toggle('is-disabled', isDis);
   if (__rhActiveSearchSelectState && __rhActiveSearchSelectState.sel === sel && __rhActiveSearchSelectState.renderList) {
     __rhActiveSearchSelectState.renderList();
   }
@@ -9207,21 +9209,31 @@ function rhEnhanceSearchableSelect(target) {
   return target;
 }
 
+var __rhRefreshingSearchSelects = false;
+var __rhBodySearchMo = null;
+var __rhBodySearchRefreshTimer = 0;
+
 function rhRefreshAllSearchableSelects(root) {
-  if (typeof document === 'undefined') return 0;
-  var scope = root && root.querySelectorAll ? root : document;
+  if (typeof document === 'undefined' || __rhRefreshingSearchSelects) return 0;
+  __rhRefreshingSearchSelects = true;
   var count = 0;
-  RH_EMPLOYEE_SELECT_IDS.forEach(function (id) {
-    var el = document.getElementById(id);
-    if (el && el.nodeName === 'SELECT') {
+  try {
+    var scope = root && root.querySelectorAll ? root : document;
+    RH_EMPLOYEE_SELECT_IDS.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && el.nodeName === 'SELECT') {
+        rhEnhanceSearchableSelect(el);
+        count++;
+      }
+    });
+    Array.prototype.forEach.call(scope.querySelectorAll('select[data-rh-searchable-select="1"]'), function (el) {
       rhEnhanceSearchableSelect(el);
       count++;
-    }
-  });
-  Array.prototype.forEach.call(scope.querySelectorAll('select[data-rh-searchable-select="1"]'), function (el) {
-    rhEnhanceSearchableSelect(el);
-    count++;
-  });
+    });
+  } finally {
+    __rhRefreshingSearchSelects = false;
+    try { if (__rhBodySearchMo && typeof __rhBodySearchMo.takeRecords === 'function') __rhBodySearchMo.takeRecords(); } catch (_e) {}
+  }
   return count;
 }
 
@@ -9246,17 +9258,49 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined' && !window.
     rhCloseActiveSearchSelect();
   }, true);
   if (typeof MutationObserver === 'function') {
+    var scheduleSearchSelectRefresh = function () {
+      if (__rhBodySearchRefreshTimer) return;
+      __rhBodySearchRefreshTimer = setTimeout(function () {
+        __rhBodySearchRefreshTimer = 0;
+        rhRefreshAllSearchableSelects();
+      }, 0);
+    };
     var startSearchSelectObserver = function () {
       if (!document.body) return;
       rhRefreshAllSearchableSelects();
-      var bodyMo = new MutationObserver(function (muts) {
+      if (__rhBodySearchMo) return;
+      __rhBodySearchMo = new MutationObserver(function (muts) {
+        if (__rhRefreshingSearchSelects) return;
         var needs = false;
         for (var i = 0; i < muts.length; i++) {
-          if (muts[i].addedNodes && muts[i].addedNodes.length) { needs = true; break; }
+          var added = muts[i].addedNodes;
+          if (!added || !added.length) continue;
+          for (var j = 0; j < added.length; j++) {
+            var n = added[j];
+            if (!n || n.nodeType !== 1) continue;
+            if (n.classList && (n.classList.contains('rh-sselect') || n.classList.contains('rh-sselect-popover') || n.classList.contains('rh-sselect-native'))) continue;
+            if (n.nodeName === 'SELECT') {
+              if (!n.__rhSearchUI && (RH_EMPLOYEE_SELECT_IDS.indexOf(n.id) >= 0 || (n.getAttribute && n.getAttribute('data-rh-searchable-select') === '1'))) {
+                needs = true;
+                break;
+              }
+            } else if (n.getElementsByTagName) {
+              var nestedSelects = n.getElementsByTagName('select');
+              for (var k = 0; k < nestedSelects.length; k++) {
+                var ns = nestedSelects[k];
+                if (ns && !ns.__rhSearchUI && (RH_EMPLOYEE_SELECT_IDS.indexOf(ns.id) >= 0 || (ns.getAttribute && ns.getAttribute('data-rh-searchable-select') === '1'))) {
+                  needs = true;
+                  break;
+                }
+              }
+              if (needs) break;
+            }
+          }
+          if (needs) break;
         }
-        if (needs) rhRefreshAllSearchableSelects();
+        if (needs) scheduleSearchSelectRefresh();
       });
-      bodyMo.observe(document.body, { childList: true, subtree: true });
+      __rhBodySearchMo.observe(document.body, { childList: true, subtree: true });
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startSearchSelectObserver);
     else startSearchSelectObserver();
@@ -11806,7 +11850,7 @@ function registerAppServiceWorker() {
       }
     });
   }
-  return navigator.serviceWorker.register('./sw.js?v=99', { scope: './', updateViaCache: 'none' }).then(function(registration) {
+  return navigator.serviceWorker.register('./sw.js?v=100', { scope: './', updateViaCache: 'none' }).then(function(registration) {
     if (registration && typeof registration.addEventListener === 'function' && !registration.__rhUpdateBound) {
       registration.__rhUpdateBound = true;
       registration.addEventListener('updatefound', function () {

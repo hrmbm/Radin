@@ -72,12 +72,13 @@ test('HTML inline scripts and service worker parse without syntax errors', () =>
   }, 'sw.js syntax error');
 });
 
-test('PWA Service Worker & index.html release/cache versions match v14.21.0-flex-incentive / v99', () => {
-  assert.match(swJs, /RH_SW_RELEASE\s*=\s*'v99-flex-incentive-pwa'/);
-  assert.match(swJs, /RH_SHELL_CACHE\s*=\s*'rehholz-app-shell-v99'/);
-  assert.match(swJs, /RH_EXPECTED_HTML_RELEASE\s*=\s*'v14\.21\.0-flex-incentive'/);
-  assert.match(indexHtml, /<meta\s+name="reholz-release"\s+content="v14\.21\.0-flex-incentive">/);
-  assert.match(indexHtml, /sw\.js\?v=99/);
+test('PWA Service Worker & index.html release/cache versions match v14.21.1-flex-incentive / v100', () => {
+  assert.match(swJs, /RH_SW_RELEASE\s*=\s*'v100-flex-incentive-pwa'/);
+  assert.match(swJs, /RH_SHELL_CACHE\s*=\s*'rehholz-app-shell-v100'/);
+  assert.match(swJs, /RH_EXPECTED_HTML_RELEASE\s*=\s*'v14\.21\.1-flex-incentive'/);
+  assert.match(indexHtml, /<meta\s+name="reholz-release"\s+content="v14\.21\.1-flex-incentive">/);
+  assert.match(indexHtml, /<meta\s+name="app-release"\s+content="v14\.21\.1-flex-incentive">/);
+  assert.match(indexHtml, /sw\.js\?v=100/);
 });
 
 test('Legacy client-side 10:00 WIB notification timers and Web Audio chime code are completely removed', () => {
@@ -1707,7 +1708,7 @@ test('Segmen 26: Inline PDF canvas viewer and content-signature PWA auto-update 
     'function rhHashBlockListSignature(',
     'function rhParseAttendanceAdjustmentMeta(',
     {
-      RH_HTML_RELEASE: 'v14.21.0-flex-incentive',
+      RH_HTML_RELEASE: 'v14.21.1-flex-incentive',
       document: {
         readyState: 'complete',
         querySelectorAll: () => matchedBlocks.map((textContent) => ({ textContent }))
@@ -1716,10 +1717,10 @@ test('Segmen 26: Inline PDF canvas viewer and content-signature PWA auto-update 
   );
   const remoteSig = sigCtx.rhExtractHtmlAppSignature(indexHtml);
   const liveSig = sigCtx.rhGetCurrentDocumentAppSignature();
-  assert.ok(remoteSig.startsWith('v14.21.0-flex-incentive~'));
+  assert.ok(remoteSig.startsWith('v14.21.1-flex-incentive~'));
   assert.equal(liveSig, remoteSig, 'Live document signature must match raw index.html signature byte-for-byte');
   assert.equal(
-    sigCtx.rhShouldAutoReloadUpdate('v14.21.0-flex-incentive', 'v14.21.0-flex-incentive', '', false, liveSig, remoteSig),
+    sigCtx.rhShouldAutoReloadUpdate('v14.21.1-flex-incentive', 'v14.21.1-flex-incentive', '', false, liveSig, remoteSig),
     false
   );
 
@@ -1727,7 +1728,7 @@ test('Segmen 26: Inline PDF canvas viewer and content-signature PWA auto-update 
   const modifiedSig = sigCtx.rhExtractHtmlAppSignature(modifiedHtml);
   assert.notEqual(modifiedSig, liveSig);
   assert.equal(
-    sigCtx.rhShouldAutoReloadUpdate('v14.21.0-flex-incentive', 'v14.21.0-flex-incentive', '', false, liveSig, modifiedSig),
+    sigCtx.rhShouldAutoReloadUpdate('v14.21.1-flex-incentive', 'v14.21.1-flex-incentive', '', false, liveSig, modifiedSig),
     true
   );
   // Even a 1-character CSS tweak inside any style block changes the signature & triggers auto-update
@@ -1735,15 +1736,15 @@ test('Segmen 26: Inline PDF canvas viewer and content-signature PWA auto-update 
   const cssTweakedSig = sigCtx.rhExtractHtmlAppSignature(cssTweakedHtml);
   assert.notEqual(cssTweakedSig, liveSig);
   assert.equal(
-    sigCtx.rhShouldAutoReloadUpdate('v14.21.0-flex-incentive', 'v14.21.0-flex-incentive', '', false, liveSig, cssTweakedSig),
+    sigCtx.rhShouldAutoReloadUpdate('v14.21.1-flex-incentive', 'v14.21.1-flex-incentive', '', false, liveSig, cssTweakedSig),
     true
   );
   assert.equal(
-    sigCtx.rhShouldAutoReloadUpdate('v14.21.0-flex-incentive', 'v14.21.0-flex-incentive', '', true, liveSig, modifiedSig),
+    sigCtx.rhShouldAutoReloadUpdate('v14.21.1-flex-incentive', 'v14.21.1-flex-incentive', '', true, liveSig, modifiedSig),
     false
   );
   assert.equal(
-    sigCtx.rhShouldAutoReloadUpdate('v14.21.0-flex-incentive', 'v14.21.0-flex-incentive', modifiedSig, false, liveSig, modifiedSig),
+    sigCtx.rhShouldAutoReloadUpdate('v14.21.1-flex-incentive', 'v14.21.1-flex-incentive', modifiedSig, false, liveSig, modifiedSig),
     false
   );
 
@@ -2134,5 +2135,161 @@ test('Segmen 28: Flexible PDF slip components, global searchable employee dropdo
   assert.equal(customPmSlip.includes('- Entertain'), true);
   assert.equal(customPmSlip.includes('- Transport'), false);
   assert.equal(customPmSlip.includes('700,000'), true);
+});
+
+test('Segmen 29: Searchable select MutationObserver and rhSyncSearchableSelect never loop infinitely during boot', () => {
+  const fStart = indexHtml.indexOf('function rhFilterSearchSelectOptions(');
+  const fEnd = indexHtml.indexOf('function rhDefaultWorkRules(');
+  const sStart = indexHtml.indexOf('var RH_EMPLOYEE_SELECT_IDS =');
+  const sEnd = indexHtml.indexOf('function rhNormalizeExcelFilterValue(');
+  assert.ok(fStart >= 0 && fEnd > fStart, 'Missing rhFilterSearchSelectOptions slice');
+  assert.ok(sStart >= 0 && sEnd > sStart, 'Missing searchable select runtime slice');
+  const ssCode = indexHtml.slice(fStart, fEnd) + '\n' + indexHtml.slice(sStart, sEnd);
+
+  let textSetCount = 0;
+  let observerCb = null;
+  let queuedRecords = [];
+  class FakeTextNode {
+    constructor(t) { this.nodeType = 3; this.textContent = t; }
+  }
+  class FakeClassList {
+    constructor(init = []) { this.set = new Set(init); }
+    add(...c) { c.forEach((x) => this.set.add(x)); }
+    remove(...c) { c.forEach((x) => this.set.delete(x)); }
+    contains(c) { return this.set.has(c); }
+    toggle(c, force) {
+      const next = force === undefined ? !this.set.has(c) : !!force;
+      if (next) this.set.add(c);
+      else this.set.delete(c);
+      return next;
+    }
+  }
+  class FakeEl {
+    constructor(tag, id = '') {
+      this.nodeType = 1;
+      this.nodeName = tag.toUpperCase();
+      this.id = id;
+      this.classList = new FakeClassList();
+      this.children = [];
+      this.parentNode = null;
+      this.attrs = {};
+      this._text = '';
+      this.disabled = false;
+      this.value = '';
+      this.selectedIndex = 0;
+      this.options = [];
+    }
+    get className() { return Array.from(this.classList.set).join(' '); }
+    set className(v) { this.classList = new FakeClassList(String(v || '').split(/\s+/).filter(Boolean)); }
+    get textContent() { return this._text; }
+    set textContent(v) {
+      textSetCount++;
+      this._text = String(v);
+      if (observerCb) queuedRecords.push({ addedNodes: [new FakeTextNode(this._text)] });
+    }
+    setAttribute(k, v) { this.attrs[k] = String(v); }
+    getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; }
+    addEventListener() {}
+    appendChild(c) {
+      c.parentNode = this;
+      this.children.push(c);
+      if (observerCb) queuedRecords.push({ addedNodes: [c] });
+      return c;
+    }
+    insertBefore(n, r) {
+      n.parentNode = this;
+      const idx = this.children.indexOf(r);
+      if (idx >= 0) this.children.splice(idx, 0, n);
+      else this.children.push(n);
+      if (observerCb) queuedRecords.push({ addedNodes: [n] });
+      return n;
+    }
+    getElementsByTagName(t) {
+      const out = [];
+      const walk = (node) => {
+        for (const c of (node.children || [])) {
+          if (c.nodeName === t.toUpperCase()) out.push(c);
+          walk(c);
+        }
+      };
+      walk(this);
+      return out;
+    }
+  }
+
+  const bodyEl = new FakeEl('BODY');
+  const splashTxt = new FakeEl('DIV', 'splashTxt');
+  bodyEl.appendChild(splashTxt);
+  const ctDelegate = new FakeEl('SELECT', 'ctDelegate');
+  const opt0 = { value: '', textContent: 'Pilih...', disabled: false };
+  const opt1 = { value: 'RH01', textContent: 'Andi (RH01)', disabled: false };
+  ctDelegate.options = [opt0, opt1];
+  ctDelegate.value = '';
+  bodyEl.appendChild(ctDelegate);
+
+  const elementsById = { splashTxt, ctDelegate };
+  const timers = [];
+  let timerSeq = 0;
+  class FakeMO {
+    constructor(cb) { this.cb = cb; }
+    observe(t) { if (t === bodyEl) observerCb = this.cb; }
+    takeRecords() {
+      if (observerCb) {
+        const recs = queuedRecords.slice();
+        queuedRecords = [];
+        return recs;
+      }
+      return [];
+    }
+  }
+  const ctx = {
+    window: {},
+    document: {
+      readyState: 'complete',
+      body: bodyEl,
+      createElement: (tag) => new FakeEl(tag),
+      getElementById: (id) => elementsById[id] || null,
+      querySelectorAll: () => [],
+      addEventListener: () => {}
+    },
+    MutationObserver: FakeMO,
+    HTMLSelectElement: { prototype: {} },
+    setTimeout: (fn) => { timerSeq++; timers.push(fn); return timerSeq; },
+    clearTimeout: () => {},
+    addEventListener: () => {}
+  };
+  ctx.window = ctx;
+  ctx.window.addEventListener = () => {};
+  vm.runInNewContext(ssCode, ctx);
+
+  assert.ok(ctDelegate.__rhSearchUI, 'Existing employee select should be enhanced');
+  assert.equal(queuedRecords.length, 0, 'takeRecords must drain initial enhancement mutations');
+
+  // 1. Idempotency: calling rhSyncSearchableSelect again without changes must not rewrite textContent
+  const beforeSyncWrites = textSetCount;
+  ctx.rhSyncSearchableSelect(ctDelegate);
+  ctx.rhSyncSearchableSelect(ctDelegate);
+  assert.equal(textSetCount, beforeSyncWrites, 'rhSyncSearchableSelect must skip redundant textContent writes');
+
+  // 2. Updating #splashTxt during boot must NOT schedule searchable select refresh
+  for (let i = 0; i < 10; i++) {
+    splashTxt.textContent = 'Mempersiapkan sistem absensi ReHolz... ' + i;
+    observerCb(queuedRecords.splice(0));
+  }
+  assert.equal(timers.length, 0, 'Text node mutations on #splashTxt must not trigger bodyMo refresh');
+  assert.equal(textSetCount, beforeSyncWrites + 10);
+
+  // 3. Adding a new searchable select later triggers exactly one deferred enhancement
+  const dynSel = new FakeEl('SELECT', 'rkPdfCompEmployee');
+  dynSel.options = [opt0, opt1];
+  elementsById.rkPdfCompEmployee = dynSel;
+  const host = new FakeEl('DIV');
+  host.appendChild(dynSel);
+  bodyEl.appendChild(host);
+  observerCb(queuedRecords.splice(0));
+  assert.equal(timers.length, 1, 'Adding unenhanced searchable select schedules deferred refresh');
+  timers.shift()();
+  assert.ok(dynSel.__rhSearchUI, 'Dynamic searchable select should be enhanced on deferred tick');
+  assert.equal(queuedRecords.length, 0, 'takeRecords drains DOM wrap mutations after enhancement');
 });
 

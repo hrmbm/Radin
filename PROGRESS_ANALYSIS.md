@@ -898,3 +898,29 @@ Dokumen ini mencatat seluruh **rencana kerja**, **hasil baca/analisa**, dan **se
   - **Clean UI & Jaminan Auto-Update PWA Total (`/index.html`, `/sw.js`, `/server.js`)**: Membersihkan catatan/panduan berlebih, menandai **seluruh** blok `<style>` dan `<script>` inline di `/index.html` dengan `data-rh-app="1"` sehingga perubahan HTML/CSS/JS sekecil apa pun mengubah hash `rhExtractHtmlAppSignature` dan memicu auto-reload mulus, memperkuat header `Cache-Control: no-cache, no-store, must-revalidate` + `Pragma: no-cache` + `Expires: 0` di `/server.js`, dan memperbarui rilis ke **`v14.21.0-flex-incentive` / `sw.js?v=99` (`v99-flex-incentive-pwa`)**.
   - **Verifikasi**: `node --check sw.js`, `node --check server.js`, `node --test tests/pure-logic.test.mjs`, `compile_applet`, `lint_applet`, dan uji HTTP server lokal terverifikasi lolos.
 
+---
+
+### Segmen 29 — Perbaikan Akar Masalah Loading Splash Berputar Tanpa Henti Pasca-Update (`v14.21.1` / `sw.js?v=100`) (Selesai)
+- **Plan Segmen 29**:
+  1. **Analisa / Reading Akar Masalah (`Sub-Segmen 29A`)**: Menelusuri alur startup (`<script type="module" data-rh-app="1">`, `startSearchSelectObserver()`, `rhRefreshAllSearchableSelects()`, `rhSyncSearchableSelect()`, `bootApp()`, `runReleaseUpgradeGate()`, `prepareInitialAssets()`, dan `setPrepProgress()`) untuk menemukan penyebab aplikasi terjebak di layar splash berputar tanpa batas setelah pembaruan `v14.21.0`.
+  2. **Perbaikan Sinkron & Non-Looping (`Sub-Segmen 29B`)**: Menghentikan loop mikrotask `MutationObserver`, mengamankan idempotensi `rhSyncSearchableSelect()`, menambahkan guard re-entrancy + `takeRecords()`, memperketat filter mutasi hanya untuk elemen `SELECT` sasaran baru, menjadwalkan refresh secara asinkron (`setTimeout(..., 0)`), menyelaraskan `<meta name="app-release">`, serta merilis `v14.21.1-flex-incentive` / `sw.js?v=100`.
+  3. **Regresi & Verifikasi (`Sub-Segmen 29C`)**: Menambahkan simulasi DOM `MutationObserver` terotomasi di `/tests/pure-logic.test.mjs` dan memverifikasi build, lint, sintaks, serta server lokal HTTP 200.
+
+- **Sub-Segmen 29A (Reading & Analisa Akar Masalah Infinite Spinner)**:
+  - **Penyebab Pasti**:
+    1. Pada Segmen 28, `startSearchSelectObserver()` (`/index.html`) memasang `MutationObserver` (`bodyMo`) pada `document.body` (`{ childList: true, subtree: true }`) yang langsung memicu `rhRefreshAllSearchableSelects()` **secara sinkron** setiap kali ada `muts[i].addedNodes.length > 0`.
+    2. Setiap pemanggilan `rhRefreshAllSearchableSelects()` mengeksekusi `rhEnhanceSearchableSelect()` -> `rhSyncSearchableSelect(sel)`, dan di dalamnya menjalankan `ui.btnText.textContent = labelText;` tanpa memeriksa apakah teksnya sudah sama. Dalam standar DOM browser, pengisian properti `.textContent` pada elemen yang sudah berisi teks selalu menghapus node lama dan menyisipkan node `Text` baru (`addedNodes: [Text]`).
+    3. Saat aplikasi mulai berjalan (`bootApp()` -> `runReleaseUpgradeGate()` / `prepareInitialAssets()` -> `setPrepProgress()` / `setSplash()`), pembaruan teks `#splashTxt` memicu `bodyMo` -> `rhSyncSearchableSelect` menulis ulang `.textContent` -> menyisipkan node `Text` baru di dalam `document.body` -> memicu ulang mikrotask `bodyMo` **tanpa henti**.
+    4. Karena callback `MutationObserver` berjalan pada antrean **mikrotask** sebelum makrotask (`setTimeout`, `Promise.race`, termasuk timer pengaman 9 detik `s-splash`), benang utama JavaScript terkunci 100% sementara animasi putar CSS `@keyframes spin` tetap berjalan di compositor GPU — membuat aplikasi seolah berputar selamanya dan tidak pernah membuka layar login maupun beranda.
+
+- **Sub-Segmen 29B (Implementasi Perbaikan di `/index.html` & `/sw.js`)**:
+  - `rhSyncSearchableSelect` (`/index.html`): Menambahkan pengecekan nilai sebelum mutasi DOM (`if (ui.btnText.textContent !== labelText)`, `classList.contains('is-empty') !== isEmpty`, `ui.btn.disabled !== isDis`, `ui.wrap.classList.contains('is-disabled') !== isDis`) agar bersifat idempoten dan tidak memicu node `Text` baru bila label tidak berubah.
+  - `rhRefreshAllSearchableSelects` (`/index.html`): Menambahkan flag re-entrancy `__rhRefreshingSearchSelects` serta membersihkan catatan mutasi internal (`__rhBodySearchMo.takeRecords()`) pada blok `finally`.
+  - `startSearchSelectObserver` (`/index.html`): Mengabaikan seluruh `Text` node (`nodeType !== 1`) serta wrapper `.rh-sselect`, `.rh-sselect-popover`, dan `.rh-sselect-native`; hanya menandai `needs = true` apabila elemen `SELECT` baru yang memang masuk daftar searchable belum memiliki `__rhSearchUI`; dan menjadwalkan pemindaian via `scheduleSearchSelectRefresh()` (`setTimeout(..., 0)`) alih-alih sinkron di callback mikrotask.
+  - **Rilis & PWA Update**: Memperbarui `<meta name="reholz-release">`, `<meta name="app-release">`, `RH_HTML_RELEASE`, `RH_DISPLAY_VERSION`, registrasi `./sw.js?v=100`, serta konstanta `sw.js` (`v100-flex-incentive-pwa`, `rehholz-app-shell-v100`, `RH_EXPECTED_HTML_RELEASE = 'v14.21.1-flex-incentive'`).
+
+- **Sub-Segmen 29C (Pengujian & Verifikasi Build)**:
+  - Menambahkan skenario regresi Segmen 29 di `/tests/pure-logic.test.mjs` yang mensimulasikan DOM + `MutationObserver` saat `setSplash`/`#splashTxt` diperbarui berulang kali dan saat `<select>` dinamis baru ditambahkan, memastikan nol loop mutasi dan nol penulisan `textContent` berulang.
+  - Memverifikasi `node --check sw.js`, `node --check server.js`, `node --test tests/pure-logic.test.mjs`, `compile_applet`, `lint_applet`, dan respon HTTP `200 OK` (`no-store`) dari server lokal.
+
+

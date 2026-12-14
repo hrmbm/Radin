@@ -1,12 +1,12 @@
-/* ReHolz HRIS Service Worker v99.
+/* ReHolz HRIS Service Worker v100.
  * Backend-driven 10:00 WIB Approver Push + Flexible Incentive/PDF Slip + PWA App Shell caching.
  * Release compatibility is checked only with the reholz-release marker inside the HTML.
  */
 'use strict';
 
-const RH_SW_RELEASE = 'v99-flex-incentive-pwa';
-const RH_EXPECTED_HTML_RELEASE = 'v14.21.0-flex-incentive';
-const RH_SHELL_CACHE = 'rehholz-app-shell-v99';
+const RH_SW_RELEASE = 'v100-flex-incentive-pwa';
+const RH_EXPECTED_HTML_RELEASE = 'v14.21.1-flex-incentive';
+const RH_SHELL_CACHE = 'rehholz-app-shell-v100';
 const RH_ASSET_CACHE = 'reholz-app-assets-v3';
 const RH_CDN_CACHE = 'reholz-cdn-libs-v1';
 const RH_ASSET_URLS = [
