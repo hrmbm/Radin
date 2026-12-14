@@ -30981,15 +30981,24 @@ function renderMyApprovalsPage(){
   function incentiveSum(rows,keys){var total=0,found=false;(rows||[]).forEach(function(x){var v=incentiveFieldValue(x,keys);if(v!==null&&Number.isFinite(Number(v))){total+=Number(v);found=true;}});return found?total:null;}
   function formulaComponentRulesState() {
     if (incentiveUI.componentRules && typeof incentiveUI.componentRules === 'object') {
-      return rhNormalizeIncentiveComponentRules(incentiveUI.componentRules);
+      if (!incentiveUI.componentRules.__rhNorm) {
+        var normExisting = rhNormalizeIncentiveComponentRules(incentiveUI.componentRules);
+        try { Object.defineProperty(normExisting, '__rhNorm', { value: true, enumerable: false, configurable: true }); } catch (_e) {}
+        incentiveUI.componentRules = normExisting;
+      }
+      return incentiveUI.componentRules;
     }
     var wr = (window.rhWorkRules && typeof window.rhWorkRules.get === 'function') ? window.rhWorkRules.get() : null;
     if (wr && wr.incentiveComponentRules) {
-      incentiveUI.componentRules = rhNormalizeIncentiveComponentRules(wr.incentiveComponentRules);
+      var normWr = rhNormalizeIncentiveComponentRules(wr.incentiveComponentRules);
+      try { Object.defineProperty(normWr, '__rhNorm', { value: true, enumerable: false, configurable: true }); } catch (_e) {}
+      incentiveUI.componentRules = normWr;
       return incentiveUI.componentRules;
     }
     var fCfg = incentiveUI.formula && (incentiveUI.formula.component_rules || (incentiveUI.formula.config && incentiveUI.formula.config.component_rules));
-    incentiveUI.componentRules = rhNormalizeIncentiveComponentRules(fCfg || null);
+    var normCfg = rhNormalizeIncentiveComponentRules(fCfg || null);
+    try { Object.defineProperty(normCfg, '__rhNorm', { value: true, enumerable: false, configurable: true }); } catch (_e) {}
+    incentiveUI.componentRules = normCfg;
     return incentiveUI.componentRules;
   }
   function formulaAvailableJobCodes() {
@@ -31062,7 +31071,7 @@ function renderMyApprovalsPage(){
     var piketRate=n('rkFormulaPiketRate',INCENTIVE_DEFAULTS.piket_hourly_rate||15000);
     var piketMin=n('rkFormulaPiketMinHours',INCENTIVE_DEFAULTS.piket_min_hours||4);
     var piketMax=n('rkFormulaPiketMaxHours',INCENTIVE_DEFAULTS.piket_max_hours||8);
-    var compRules=formulaComponentRulesState();
+    var compRules=rhNormalizeIncentiveComponentRules(formulaComponentRulesState());
     var config={meal_other:n('rkFormulaMealOther',INCENTIVE_DEFAULTS.meal_other),meal_ob:n('rkFormulaMealOb',INCENTIVE_DEFAULTS.meal_ob),transport_daily:n('rkFormulaTransportDaily',INCENTIVE_DEFAULTS.transport_daily),transport_cap:n('rkFormulaTransportCap',INCENTIVE_DEFAULTS.transport_cap),transport_threshold:n('rkFormulaTransportThreshold',INCENTIVE_DEFAULTS.transport_threshold),phone_daily:n('rkFormulaPhoneDaily',INCENTIVE_DEFAULTS.phone_daily),phone_cap:n('rkFormulaPhoneCap',INCENTIVE_DEFAULTS.phone_cap),phone_threshold:n('rkFormulaPhoneThreshold',INCENTIVE_DEFAULTS.phone_threshold),piket_hourly_rate:piketRate,piket_min_hours:piketMin,piket_max_hours:Math.max(piketMin,piketMax),piket_rounding:'FLOOR_HOUR',eligibility:{meal_requires_on_time:!!(document.getElementById('rkFormulaMealOnTime')||{}).checked,meal_exclude_outside:!!(document.getElementById('rkFormulaMealExcludeOutside')||{}).checked,meal_saturday_only_field_leads:!!(document.getElementById('rkFormulaMealSatFieldLeads')||{}).checked,transport_exclude_outside:!!(document.getElementById('rkFormulaTransportExcludeOutside')||{}).checked,phone_include_outside:!!(document.getElementById('rkFormulaPhoneIncludeOutside')||{}).checked,outside_accept_either_event:!!(document.getElementById('rkFormulaOutsideEitherEvent')||{}).checked,outside_requires_clock_in:false,outside_ignore_late_early:!!(document.getElementById('rkFormulaOutsideIgnoreLate')||{}).checked,standby_as_outside:!!(document.getElementById('rkFormulaStandbyPaid')||{}).checked,piket_paid:!!(document.getElementById('rkFormulaPiketPaid')||{}).checked},outside_rates:{},component_rules:compRules};
     var savedRates=(incentiveUI.formula&&incentiveUI.formula.outside_rates)||{};
     ['AREA 1','AREA 2','AREA 3','AREA 4','AREA LAIN'].forEach(function(area,idx){
@@ -31162,6 +31171,17 @@ function updateFormulaN8nNodes(){
 function paintIncentiveComponentEligibilityGrid(){
   var wrap=document.getElementById('rkFormulaCompRulesBody');
   if(!wrap)return;
+  var focusTarget=null;
+  try{
+    var ae=typeof document!=='undefined'?document.activeElement:null;
+    if(ae&&wrap.contains&&wrap.contains(ae)&&ae.getAttribute){
+      var fAttrs=['data-comp-enabled','data-comp-mode','data-comp-job','data-comp-sat-job','data-comp-ob-job','data-comp-exbr','data-comp-tgbr','data-comp-superadmin'];
+      for(var fi=0;fi<fAttrs.length;fi++){
+        var fv=ae.getAttribute(fAttrs[fi]);
+        if(fv){focusTarget={attr:fAttrs[fi],comp:fv,val:ae.value!=null?String(ae.value):''};break;}
+      }
+    }
+  }catch(_e){}
   var rules=formulaComponentRulesState();
   var canWrite=canEditMasterData();
   var dis=canWrite?'':'disabled';
@@ -31247,6 +31267,18 @@ function paintIncentiveComponentEligibilityGrid(){
     '</div>';
   }).join('');
   if(typeof window.rhRefreshAllSearchableSelects==='function')window.rhRefreshAllSearchableSelects(wrap);
+  if(focusTarget){
+    try{
+      var candList=wrap.querySelectorAll('['+focusTarget.attr+'="'+focusTarget.comp+'"]');
+      for(var ci=0;ci<candList.length;ci++){
+        var cand=candList[ci];
+        if(focusTarget.attr==='data-comp-enabled'||focusTarget.attr==='data-comp-mode'||focusTarget.attr==='data-comp-superadmin'||String(cand.value||'')===focusTarget.val){
+          if(typeof cand.focus==='function')cand.focus({preventScroll:true});
+          break;
+        }
+      }
+    }catch(_e){}
+  }
   paintFormulaSummaryMatrix();
 }
 function paintFormulaSummaryMatrix(){
@@ -31354,6 +31386,7 @@ function renderIncentiveFormulaPage(){
       compWrap.__rhCompBound=true;
       var markDirty=function(){incentiveUI.formulaDirty=true;updateFormulaN8nNodes();var note=document.getElementById('rkFormulaNote');if(note)note.textContent='Perubahan belum disimpan.';};
       compWrap.addEventListener('change',function(ev){
+        if(!canEditMasterData())return;
         var t=ev.target; if(!t)return;
         var rules=formulaComponentRulesState();
         var k=t.getAttribute('data-comp-enabled')||t.getAttribute('data-comp-mode')||t.getAttribute('data-comp-job')||t.getAttribute('data-comp-sat-job')||t.getAttribute('data-comp-ob-job')||t.getAttribute('data-comp-exbr')||t.getAttribute('data-comp-tgbr')||t.getAttribute('data-comp-superadmin')||t.getAttribute('data-comp-add-emp');
@@ -31376,10 +31409,10 @@ function renderIncentiveFormulaPage(){
           if(nik){
             if(kind==='include'){
               if(rules[k].includeEmployees.indexOf(nik)<0)rules[k].includeEmployees.push(nik);
-              rules[k].excludeEmployees=rules[k].excludeEmployees.filter(function(x){return x!==nik;});
+              rules[k].excludeEmployees=rules[k].excludeEmployees.filter(function(x){return String(x||'').trim().toUpperCase()!==nik;});
             } else {
               if(rules[k].excludeEmployees.indexOf(nik)<0)rules[k].excludeEmployees.push(nik);
-              rules[k].includeEmployees=rules[k].includeEmployees.filter(function(x){return x!==nik;});
+              rules[k].includeEmployees=rules[k].includeEmployees.filter(function(x){return String(x||'').trim().toUpperCase()!==nik;});
             }
             paintIncentiveComponentEligibilityGrid(); markDirty();
           }
@@ -31397,15 +31430,16 @@ function renderIncentiveFormulaPage(){
         markDirty();
       });
       compWrap.addEventListener('click',function(ev){
+        if(!canEditMasterData())return;
         var del=ev.target&&ev.target.closest?ev.target.closest('[data-comp-emp-remove]'):null;
         if(!del)return;
         var k=del.getAttribute('data-comp-emp-remove');
         var kind=del.getAttribute('data-comp-kind');
-        var nik=del.getAttribute('data-nik');
+        var nik=String(del.getAttribute('data-nik')||'').trim().toUpperCase();
         var rules=formulaComponentRulesState();
-        if(!rules[k])return;
-        if(kind==='include')rules[k].includeEmployees=rules[k].includeEmployees.filter(function(x){return x!==nik;});
-        else rules[k].excludeEmployees=rules[k].excludeEmployees.filter(function(x){return x!==nik;});
+        if(!rules[k]||!nik)return;
+        if(kind==='include')rules[k].includeEmployees=rules[k].includeEmployees.filter(function(x){return String(x||'').trim().toUpperCase()!==nik;});
+        else rules[k].excludeEmployees=rules[k].excludeEmployees.filter(function(x){return String(x||'').trim().toUpperCase()!==nik;});
         paintIncentiveComponentEligibilityGrid();
         markDirty();
       });
@@ -31420,6 +31454,11 @@ function renderIncentiveFormulaPage(){
     document.getElementById('rkFormulaReload').addEventListener('click',function(){loadIncentiveFormula(true);});
     paintIncentiveComponentEligibilityGrid();
     updateFormulaN8nNodes();
+    if(!empUI.fullList||!empUI.fullList.length){
+      syncEmpDirectory(false).then(function(){
+        if(document.getElementById('rkFormulaCompRulesBody'))paintIncentiveComponentEligibilityGrid();
+      }).catch(function(){});
+    }
     loadIncentiveFormula(false);
   }
   function applyIncentiveFormula(cfg){
@@ -31435,20 +31474,26 @@ function renderIncentiveFormulaPage(){
     ['AREA 1','AREA 2','AREA 3','AREA 4','AREA LAIN'].forEach(function(area,idx){INCENTIVE_OUTSIDE_JOB_CODES.forEach(function(role){set('rkFormulaArea'+(idx+1)+role,(outside[area]||{})[role]);});});
     var wrRules=(window.rhWorkRules&&typeof window.rhWorkRules.get==='function')?window.rhWorkRules.get():null;
     var chosenCompRules=(wrRules&&wrRules.updatedAt&&wrRules.incentiveComponentRules)?wrRules.incentiveComponentRules:(cfg.component_rules||(wrRules&&wrRules.incentiveComponentRules)||null);
-    incentiveUI.componentRules=rhNormalizeIncentiveComponentRules(chosenCompRules);
+    var normApplied=rhNormalizeIncentiveComponentRules(chosenCompRules);
+    try{Object.defineProperty(normApplied,'__rhNorm',{value:true,enumerable:false,configurable:true});}catch(_e){}
+    incentiveUI.componentRules=normApplied;
     paintIncentiveComponentEligibilityGrid();
     updateFormulaN8nNodes();
   }
   function loadIncentiveFormula(force){
     var note=document.getElementById('rkFormulaNote');
     if(force&&incentiveUI.formulaDirty&&!confirm('Muat ulang formula dari backend? Perubahan yang belum disimpan akan dibuang.'))return;
-    if(note)note.textContent='';
+    if(force&&typeof rhReadInvalidateByFn==='function')rhReadInvalidateByFn(/^hr_get_incentive_formula$/i);
+    if(note&&!incentiveUI.formulaDirty)note.textContent='';
     return Promise.all([
       rpcOptional('hr_get_incentive_formula',{}),
       (window.rhWorkRules&&typeof window.rhWorkRules.load==='function')?window.rhWorkRules.load(!!force).catch(function(){return null;}):Promise.resolve(null)
     ]).then(function(pair){
       var r=pair[0];
-      if(r){
+      if(!force&&incentiveUI.formulaDirty){
+        return r;
+      }
+      if(r&&r.ok!==false){
         incentiveUI.formula=r.config||r.formula||r;
         incentiveUI.formulaLoaded=true;
         applyIncentiveFormula(incentiveUI.formula);
@@ -31463,7 +31508,7 @@ function renderIncentiveFormulaPage(){
       }
       if(typeof renderIncentiveLimitsPage==='function')renderIncentiveLimitsPage();
       return r;
-    }).catch(function(e){if(note)note.textContent='Gagal memuat formula: '+(e&&e.message||e);return null;});
+    }).catch(function(e){if(note&&!incentiveUI.formulaDirty)note.textContent='Gagal memuat formula: '+(e&&e.message||e);return null;});
   }
   function saveIncentiveFormula(){
     if(!canEditMasterData()){rkToast('Akun ini tidak memiliki izin untuk menyimpan formula.');return;}
@@ -31483,17 +31528,27 @@ function renderIncentiveFormulaPage(){
       var r=pair[0],ruleRes=pair[1];
       if(r&&r.ok!==false){
         incentiveUI.formula=cfg;
+        var normSaved=rhNormalizeIncentiveComponentRules(cfg.component_rules);
+        try{Object.defineProperty(normSaved,'__rhNorm',{value:true,enumerable:false,configurable:true});}catch(_e){}
+        incentiveUI.componentRules=normSaved;
         incentiveUI.formulaLoaded=true;
         incentiveUI.formulaDirty=false;
         if(typeof rhInvalidateIncentiveRecapCache==='function')rhInvalidateIncentiveRecapCache();
         if(typeof applyRoleMenus==='function')applyRoleMenus();
         if(typeof window.refreshDesktopShellRoles==='function')window.refreshDesktopShellRoles();
         if(typeof renderIncentiveLimitsPage==='function')renderIncentiveLimitsPage();
-        if(note)note.textContent=(ruleRes&&ruleRes.remoteSynced===false)?'Formula tersimpan; aturan komponen tersimpan lokal.':'Formula & kelayakan komponen tersimpan.';
-        rkToast('Formula & kelayakan komponen tersimpan.');
+        if(ruleRes&&ruleRes.remoteSynced===false){
+          var syncMsg=ruleRes.remoteMessage?'Formula tersimpan, tetapi aturan kelayakan server gagal disimpan: '+ruleRes.remoteMessage:'Formula tersimpan; aturan komponen tersimpan lokal (server belum tersinkron).';
+          if(note)note.textContent=syncMsg;
+          rkToast(syncMsg);
+        } else {
+          if(note)note.textContent='Formula & kelayakan komponen tersimpan.';
+          rkToast('Formula & kelayakan komponen tersimpan.');
+        }
       } else {
-        if(note)note.textContent='Gagal menyimpan formula.';
-        rkToast('Formula belum disimpan. Periksa RPC backend hr_save_incentive_formula.');
+        var erMsg=(r&&r.message)||(window.__RH_OPTIONAL_RPC_LAST_ERROR&&window.__RH_OPTIONAL_RPC_LAST_ERROR.message)||'';
+        if(note)note.textContent='Gagal menyimpan formula.'+(erMsg?' ('+erMsg+')':'');
+        rkToast(erMsg||('Formula belum disimpan. Periksa RPC backend hr_save_incentive_formula.'));
       }
     }).catch(function(e){if(note)note.textContent='Gagal menyimpan formula: '+(e&&e.message||e);rkToast('Formula gagal disimpan.');})
       .finally(function(){if(button){button.disabled=!canEditMasterData();button.textContent='Simpan Formula & Kelayakan';}});
@@ -32204,6 +32259,10 @@ function renderIncentiveFormulaPage(){
       if(panel)panel.style.display=name===tab?'':'none';
       if(button){button.classList.toggle('on',name===tab);button.setAttribute('aria-selected',name===tab?'true':'false');}
     });
+    if(tab==='formula'){
+      if(document.getElementById('rkFormulaCompRulesBody'))paintIncentiveComponentEligibilityGrid();
+      if(typeof updateFormulaN8nNodes==='function')updateFormulaN8nNodes();
+    }
     if(tab==='pdf')renderIncentivePdfSettingsPage();
   }
   function renderIncentiveSettingsPage(){

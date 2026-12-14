@@ -2293,3 +2293,310 @@ test('Segmen 29: Searchable select MutationObserver and rhSyncSearchableSelect n
   assert.equal(queuedRecords.length, 0, 'takeRecords drains DOM wrap mutations after enhancement');
 });
 
+test('Setting Insentif > Formula checkboxes, component eligibility rules, and reload guard update flexibly without reverting', async () => {
+  const pureSlice = loadSlice('var RH_WORK_RULES_STORAGE_KEY =', 'var RH_PDF_SLIP_COMPONENTS =', {
+    RH_STANDARD_AREAS: [],
+    rhNormTextTokenList: (list, opts) => {
+      const upper = !!(opts && opts.upper);
+      const seen = new Set();
+      const out = [];
+      (Array.isArray(list) ? list : []).forEach((v) => {
+        const s = String(v == null ? '' : v).trim().replace(/\s+/g, ' ');
+        const val = upper ? s.toUpperCase() : s;
+        if (val && !seen.has(val)) { seen.add(val); out.push(val); }
+      });
+      return out;
+    }
+  });
+
+  const formulaStart = indexHtml.indexOf('  var incentiveUI = {');
+  const formulaEnd = indexHtml.indexOf('  function incentiveEmployeeDetailTable(');
+  assert.ok(formulaStart >= 0 && formulaEnd > formulaStart, 'Missing Formula UI slice');
+
+  // Lightweight DOM mock supporting attribute parsing on innerHTML fragments
+  class MiniEl {
+    constructor(tag = 'DIV', attrs = {}) {
+      this.nodeName = tag.toUpperCase();
+      this.attributes = { ...attrs };
+      this.id = attrs.id || '';
+      this.type = attrs.type || '';
+      this.value = attrs.value != null ? String(attrs.value) : '';
+      this.checked = Object.prototype.hasOwnProperty.call(attrs, 'checked');
+      this.disabled = Object.prototype.hasOwnProperty.call(attrs, 'disabled');
+      this.classList = {
+        _set: new Set(String(attrs.class || '').split(/\s+/).filter(Boolean)),
+        contains: (c) => this.classList._set.has(c),
+        toggle: (c, f) => {
+          const on = f === undefined ? !this.classList._set.has(c) : !!f;
+          if (on) this.classList._set.add(c);
+          else this.classList._set.delete(c);
+          return on;
+        },
+        add: (c) => this.classList._set.add(c),
+        remove: (c) => this.classList._set.delete(c)
+      };
+      this.children = [];
+      this.parentNode = null;
+      this.listeners = {};
+      this.textContent = '';
+      this._html = '';
+    }
+    setAttribute(k, v) { this.attributes[k] = String(v); if (k === 'id') this.id = String(v); }
+    getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attributes, k) ? this.attributes[k] : null; }
+    hasAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attributes, k); }
+    addEventListener(type, fn) {
+      if (!this.listeners[type]) this.listeners[type] = [];
+      this.listeners[type].push(fn);
+    }
+    dispatchEvent(ev) {
+      const event = { target: this, ...ev };
+      let cur = this;
+      while (cur) {
+        (cur.listeners[event.type] || []).forEach((fn) => fn.call(cur, event));
+        cur = cur.parentNode;
+      }
+    }
+    closest(sel) {
+      const m = sel.match(/^\[([^\]]+)\]$/);
+      if (!m) return null;
+      let cur = this;
+      while (cur) {
+        if (cur.hasAttribute(m[1])) return cur;
+        cur = cur.parentNode;
+      }
+      return null;
+    }
+    set innerHTML(html) {
+      this._html = String(html || '');
+      this.children = [];
+      const stack = [this];
+      const tagRe = /<\/?([a-zA-Z0-9-]+)([^>]*)>/g;
+      let match;
+      while ((match = tagRe.exec(this._html)) !== null) {
+        const full = match[0];
+        const tag = match[1].toUpperCase();
+        const attrRaw = match[2] || '';
+        if (full.startsWith('</')) {
+          if (stack.length > 1) stack.pop();
+          continue;
+        }
+        const attrs = {};
+        const attrRe = /([a-zA-Z0-9_-]+)(?:="([^"]*)")?/g;
+        let am;
+        while ((am = attrRe.exec(attrRaw)) !== null) {
+          attrs[am[1]] = am[2] !== undefined ? am[2] : '';
+        }
+        const child = new MiniEl(tag, attrs);
+        child.parentNode = stack[stack.length - 1];
+        stack[stack.length - 1].children.push(child);
+        if (!['INPUT', 'BR', 'HR', 'IMG'].includes(tag) && !full.endsWith('/>')) {
+          stack.push(child);
+        }
+      }
+    }
+    get innerHTML() { return this._html; }
+    _walk(out = []) {
+      for (const c of this.children) {
+        out.push(c);
+        c._walk(out);
+      }
+      return out;
+    }
+    querySelectorAll(sel) {
+      const all = this._walk([]);
+      const parts = sel.split(',').map((s) => s.trim()).filter(Boolean);
+      return all.filter((el) => parts.some((p) => {
+        const attrMatch = p.match(/^(?:[a-zA-Z0-9_-]+)?\[([a-zA-Z0-9_-]+)(?:="([^"]*)")?\]$/);
+        if (attrMatch) {
+          const [, k, v] = attrMatch;
+          if (!el.hasAttribute(k)) return false;
+          return v === undefined ? true : el.getAttribute(k) === v;
+        }
+        const idSpaceInp = p.match(/^#([a-zA-Z0-9_-]+)\s+input$/);
+        if (idSpaceInp) {
+          if (el.nodeName !== 'INPUT') return false;
+          let cur = el.parentNode;
+          while (cur) { if (cur.id === idSpaceInp[1]) return true; cur = cur.parentNode; }
+          return false;
+        }
+        return false;
+      }));
+    }
+    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+  }
+
+  const rootEl = new MiniEl('DIV', { id: 'rkp-incentive-formula' });
+  const invalidatedFns = [];
+  let workRulesState = {
+    updatedAt: '2026-12-10T00:00:00Z',
+    incentiveComponentRules: pureSlice.rhDefaultIncentiveComponentRules()
+  };
+  let remoteFormulaResponse = {
+    ok: true,
+    config: {
+      meal_other: 20000,
+      meal_ob: 10000,
+      transport_daily: 15385,
+      transport_cap: 400000,
+      transport_threshold: 25,
+      phone_daily: 3846,
+      phone_cap: 100000,
+      phone_threshold: 25,
+      eligibility: {
+        meal_requires_on_time: true,
+        meal_exclude_outside: true,
+        meal_saturday_only_field_leads: true,
+        transport_exclude_outside: true,
+        phone_include_outside: true,
+        outside_accept_either_event: true,
+        outside_requires_clock_in: false,
+        outside_ignore_late_early: true,
+        standby_as_outside: true,
+        piket_paid: true
+      },
+      outside_rates: { 'AREA 1': { SS: 57692 } },
+      component_rules: pureSlice.rhDefaultIncentiveComponentRules()
+    }
+  };
+  let resolveFormulaFetch = null;
+  let empList = [{ nik: 'RH01', nama: 'Andi Staff', jobCode: 'STAFF', branch: 'SURABAYA' }];
+
+  const ctx = {
+    window: {},
+    console,
+    Intl,
+    Date,
+    Math,
+    Number,
+    String,
+    Array,
+    Object,
+    Set,
+    Map,
+    JSON,
+    Promise,
+    confirm: () => true,
+    rkToast: () => {},
+    canEditMasterData: () => true,
+    escH: (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+    rhAttachTableSearch: () => {},
+    rhRefreshAllSearchableSelects: () => {},
+    rhInvalidateIncentiveRecapCache: () => {},
+    rhReadInvalidateByFn: (pat) => invalidatedFns.push(String(pat)),
+    rhFormatDateDmy: (s) => String(s || ''),
+    rhNormalizeAreaDisplay: (s) => String(s || ''),
+    rhResolveStandardAttendanceCode: () => 'H',
+    rhIsFlexibleFieldAttendance: () => false,
+    titleCasePrintName: (s) => String(s || ''),
+    RH_INCENTIVE_JOB_CODES: pureSlice.RH_INCENTIVE_JOB_CODES,
+    RH_INCENTIVE_COMPONENT_DEFS: pureSlice.RH_INCENTIVE_COMPONENT_DEFS,
+    RH_INCENTIVE_COMPONENT_KEYS: pureSlice.RH_INCENTIVE_COMPONENT_KEYS,
+    rhDefaultIncentiveComponentRules: pureSlice.rhDefaultIncentiveComponentRules,
+    rhNormalizeIncentiveComponentRules: pureSlice.rhNormalizeIncentiveComponentRules,
+    rhResolveIncentiveComponentEligible: pureSlice.rhResolveIncentiveComponentEligible,
+    RK_DESK_BRANCH_CACHE: ['SURABAYA', 'PASURUAN'],
+    empUI: { fullList: empList },
+    empCurrentList: () => empList,
+    empNormalize: (e) => e,
+    empFind: (nik) => empList.find((e) => e.nik === nik) || null,
+    syncEmpDirectory: () => Promise.resolve(empList),
+    rpcOptional: (fn) => {
+      if (fn === 'hr_get_incentive_formula') {
+        if (resolveFormulaFetch) return new Promise((res) => { resolveFormulaFetch = () => res(remoteFormulaResponse); });
+        return Promise.resolve(remoteFormulaResponse);
+      }
+      return Promise.resolve({ ok: true });
+    },
+    rhWorkRules: {
+      get: () => workRulesState,
+      load: () => Promise.resolve(workRulesState),
+      save: (next) => { workRulesState = next; return Promise.resolve({ ok: true, remoteSynced: true, rules: next }); }
+    },
+    document: {
+      activeElement: null,
+      getElementById: (id) => {
+        if (id === 'rkp-incentive-formula') return rootEl;
+        return rootEl._walk([]).find((el) => el.id === id) || null;
+      },
+      querySelector: () => null,
+      querySelectorAll: () => []
+    }
+  };
+  ctx.window = ctx;
+  vm.runInNewContext(indexHtml.slice(formulaStart, formulaEnd), ctx);
+
+  // 1. Render and let initial load finish
+  ctx.renderIncentiveFormulaPage();
+  await new Promise((r) => setTimeout(r, 10));
+
+  const compWrap = rootEl._walk([]).find((el) => el.id === 'rkFormulaCompRulesBody');
+  assert.ok(compWrap, 'Expected #rkFormulaCompRulesBody');
+
+  // 2. Toggle MEAL enabled checkbox off -> must persist in state and DOM
+  const mealEnable = compWrap.querySelector('input[data-comp-enabled="MEAL"]');
+  assert.equal(mealEnable.checked, true);
+  mealEnable.checked = false;
+  mealEnable.dispatchEvent({ type: 'change' });
+  assert.equal(ctx.formulaComponentRulesState().MEAL.enabled, false);
+  assert.equal(compWrap.querySelector('input[data-comp-enabled="MEAL"]').checked, false);
+
+  // 3. Re-enable MEAL, switch mode to ONLY_SELECTED, check STAFF jobCode, add & remove employee
+  compWrap.querySelector('input[data-comp-enabled="MEAL"]').checked = true;
+  compWrap.querySelector('input[data-comp-enabled="MEAL"]').dispatchEvent({ type: 'change' });
+  const mealMode = compWrap.querySelector('select[data-comp-mode="MEAL"]');
+  mealMode.value = 'ONLY_SELECTED';
+  mealMode.dispatchEvent({ type: 'change' });
+  assert.equal(ctx.formulaComponentRulesState().MEAL.mode, 'ONLY_SELECTED');
+
+  const staffChk = compWrap.querySelectorAll('input[data-comp-job="MEAL"]').find((c) => c.value === 'STAFF');
+  staffChk.checked = true;
+  staffChk.dispatchEvent({ type: 'change' });
+  assert.ok(ctx.formulaComponentRulesState().MEAL.jobCodes.includes('STAFF'));
+  assert.equal(
+    compWrap.querySelectorAll('input[data-comp-job="MEAL"]').find((c) => c.value === 'STAFF').checked,
+    true
+  );
+
+  const addInc = compWrap.querySelector('select[data-comp-add-emp="MEAL"]');
+  addInc.value = 'RH01';
+  addInc.dispatchEvent({ type: 'change' });
+  assert.deepEqual(Array.from(ctx.formulaComponentRulesState().MEAL.includeEmployees), ['RH01']);
+
+  const delBtn = compWrap.querySelector('[data-comp-emp-remove="MEAL"]');
+  assert.ok(delBtn);
+  delBtn.dispatchEvent({ type: 'click' });
+  assert.deepEqual(Array.from(ctx.formulaComponentRulesState().MEAL.includeEmployees), []);
+
+  // 4. Toggle top logic-gate checkboxes (#rkFormulaSecRules) and verify formulaConfigFromForm()
+  const mealOnTime = rootEl._walk([]).find((el) => el.id === 'rkFormulaMealOnTime');
+  const satFieldLeads = rootEl._walk([]).find((el) => el.id === 'rkFormulaMealSatFieldLeads');
+  const eitherEvent = rootEl._walk([]).find((el) => el.id === 'rkFormulaOutsideEitherEvent');
+  mealOnTime.checked = false;
+  mealOnTime.dispatchEvent({ type: 'change' });
+  satFieldLeads.checked = false;
+  satFieldLeads.dispatchEvent({ type: 'change' });
+  eitherEvent.checked = false;
+  eitherEvent.dispatchEvent({ type: 'change' });
+
+  const builtCfg = ctx.formulaConfigFromForm();
+  assert.equal(builtCfg.eligibility.meal_requires_on_time, false);
+  assert.equal(builtCfg.eligibility.meal_saturday_only_field_leads, false);
+  assert.equal(builtCfg.eligibility.outside_accept_either_event, false);
+  assert.equal(builtCfg.component_rules.MEAL.mode, 'ONLY_SELECTED');
+  assert.ok(builtCfg.component_rules.MEAL.jobCodes.includes('STAFF'));
+
+  // 5. Non-forced background loadIncentiveFormula(false) must NOT overwrite dirty user edits
+  await ctx.loadIncentiveFormula(false);
+  assert.equal(ctx.incentiveUI.formulaDirty, true);
+  assert.equal(ctx.formulaComponentRulesState().MEAL.mode, 'ONLY_SELECTED');
+  assert.equal(rootEl._walk([]).find((el) => el.id === 'rkFormulaMealOnTime').checked, false);
+
+  // 6. Forced loadIncentiveFormula(true) invalidates hr_get_incentive_formula cache and restores server state
+  await ctx.loadIncentiveFormula(true);
+  assert.ok(invalidatedFns.some((s) => s.includes('hr_get_incentive_formula')));
+  assert.equal(ctx.incentiveUI.formulaDirty, false);
+  assert.equal(ctx.formulaComponentRulesState().MEAL.mode, 'ALL_EXCEPT');
+  assert.equal(rootEl._walk([]).find((el) => el.id === 'rkFormulaMealOnTime').checked, true);
+});
+
+
