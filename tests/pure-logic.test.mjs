@@ -729,9 +729,11 @@ test('SQL 42804 UNION fix, DB indexes, read-only period date range fields, and r
   assert.equal(sliced.records.length, 1);
   assert.equal(sliced.records[0].employee_id, 'RH02');
 
-  // 5. Incentive PDF slip uses concise '- Overbudget' label
+  // 5. Incentive PDF slip distinguishes Hybrid/WFA per-category overbudget labels cleanly
   assert.equal(indexHtml.includes('Overbudget (bagian Entertain/Transport · non-payable)'), false);
-  assert.match(indexHtml, /rowHtml\('- Overbudget'/);
+  assert.match(indexHtml, /var isFlexReimJob=\(job==='HYBRID'\|\|job==='WFA'\);/);
+  assert.match(indexHtml, /rowHtml\('- Entertain Over Budget'/);
+  assert.match(indexHtml, /rowHtml\('- Transport Over Budget'/);
 });
 
 test('Migrasi DB Colab & Apps Script vault embedding, token error guards, and UI modal hold', async () => {
@@ -1734,5 +1736,216 @@ test('Segmen 26: Inline PDF canvas viewer and content-signature PWA auto-update 
 
   assert.match(indexHtml, /function rhFlushPendingAppUpdate\(/);
   assert.match(indexHtml, /REHOLZ_SW_UPDATED/);
+});
+
+test('Segmen 27: Reimbursement 9-col print, Hybrid/WFA vs non-Hybrid/WFA PDF slips, desktop photos, and mobile top attachments hold', () => {
+  // 1. Live DB migration 20261218 covers WFA + HYBRID sync, category overbudget, & facePhotoVer
+  const migSql = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261218_reimburse_print_wfa_and_profile_photos_sync.sql'),
+    'utf8'
+  );
+  assert.match(migSql, /reimbursement_entertain_over_budget_amount/);
+  assert.match(migSql, /reimbursement_transport_over_budget_amount/);
+  assert.match(migSql, /IN\s*\('HYBRID',\s*'WFA'\)/);
+  assert.match(migSql, /'facePhotoVer'/);
+  assert.match(migSql, /20261218_reimburse_print_wfa_and_profile_photos_sync/);
+
+  // 2. Reimbursement print model & 9-column 3-row grouped A4 landscape table
+  const reimbCtx = loadSlice(
+    'function rhBuildReimbursementPrintModel(',
+    'function saveIncentiveUnderpayment('
+  );
+  const sampleReqs = [
+    { employee_id: 'RH02', employee_name: 'Siti Aminah', status: 'DISETUJUI', category: 'ENTERTAIN', request_date: '2026-12-05', note: 'Jamuan Klien B', amount: 2200000, over_budget_amount: 400000 },
+    { employee_id: 'RH02', employee_name: 'Siti Aminah', status: 'DISETUJUI', category: 'ENTERTAIN', request_date: '2026-12-01', note: 'Jamuan Klien A', amount: 500000, over_budget_amount: 0 },
+    { employee_id: 'RH02', employee_name: 'Siti Aminah', status: 'DISETUJUI', category: 'TRANSPORT', request_date: '2026-12-03', note: 'Tol Surabaya', amount: 300000, over_budget_amount: 50000 },
+    { employee_id: 'RH01', employee_name: 'Andi Wijaya', status: 'DISETUJUI', category: 'TRANSPORT', request_date: '2026-12-02', note: 'Bensin', amount: 250000, over_budget_amount: 0 },
+    { employee_id: 'RH01', employee_name: 'Andi Wijaya', status: 'DITOLAK', category: 'ENTERTAIN', request_date: '2026-12-04', note: 'Ditolak', amount: 900000, over_budget_amount: 0 }
+  ];
+  const reimbModel = reimbCtx.rhBuildReimbursementPrintModel(sampleReqs);
+  assert.equal(reimbModel.groups.length, 2);
+  assert.equal(reimbModel.groups[0].nik, 'RH01');
+  assert.equal(reimbModel.groups[0].rowSpan, 1);
+  assert.equal(reimbModel.groups[1].nik, 'RH02');
+  assert.equal(reimbModel.groups[1].rowSpan, 2);
+  assert.equal(reimbModel.groups[1].entertain[0].dateIso, '2026-12-01');
+  assert.equal(reimbModel.groups[1].entertain[1].dateIso, '2026-12-05');
+  assert.deepEqual(JSON.parse(JSON.stringify(reimbModel.totals)), {
+    entWithin: 2300000,
+    entOver: 400000,
+    trWithin: 500000,
+    trOver: 50000,
+    withinGrand: 2800000,
+    overGrand: 450000,
+    totalGrand: 3250000
+  });
+  assert.match(indexHtml, /<tr><th rowspan="3">Nama \/ NIK<\/th><th colspan="4">Entertain<\/th><th colspan="4">Transport<\/th><\/tr>/);
+  assert.match(indexHtml, /<tr><th rowspan="2">Tanggal<\/th><th rowspan="2">Deskripsi<\/th><th colspan="2">Jumlah<\/th><th rowspan="2">Tanggal<\/th><th rowspan="2">Deskripsi<\/th><th colspan="2">Jumlah<\/th><\/tr>/);
+  assert.match(indexHtml, /<tr><th>On Budget<\/th><th>Over Budget<\/th><th>On Budget<\/th><th>Over Budget<\/th><\/tr>/);
+
+  // 3. Per-employee Incentive PDF slips & connected formulas (Non-Hybrid/WFA vs Hybrid/WFA, Rp 0 diff)
+  const calcCtx = loadSlice(
+    'function rhComputeIncentiveRowTotals(',
+    'function rhComputeIncentiveBkkBreakdown('
+  );
+  const auditCtx = loadSlice(
+    'function rhDiscoverIncentiveAuditSegments(',
+    'function rhFormatAuditReason(',
+    { RH_AUDIT_BASE_COMPONENTS: [] }
+  );
+  const slipCtx = loadSlice(
+    'function incentiveEmployeePrintPages(',
+    'var INCENTIVE_EXCLUSION_COMPONENTS =',
+    {
+      INCENTIVE_EXCLUSION_COMPONENTS: [],
+      INCENTIVE_DEFAULTS: {
+        meal_ob: 15000, meal_other: 25000, transport_daily: 20000, phone_daily: 5000,
+        piket_hourly_rate: 15000, extra_transport_pm_pasuruan: 15000,
+        outside_rates: {
+          'AREA 1': { PM: 10000, HYBRID: 10000, WFA: 10000 },
+          'AREA 2': { PM: 20000, HYBRID: 20000, WFA: 20000 },
+          'AREA 3': { PM: 30000, HYBRID: 30000, WFA: 30000 },
+          'AREA 4': { PM: 40000, HYBRID: 40000, WFA: 40000 },
+          'AREA LAIN': { PM: 50000, HYBRID: 50000, WFA: 50000 }
+        }
+      },
+      incentiveUI: {},
+      escH: (s) => String(s == null ? '' : s),
+      rhComputeIncentiveRowTotals: calcCtx.rhComputeIncentiveRowTotals,
+      rhNormalizeAreaDisplay: (v) => String(v || ''),
+      rhResolveStandardAttendanceCode: (d) => String((d && d.attendance_code) || ''),
+      rhFormatSlipShortDate: (iso) => String(iso || ''),
+      rhFormatPeriodRangeDmy: (f, t) => f + ' - ' + t,
+      incentiveLogoHtml: () => '<img alt="logo">',
+      incentiveFitKeteranganTag: (s) => String(s || ''),
+      incentiveLedgerLongDate: (d) => String(d || ''),
+      incentiveLedgerNextDate: (d) => String(d || ''),
+      incentiveSignatureNameTag: (n) => '<b>' + String(n || '') + '</b>'
+    }
+  );
+  slipCtx.window.rhComputeIncentiveRowTotals = calcCtx.rhComputeIncentiveRowTotals;
+
+  const hybridRow = {
+    employee_id: 'RH10', nama: 'Budi Hybrid', job_code: 'HYBRID',
+    meal_days: 0, transport_days: 0, phone_days: 10,
+    meal_amount: 0, transport_amount: 0, phone_amount: 50000,
+    area_lain_amount: 50000, family_trip_amount: 0, picket_amount: 30000, picket_hours: 2,
+    extra_transport_amount: 0,
+    reimbursement_entertain_amount: 1800000, reimbursement_entertain_over_budget_amount: 250000,
+    reimbursement_transport_amount: 1200000, reimbursement_transport_over_budget_amount: 150000,
+    reimbursement_over_budget_amount: 400000,
+    underpayment_last_month_amount: 10000,
+    total_amount: 3140000,
+    details: [{ date: '2026-12-03', area: 'Area Lain', outside_eligible: true, outside_amount: 50000 }]
+  };
+  const wfaRow = Object.assign({}, hybridRow, { employee_id: 'RH11', nama: 'Citra WFA', job_code: 'WFA' });
+  const pmRow = {
+    employee_id: 'RH12', nama: 'Dedi PM', job_code: 'PM',
+    meal_days: 10, transport_days: 10, phone_days: 10,
+    meal_amount: 250000, transport_amount: 200000, phone_amount: 50000,
+    area_1_amount: 10000, area_2_amount: 0, area_3_amount: 0, area_4_amount: 0, area_lain_amount: 50000,
+    family_trip_amount: 0, picket_amount: 0, extra_transport_amount: 15000, extra_transport_days: 1,
+    reimbursement_entertain_amount: 0, reimbursement_transport_amount: 0, reimbursement_over_budget_amount: 0,
+    underpayment_last_month_amount: 0, total_amount: 575000,
+    details: []
+  };
+
+  // Totals keep payable sum exact (non-payable overbudget is excluded from total_amount)
+  const hybTotals = calcCtx.rhComputeIncentiveRowTotals(hybridRow, {});
+  assert.equal(hybTotals.reimEntertainOverbudget, 250000);
+  assert.equal(hybTotals.reimTransportOverbudget, 150000);
+  assert.equal(hybTotals.reimOverbudget, 400000);
+  assert.equal(hybTotals.total, 3140000);
+  assert.equal(hybTotals.rawTotal, 3140000);
+  assert.equal(hybTotals.total - hybTotals.rawTotal, 0);
+
+  // Audit does not treat category overbudget keys as unknown DYN:* payable columns
+  const auditCols = auditCtx.rhDiscoverIncentiveAuditSegments([hybridRow, wfaRow, pmRow]);
+  assert.equal(auditCols.some((c) => String(c.key || '').startsWith('DYN:')), false);
+
+  const period = { from: '2026-11-21', to: '2026-12-20' };
+  const sign = { prepared_by: 'Admin', approved_by: 'Direktur' };
+  const pmSlip = slipCtx.incentiveEmployeePrintPages(pmRow, period, null, sign).slip;
+  assert.equal(pmSlip.includes('Reimbursement'), false);
+  assert.equal(pmSlip.includes('- Area 1'), true);
+  assert.equal(pmSlip.includes('- Area 2'), true);
+  assert.equal(pmSlip.includes('- Area 3'), true);
+  assert.equal(pmSlip.includes('- Area 4'), true);
+  assert.equal(pmSlip.includes('- Area Lain'), true);
+  assert.equal(pmSlip.includes('- Subsidi ekstra transport'), true);
+
+  for (const flexRow of [hybridRow, wfaRow]) {
+    const flexSlip = slipCtx.incentiveEmployeePrintPages(flexRow, period, null, sign).slip;
+    assert.equal(flexSlip.includes('- Area 1'), false);
+    assert.equal(flexSlip.includes('- Area 2'), false);
+    assert.equal(flexSlip.includes('- Area 3'), false);
+    assert.equal(flexSlip.includes('- Area 4'), false);
+    assert.equal(flexSlip.includes('- Subsidi ekstra transport'), false);
+    assert.equal(flexSlip.includes('- Area Lain'), true);
+    assert.equal(flexSlip.includes('Reimbursement'), true);
+    assert.equal(flexSlip.includes('- Entertain'), true);
+    assert.equal(flexSlip.includes('- Entertain Over Budget'), true);
+    assert.equal(flexSlip.includes('- Transport'), true);
+    assert.equal(flexSlip.includes('- Transport Over Budget'), true);
+    assert.equal(flexSlip.includes('3,140,000'), true);
+  }
+
+  // 4. Desktop approval & notification profile photos hydrate consistently
+  const deskAttSlice = indexHtml.slice(
+    indexHtml.indexOf('function openDesktopAttendanceDetail('),
+    indexHtml.indexOf('function submitDesktopAttendanceAction(')
+  );
+  assert.match(deskAttSlice, /requesterObj\s*=\s*requester/);
+  assert.match(deskAttSlice, /empAvatarMarkup\(requesterObj,\s*false\)/);
+  assert.match(deskAttSlice, /hydrateDesktopEmployeeFaces\(shade\)/);
+
+  const deskNotifSlice = indexHtml.slice(
+    indexHtml.indexOf('function deskBuildApprovalItems('),
+    indexHtml.indexOf('function renderDeskNotifications(')
+  );
+  assert.match(deskNotifSlice, /nik:\s*aNik/);
+  assert.match(deskNotifSlice, /nik:\s*cNik/);
+  assert.match(deskNotifSlice, /nik:\s*rNik/);
+  assert.match(deskNotifSlice, /rk-ava rk-notif-ava/);
+  assert.match(deskNotifSlice, /hydrateDesktopEmployeeFaces\(list\)/);
+
+  const aprSlice = indexHtml.slice(
+    indexHtml.indexOf('function renderAprPage('),
+    indexHtml.indexOf('function desktopCanActAsDirectManager(')
+  );
+  assert.match(aprSlice, /hydrateDesktopEmployeeFaces\(el\)/);
+
+  const usersSlice = indexHtml.slice(
+    indexHtml.indexOf('function paintUsers('),
+    indexHtml.indexOf('function userSetRole(')
+  );
+  assert.match(usersSlice, /hydrateDesktopEmployeeFaces\(body\)/);
+
+  // 5. Mobile details place attachment at top & hide cleanly when empty
+  assert.match(indexHtml, /\.det-hero\.is-single-map\s*\{/);
+  assert.match(indexHtml, /body:not\(\.rh-desk-on\)\s*\.rh-reim-evidence-hero\.is-compact\s*\{\s*display:\s*none\s*!important;\s*\}/);
+
+  const cutiDetSlice = indexHtml.slice(
+    indexHtml.indexOf('function openCutiDetail('),
+    indexHtml.indexOf('function tlItem(')
+  );
+  assert.match(cutiDetSlice, /var attachmentMarkup = timeOffAttachment \? '<div class="rh-cuti-evidence-hero has-attachment">/);
+  assert.match(cutiDetSlice, /var html = attachmentMarkup \+ '<div class="det-body">/);
+  assert.equal(cutiDetSlice.includes('det-hero'), false);
+
+  const mobCutiPaintSlice = indexHtml.slice(
+    indexHtml.indexOf('async function paintMobileTimeOffAttachment('),
+    indexHtml.indexOf('function openCutiDetail(')
+  );
+  assert.equal(mobCutiPaintSlice.includes('Tidak ada lampiran pada pengajuan ini.'), false);
+  assert.match(mobCutiPaintSlice, /if \(heroEl\) heroEl\.style\.display = 'none';/);
+
+  const absenDetSlice = indexHtml.slice(
+    indexHtml.indexOf('function renderAbsenDetail('),
+    indexHtml.indexOf('function actAbsen(')
+  );
+  assert.match(absenDetSlice, /is-single-map/);
+  assert.match(absenDetSlice, /else\s*\{\s*hero = '';\s*\}/);
+  assert.equal(absenDetSlice.includes('Foto bukti tidak tersedia.'), false);
 });
 
