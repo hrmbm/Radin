@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head>
-<meta name="reholz-release" content="v14.20.0-backend-push">
+<meta name="reholz-release" content="v14.21.0-flex-incentive">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="preconnect" href="https://unpkg.com" crossorigin="">
@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa-192x192.png">
-<meta name="app-release" content="v14.20.0-backend-push">
+<meta name="app-release" content="v14.21.0-flex-incentive">
 <title>ReHolz HRIS</title>
 <meta name="description" content="Portal sistem terintegrasi untuk mengelola data karyawan ReHolz.">
 <meta property="og:title" content="ReHolz HRIS">
@@ -2408,7 +2408,7 @@ body.rh-noscroll { overflow: hidden !important; }
 
 </style>
 <base target="_blank">
-<style id="vvvebjs-styles">
+<style id="vvvebjs-styles" data-rh-app="1">
 /* === ReHolz Green Refinement (brand #007850) — tombol & header seragam hijau logo === */
 .btn-blue, .btn-red, .btn-green {
   background: linear-gradient(135deg, #0A8A5A 0%, #007850 55%, #005C3E 100%);
@@ -2456,7 +2456,7 @@ body.rh-noscroll { overflow: hidden !important; }
 (function(){try{document.documentElement.removeAttribute('data-theme');localStorage.removeItem('rh_theme_v1');localStorage.removeItem('rh_fonts_v1');}catch(e){}})();
 </script>
 <base target="_blank">
-<style id="rh-login-startup-and-role-gate">
+<style id="rh-login-startup-and-role-gate" data-rh-app="1">
 /* Desktop only: suppress legacy app screens until the role-specific shell is ready. */
 @media (min-width: 1024px) {
   body:not(.rh-desk-on) .scr:not(#s-splash):not(#s-login) {
@@ -2485,7 +2485,7 @@ body.rh-noscroll { overflow: hidden !important; }
   #rhLimitedAccess { display: none !important; }
 }
 </style>
-<style id="rh-desk-v6-employee-directory-css">
+<style id="rh-desk-v6-employee-directory-css" data-rh-app="1">
 /* Employee Directory full-width table, employee profile modal, and editor.
    Desktop-only by design; mobile visual rules are unchanged. */
 @media (min-width: 1024px) {
@@ -2556,14 +2556,14 @@ body.rh-noscroll { overflow: hidden !important; }
 }
 </style>
 
-<style id="rh-v11-grid-styles">
+<style id="rh-v11-grid-styles" data-rh-app="1">
 #rhDesk .rk-att-monitor-table th[data-att-sort],#rhDesk .rk-att-summary-table th[data-summary-sort],#rhDesk .rk-employee-directory th[data-emp-sort]{cursor:pointer;user-select:none;white-space:nowrap;}
 #rhDesk .rk-att-monitor-table th[data-att-sort]:hover,#rhDesk .rk-att-summary-table th[data-summary-sort]:hover{background:#e8f3ec;}
 #rhDesk .rk-employee-directory th[data-emp-sort]:hover{background:#e8f3ec !important;}
 #rhDesk .rk-att-monitor-table .rk-att-outside{display:inline-block;margin-top:3px;padding:2px 5px;border-radius:5px;background:#fff2dc;color:#8a4b08;font-size:10px;font-weight:700;}
 #rhDesk .rk-readonly-admin-note{margin:8px 0;padding:10px 12px;border-radius:10px;background:#f3f6f4;color:#516258;font-size:12px;}
 </style>
-<style id="rh-employee-profile-segment2">
+<style id="rh-employee-profile-segment2" data-rh-app="1">
 @media (min-width: 1024px) {
   body.rh-desk-on .rk-employee-directory-wrap { overflow:auto; max-width:100%; }
   body.rh-desk-on .rk-employee-directory { min-width:980px; width:100%; table-layout:auto; border-collapse:separate; border-spacing:0; }
@@ -2671,7 +2671,7 @@ body.rh-noscroll { overflow: hidden !important; }
 }
 </style>
 
-<style id="rh-v13-8-3-6-centered-approval-button-labels">
+<style id="rh-v13-8-3-6-centered-approval-button-labels" data-rh-app="1">
 /* Keep Approve/Reject placement intact; center only the label within each button. */
 .det-actions button,
 body.rh-desk-on .rk-cuti-detail-actions .rk-btn,
@@ -2686,7 +2686,7 @@ body.rh-desk-on .rk-att-actions button {
 </style>
 
 
-<style id="rh-v13-8-3-6-desktop-timeoff-request-form">
+<style id="rh-v13-8-3-6-desktop-timeoff-request-form" data-rh-app="1">
 @media (min-width:1024px) {
   body.rh-desk-on #rkp-timeoffRequest { max-width:1120px; }
   body.rh-desk-on #rkp-reimbursementRequest { max-width:1120px; }
@@ -2727,7 +2727,7 @@ body.rh-desk-on .rk-att-actions button {
 </style>
 
 
-<style id="rh-incentive-factor-matrix-minor-fix">
+<style id="rh-incentive-factor-matrix-minor-fix" data-rh-app="1">
 @media (min-width:1024px) {
   body.rh-desk-on .rk-incentive-factor-table { min-width: 1900px; table-layout: auto; font-size: 11px; }
   body.rh-desk-on .rk-incentive-factor-table thead th { text-align: center; vertical-align: middle; white-space: normal; line-height: 1.25; padding: 8px 7px; }
@@ -2745,7 +2745,7 @@ body.rk-printing-incentive .rk-incentive-factor-table td:first-child, body.rk-pr
 body.rk-printing-incentive .rk-incentive-print-page h2 { margin: 7px 0 4px; }
 </style>
 
-<style id="rh-incentive-personalfile-revision-css">
+<style id="rh-incentive-personalfile-revision-css" data-rh-app="1">
 /* Only desktop HR console styles are touched here. */
 @media (min-width:1024px) {
   body.rh-desk-on .rk-employee-directory-wrap {
@@ -2804,7 +2804,7 @@ body.rk-printing-incentive .rk-incentive-print-page h2 { margin: 7px 0 4px; }
 </style>
 
 
-<style id="rh-v13-8-5-0-correction-css">
+<style id="rh-v13-8-5-0-correction-css" data-rh-app="1">
 /* Personal File: all-employee preview is the same document, stacked in a scroll region. */
 body.rh-desk-on #rkPfBody.rk-pfile-all-scroll{max-height:calc(100vh - 265px);overflow:auto;display:flex;flex-direction:column;gap:18px;padding:12px;overscroll-behavior:contain}
 body.rh-desk-on #rkPfBody.rk-pfile-all-scroll .rk-pfile-paper{width:100%;max-width:100%;margin:0 auto;flex:0 0 auto}
@@ -2856,7 +2856,7 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 </style>
 
 
-<style id="rh-v13-9-2-attendance-map-link-fix">
+<style id="rh-v13-9-2-attendance-map-link-fix" data-rh-app="1">
 @media (min-width:1024px) {
   /* The legacy .rk-att-map-link rule positions approval-modal links absolutely.
      Recap-table controls must remain inside their own address cell. */
@@ -2870,7 +2870,7 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 }
 </style>
 
-<style id="rh-mobile-refresh-and-map-label-css">
+<style id="rh-mobile-refresh-and-map-label-css" data-rh-app="1">
 .menu-item:disabled { opacity:.62; cursor:wait; }
 .rk-incentive-settings-tabs { display:flex; gap:8px; padding:0 0 14px; margin-bottom:14px; border-bottom:1px solid #DCE7DE; }
 .rk-incentive-settings-tab { appearance:none; border:1px solid #DCE7DE; background:#FFFFFF; color:#486052; border-radius:9px; padding:9px 16px; font:inherit; font-weight:650; cursor:pointer; }
@@ -2879,7 +2879,7 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 .leaflet-tooltip.rk-employee-map-label:before { border-top-color:#8AB79A; }
 </style>
 
-<style id="rh-incentive-exclusions-v1394-css">
+<style id="rh-incentive-exclusions-v1394-css" data-rh-app="1">
 .rk-incentive-settings-tabs { flex-wrap:wrap; }
 .rk-incentive-exclusion-toolbar { display:grid; grid-template-columns:minmax(220px,1.4fr) minmax(180px,1fr) auto; gap:10px; align-items:end; }
 .rk-incentive-exclusion-list { overflow-x:auto; }
@@ -2889,7 +2889,7 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 @media(max-width:700px){ .rk-incentive-exclusion-toolbar{grid-template-columns:1fr;} .rk-incentive-exclusion-toolbar .rk-btn{width:100%;} }
 </style>
 
-<style id="rh-ui-audit-20261105">
+<style id="rh-ui-audit-20261105" data-rh-app="1">
   #s-login .rh-login-logo-wrap,
   #s-login .rh-lg-brand .rh-lg-logo,
   .rk-brand .rk-logo {
@@ -2912,7 +2912,7 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
   @media(max-width:760px){ .rk-pending-toolbar>* { flex:1 1 100%; width:100%; } }
 </style>
 
-<style id="rh-admin-management-and-reboot-20261119">
+<style id="rh-admin-management-and-reboot-20261119" data-rh-app="1">
 .rh-refresh-options-overlay{position:fixed;inset:0;z-index:10080;background:rgba(10,24,17,.48);display:flex;align-items:flex-end;justify-content:center;padding:18px 14px calc(18px + env(safe-area-inset-bottom));backdrop-filter:blur(3px)}
 .rh-refresh-options-card{width:min(100%,460px);background:#fff;border-radius:22px;padding:18px;box-shadow:0 24px 70px rgba(0,30,20,.28);color:#173b2c}
 .rh-refresh-options-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}.rh-refresh-options-head small{font-size:10px;letter-spacing:.12em;font-weight:800;color:#16835b}.rh-refresh-options-head h3{font-size:19px;margin:4px 0}.rh-refresh-options-head p{font-size:12px;color:#65756b;margin:0}.rh-refresh-options-close{border:0;background:#eef4ef;border-radius:10px;width:34px;height:34px;font-size:23px;line-height:1;color:#456052}
@@ -3022,7 +3022,7 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 .rk-roleperm-item input[type=checkbox]{width:18px;height:18px;accent-color:#007850;margin-top:2px;flex:0 0 auto;cursor:pointer}
 </style>
 
-<style id="rh-v14-17-full-sync-css">
+<style id="rh-v14-17-full-sync-css" data-rh-app="1">
 .rk-manage-range-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .rk-manage-check-col, .rk-manage-check-cell { width:38px; min-width:38px; text-align:center !important; vertical-align:middle; padding-left:8px !important; padding-right:8px !important; }
 .rk-manage-cb { width:16px; height:16px; accent-color:#007850; cursor:pointer; vertical-align:middle; }
@@ -3127,7 +3127,7 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 }
 </style>
 
-<style id="rh-logo-direct-placement-20261106">
+<style id="rh-logo-direct-placement-20261106" data-rh-app="1">
   /* One shared transparent white logo; no helper tile, padding, border, shadow, or rounding. */
   #s-login {
     flex-direction: column !important;
@@ -3219,7 +3219,7 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 
 
 
-<style id="rh-rk-desktop-dashboard-logo-white-20261106">
+<style id="rh-rk-desktop-dashboard-logo-white-20261106" data-rh-app="1">
 /* Actual HR console (#rhDesk) uses a Reholz-green sidebar: show supplied white logo directly. */
 @media (min-width: 1024px) {
   body.rh-desk-on #rhDesk .rk-side .rk-brand .rk-logo {
@@ -3242,14 +3242,14 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 }
 </style>
 
-<style id="rh-v14-1-tenure-uniform-green">
+<style id="rh-v14-1-tenure-uniform-green" data-rh-app="1">
 @media (min-width:1024px) {
   body.rh-desk-on .rk-tenure-bar,
   body.rh-desk-on .rk-tenure-col .rk-tenure-bar { background:#007850 !important; }
 }
 </style>
 
-<style id="rh-v14-1-reimbursement-styles">
+<style id="rh-v14-1-reimbursement-styles" data-rh-app="1">
 #s-reimbursement .reimbursement-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
 #s-reimbursement .reimbursement-balance{background:#fff;border:1px solid var(--card-border);border-radius:15px;padding:14px;box-shadow:var(--shadow)}
 #s-reimbursement .reimbursement-balance small{display:block;color:var(--txt-muted);font-size:11px;font-weight:700}
@@ -3268,13 +3268,13 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 @media(max-width:360px){#s-reimbursement .reimbursement-summary{grid-template-columns:1fr}}
 </style>
 
-<style id="rh-v14-1-approval-inbox-styles">
+<style id="rh-v14-1-approval-inbox-styles" data-rh-app="1">
 body.rh-desk-on .rk-appr-select-row{display:flex;align-items:flex-start;gap:9px;border-bottom:1px solid #EDF3EE;padding:9px 0}
 body.rh-desk-on .rk-appr-select-box{padding:8px 2px;flex:0 0 28px}
 body.rh-desk-on .rk-appr-select-row .rk-appr-item{flex:1;min-width:0}
 body.rh-desk-on .rk-appr-select-row input[type=checkbox],body.rh-desk-on .rk-appr-select-box input{width:17px;height:17px;accent-color:#007850}
 </style>
-<style id="rh-v146-print-fixes">
+<style id="rh-v146-print-fixes" data-rh-app="1">
 /* v14.6.0 print corrections: names visible and ledger always a single A4 portrait sheet. */
 @media print{
  body.rk-printing-incentive .rk-incentive-exact-signatures{height:auto!important;min-height:19mm!important;max-height:none!important;overflow:visible!important;align-items:start!important;margin-top:4mm!important}
@@ -4455,8 +4455,8 @@ if (typeof window !== 'undefined') {
   window.SUPABASE_ANON_KEY = SUPABASE_ANON_KEY;
 }
 var APP_VERSION = '6.9-REHOLZ-REIMBURSEMENT-REALIZATION-APPROVAL-SDR'; // Kept in sync with existing app-version RPC to avoid forced reload loops.
-var RH_HTML_RELEASE = 'v14.20.0-backend-push';
-var RH_DISPLAY_VERSION = 'v14.20.0';
+var RH_HTML_RELEASE = 'v14.21.0-flex-incentive';
+var RH_DISPLAY_VERSION = 'v14.21.0';
 var RH_RELEASE_STORAGE_KEY = 'reh_html_release_seen';
 var RH_RELEASE_UPGRADE_ACTIVE = false;
 var MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
@@ -4780,6 +4780,284 @@ function rhResolveTimeOffAttachmentRequired(rules, kode, masterRows) {
   return RH_DEFAULT_REQUIRED_TIMEOFF_CODES.indexOf(code) >= 0;
 }
 
+var RH_INCENTIVE_JOB_CODES = ['STAFF', 'MGR', 'SS', 'SM', 'PM', 'OB', 'HYBRID', 'WFA'];
+var RH_INCENTIVE_COMPONENT_DEFS = [
+  { key: 'MEAL', label: 'Uang Makan', hasSaturdayJobCodes: true, hasObMealJobCodes: true },
+  { key: 'TRANSPORT', label: 'Subsidi Transport' },
+  { key: 'PHONE', label: 'Subsidi Pulsa' },
+  { key: 'OUTSIDE', label: 'Insentif Dinas Luar' },
+  { key: 'EXTRA_TRANSPORT', label: 'Subsidi Ekstra Transport', hasBranchScopes: true },
+  { key: 'FAMILY_TRIP', label: 'Kompensasi Pulang ke Keluarga' },
+  { key: 'PIKET', label: 'Uang Piket' },
+  { key: 'REIMBURSEMENT', label: 'Reimbursement', hasSuperadminFlag: true }
+];
+
+function rhNormTextTokenList(raw, opts) {
+  opts = opts || {};
+  var upper = opts.upper !== false;
+  var arr = Array.isArray(raw) ? raw : [];
+  var seen = Object.create(null);
+  var out = [];
+  for (var i = 0; i < arr.length; i++) {
+    var s = String(arr[i] == null ? '' : arr[i]).trim();
+    if (!s) continue;
+    var norm = upper ? s.toUpperCase() : s;
+    if (!seen[norm]) {
+      seen[norm] = true;
+      out.push(norm);
+    }
+  }
+  return out;
+}
+
+function rhDefaultIncentiveComponentRules() {
+  return {
+    MEAL: {
+      enabled: true,
+      mode: 'ALL_EXCEPT',
+      jobCodes: ['HYBRID', 'WFA'],
+      includeEmployees: [],
+      excludeEmployees: [],
+      saturdayJobCodes: ['SS', 'SM', 'PM'],
+      obMealJobCodes: ['OB']
+    },
+    TRANSPORT: {
+      enabled: true,
+      mode: 'ALL_EXCEPT',
+      jobCodes: ['HYBRID', 'WFA'],
+      includeEmployees: [],
+      excludeEmployees: []
+    },
+    PHONE: {
+      enabled: true,
+      mode: 'ALL_EXCEPT',
+      jobCodes: [],
+      includeEmployees: [],
+      excludeEmployees: []
+    },
+    OUTSIDE: {
+      enabled: true,
+      mode: 'ALL_EXCEPT',
+      jobCodes: [],
+      includeEmployees: [],
+      excludeEmployees: []
+    },
+    EXTRA_TRANSPORT: {
+      enabled: true,
+      mode: 'ONLY_SELECTED',
+      jobCodes: ['PM'],
+      includeEmployees: [],
+      excludeEmployees: [],
+      excludeHomeBranches: ['PASURUAN'],
+      targetBranches: ['PASURUAN']
+    },
+    FAMILY_TRIP: {
+      enabled: true,
+      mode: 'ALL_EXCEPT',
+      jobCodes: [],
+      includeEmployees: [],
+      excludeEmployees: []
+    },
+    PIKET: {
+      enabled: true,
+      mode: 'ALL_EXCEPT',
+      jobCodes: [],
+      includeEmployees: [],
+      excludeEmployees: []
+    },
+    REIMBURSEMENT: {
+      enabled: true,
+      mode: 'ONLY_SELECTED',
+      jobCodes: ['HYBRID', 'WFA'],
+      includeEmployees: [],
+      excludeEmployees: [],
+      allowSuperadmin: true
+    }
+  };
+}
+
+function rhNormalizeIncentiveComponentRules(raw) {
+  var base = rhDefaultIncentiveComponentRules();
+  var src = (raw && typeof raw === 'object') ? raw : {};
+  RH_INCENTIVE_COMPONENT_DEFS.forEach(function (def) {
+    var key = def.key;
+    var d = base[key];
+    var r = src[key];
+    if (!r || typeof r !== 'object') return;
+    var modeRaw = String(r.mode || d.mode || 'ALL_EXCEPT').trim().toUpperCase();
+    var item = {
+      enabled: r.enabled !== false,
+      mode: modeRaw === 'ONLY_SELECTED' ? 'ONLY_SELECTED' : 'ALL_EXCEPT',
+      jobCodes: Array.isArray(r.jobCodes) ? rhNormTextTokenList(r.jobCodes, { upper: true }) : d.jobCodes.slice(),
+      includeEmployees: Array.isArray(r.includeEmployees) ? rhNormTextTokenList(r.includeEmployees, { upper: true }) : [],
+      excludeEmployees: Array.isArray(r.excludeEmployees) ? rhNormTextTokenList(r.excludeEmployees, { upper: true }) : []
+    };
+    if (key === 'MEAL') {
+      item.saturdayJobCodes = Array.isArray(r.saturdayJobCodes) ? rhNormTextTokenList(r.saturdayJobCodes, { upper: true }) : d.saturdayJobCodes.slice();
+      item.obMealJobCodes = Array.isArray(r.obMealJobCodes) ? rhNormTextTokenList(r.obMealJobCodes, { upper: true }) : d.obMealJobCodes.slice();
+    }
+    if (key === 'EXTRA_TRANSPORT') {
+      item.excludeHomeBranches = Array.isArray(r.excludeHomeBranches) ? rhNormTextTokenList(r.excludeHomeBranches, { upper: true }) : d.excludeHomeBranches.slice();
+      item.targetBranches = Array.isArray(r.targetBranches) ? rhNormTextTokenList(r.targetBranches, { upper: true }) : d.targetBranches.slice();
+    }
+    if (key === 'REIMBURSEMENT') {
+      item.allowSuperadmin = r.allowSuperadmin !== false;
+    }
+    base[key] = item;
+  });
+  return base;
+}
+
+function rhResolveIncentiveComponentEligible(componentKey, employee, rulesOrConfig) {
+  var key = String(componentKey || '').trim().toUpperCase();
+  var emp = employee || {};
+  var rawRules = null;
+  if (rulesOrConfig && typeof rulesOrConfig === 'object') {
+    if (rulesOrConfig.incentiveComponentRules && typeof rulesOrConfig.incentiveComponentRules === 'object') {
+      rawRules = rulesOrConfig.incentiveComponentRules;
+    } else if (rulesOrConfig.component_rules && typeof rulesOrConfig.component_rules === 'object') {
+      rawRules = rulesOrConfig.component_rules;
+    } else if (rulesOrConfig.config && rulesOrConfig.config.component_rules && typeof rulesOrConfig.config.component_rules === 'object') {
+      rawRules = rulesOrConfig.config.component_rules;
+    } else if (rulesOrConfig[key] && typeof rulesOrConfig[key] === 'object') {
+      rawRules = rulesOrConfig;
+    }
+  }
+  if (!rawRules && typeof RH_WORK_RULES !== 'undefined' && RH_WORK_RULES && RH_WORK_RULES.incentiveComponentRules) {
+    rawRules = RH_WORK_RULES.incentiveComponentRules;
+  }
+  var compRules = rhNormalizeIncentiveComponentRules(rawRules);
+  var rule = compRules[key];
+  if (!rule) return { eligible: true, source: 'unknown_component', mode: 'ALL_EXCEPT', rule: null };
+  var nik = String(emp.employee_id || emp.employeeId || emp.nik || '').trim().toUpperCase();
+  var job = String(emp.job_code || emp.jobCode || emp.kode_jabatan || '').trim().toUpperCase();
+  var role = String(emp.role || '').trim().toUpperCase();
+  var homeBranch = String(emp.home_branch || emp.homeBranch || emp.branch || emp.cabang || '').trim().replace(/\s+/g, ' ').toUpperCase();
+
+  if (!rule.enabled) {
+    return { eligible: false, source: 'component_disabled', mode: rule.mode, rule: rule };
+  }
+  if (nik && rule.excludeEmployees.indexOf(nik) >= 0) {
+    return { eligible: false, source: 'employee_exclude', mode: rule.mode, rule: rule };
+  }
+  if (nik && rule.includeEmployees.indexOf(nik) >= 0) {
+    return { eligible: true, source: 'employee_include', mode: rule.mode, rule: rule };
+  }
+  if (key === 'REIMBURSEMENT' && rule.allowSuperadmin !== false && role === 'SUPERADMIN') {
+    return { eligible: true, source: 'superadmin_override', mode: rule.mode, rule: rule };
+  }
+  var baseOk = false;
+  if (rule.mode === 'ONLY_SELECTED') {
+    baseOk = !!(job && rule.jobCodes.indexOf(job) >= 0);
+  } else {
+    baseOk = !(job && rule.jobCodes.indexOf(job) >= 0);
+  }
+  if (baseOk && key === 'EXTRA_TRANSPORT' && homeBranch && Array.isArray(rule.excludeHomeBranches) && rule.excludeHomeBranches.indexOf(homeBranch) >= 0) {
+    return { eligible: false, source: 'excluded_home_branch', mode: rule.mode, rule: rule };
+  }
+  return { eligible: baseOk, source: 'job_rule', mode: rule.mode, rule: rule };
+}
+
+var RH_PDF_SLIP_COMPONENTS = [
+  { key: 'meal', label: 'Uang makan', group: 'subsidi', defaultFlex: true, defaultRegular: true },
+  { key: 'transport', label: 'Subsidi Transport', group: 'subsidi', defaultFlex: true, defaultRegular: true },
+  { key: 'phone', label: 'Subsidi Pulsa', group: 'subsidi', defaultFlex: true, defaultRegular: true },
+  { key: 'area1', label: 'Insentif Dinas Luar - Area 1', group: 'outside', defaultFlex: false, defaultRegular: true },
+  { key: 'area2', label: 'Insentif Dinas Luar - Area 2', group: 'outside', defaultFlex: false, defaultRegular: true },
+  { key: 'area3', label: 'Insentif Dinas Luar - Area 3', group: 'outside', defaultFlex: false, defaultRegular: true },
+  { key: 'area4', label: 'Insentif Dinas Luar - Area 4', group: 'outside', defaultFlex: false, defaultRegular: true },
+  { key: 'areaLain', label: 'Insentif Dinas Luar - Area Lain', group: 'outside', defaultFlex: true, defaultRegular: true },
+  { key: 'familyTrip', label: 'Kompensasi pulang ke keluarga', group: 'family', defaultFlex: true, defaultRegular: true },
+  { key: 'picket', label: 'Lain-lain - Uang piket', group: 'lain', defaultFlex: true, defaultRegular: true },
+  { key: 'extraTransport', label: 'Lain-lain - Subsidi ekstra transport', group: 'lain', defaultFlex: false, defaultRegular: true },
+  { key: 'reimEntertain', label: 'Reimbursement - Entertain', group: 'reimbursement', defaultFlex: true, defaultRegular: false },
+  { key: 'reimEntertainOverbudget', label: 'Reimbursement - Entertain Over Budget', group: 'reimbursement', defaultFlex: true, defaultRegular: false },
+  { key: 'reimTransport', label: 'Reimbursement - Transport', group: 'reimbursement', defaultFlex: true, defaultRegular: false },
+  { key: 'reimTransportOverbudget', label: 'Reimbursement - Transport Over Budget', group: 'reimbursement', defaultFlex: true, defaultRegular: false },
+  { key: 'underpayment', label: 'Kurang bayar bulan lalu', group: 'underpayment', defaultFlex: true, defaultRegular: true }
+];
+
+function rhDefaultIncentivePdfComponents() {
+  return { overrides: {} };
+}
+
+function rhNormalizeIncentivePdfComponents(raw) {
+  var out = { overrides: {} };
+  if (!raw || typeof raw !== 'object') return out;
+  var ov = (raw.overrides && typeof raw.overrides === 'object') ? raw.overrides : raw;
+  Object.keys(ov || {}).forEach(function (rawNik) {
+    var nik = String(rawNik || '').trim().toUpperCase();
+    if (!nik || nik === 'OVERRIDES') return;
+    var row = ov[rawNik];
+    if (!row || typeof row !== 'object') return;
+    var cleanMap = {};
+    RH_PDF_SLIP_COMPONENTS.forEach(function (c) {
+      if (typeof row[c.key] === 'boolean') cleanMap[c.key] = row[c.key];
+    });
+    if (Object.keys(cleanMap).length) out.overrides[nik] = cleanMap;
+  });
+  return out;
+}
+
+function rhDefaultPdfComponentsForJob(jobCode) {
+  var job = String(jobCode || '').trim().toUpperCase();
+  var isFlex = (job === 'HYBRID' || job === 'WFA');
+  var vis = {};
+  RH_PDF_SLIP_COMPONENTS.forEach(function (c) {
+    vis[c.key] = isFlex ? !!c.defaultFlex : !!c.defaultRegular;
+  });
+  return vis;
+}
+
+function rhResolveEmployeePdfComponents(nik, jobCode, rulesOrPdf) {
+  var id = String(nik || '').trim().toUpperCase();
+  var vis = rhDefaultPdfComponentsForJob(jobCode);
+  var pdfCfg = null;
+  if (rulesOrPdf && typeof rulesOrPdf === 'object') {
+    if (rulesOrPdf.incentivePdfComponents && typeof rulesOrPdf.incentivePdfComponents === 'object') {
+      pdfCfg = rulesOrPdf.incentivePdfComponents;
+    } else {
+      pdfCfg = rulesOrPdf;
+    }
+  } else if (typeof RH_WORK_RULES !== 'undefined' && RH_WORK_RULES && RH_WORK_RULES.incentivePdfComponents) {
+    pdfCfg = RH_WORK_RULES.incentivePdfComponents;
+  }
+  var normalized = rhNormalizeIncentivePdfComponents(pdfCfg);
+  var custom = id ? (normalized.overrides[id] || null) : null;
+  if (custom) {
+    RH_PDF_SLIP_COMPONENTS.forEach(function (c) {
+      if (typeof custom[c.key] === 'boolean') vis[c.key] = custom[c.key];
+    });
+  }
+  return {
+    visibilityMap: vis,
+    customized: !!custom
+  };
+}
+
+function rhIsActiveEmployee(emp) {
+  if (!emp || typeof emp !== 'object') return false;
+  if (String(emp.deactivated_at || emp.deactivatedAt || '').trim()) return false;
+  var st = String(emp.status_akun || emp.statusAkun || emp.akun || emp.account_status || 'AKTIF').trim().toUpperCase();
+  if (!st || st === 'AKTIF' || st === 'ACTIVE') return true;
+  if (/NON[\s_-]?AKTIF|INACTIVE|RESIGN|TERMINAT|KELUAR/i.test(st)) return false;
+  return false;
+}
+
+function rhFilterSearchSelectOptions(options, query) {
+  var list = Array.isArray(options) ? options : [];
+  var rawQ = String(query == null ? '' : query).trim().toLowerCase();
+  if (!rawQ) return list.slice();
+  var tokens = rawQ.split(/\s+/).filter(Boolean);
+  return list.filter(function (opt) {
+    var hay = (String(opt && (opt.label || opt.text) || '') + ' ' + String(opt && opt.value || '') + ' ' + String(opt && opt.meta || '')).toLowerCase();
+    for (var i = 0; i < tokens.length; i++) {
+      if (hay.indexOf(tokens[i]) < 0) return false;
+    }
+    return true;
+  });
+}
+
 function rhDefaultWorkRules() {
   var areas = {};
   RH_STANDARD_AREAS.forEach(function (a) {
@@ -4805,6 +5083,8 @@ function rhDefaultWorkRules() {
     announcement: rhNormalizeAnnouncement(null),
     rolePermissions: rhDefaultRolePermissions(),
     timeoffAttachmentRules: rhDefaultTimeOffAttachmentRules(),
+    incentiveComponentRules: rhDefaultIncentiveComponentRules(),
+    incentivePdfComponents: rhDefaultIncentivePdfComponents(),
     migrationVault: null,
     attendancePolicy: {
       requireOutsideNote: true,
@@ -4897,6 +5177,8 @@ function rhNormalizeWorkRules(raw) {
   base.announcement = rhNormalizeAnnouncement(raw.announcement);
   base.rolePermissions = rhNormalizeRolePermissions(raw.rolePermissions);
   base.timeoffAttachmentRules = rhNormalizeTimeOffAttachmentRules(raw.timeoffAttachmentRules);
+  base.incentiveComponentRules = rhNormalizeIncentiveComponentRules(raw.incentiveComponentRules);
+  base.incentivePdfComponents = rhNormalizeIncentivePdfComponents(raw.incentivePdfComponents);
   if (raw.attendancePolicy && typeof raw.attendancePolicy === 'object') {
     var p = raw.attendancePolicy;
     base.attendancePolicy.requireOutsideNote = p.requireOutsideNote !== false;
@@ -5167,16 +5449,25 @@ function rhFormatPendingTrackingDisplay(row) {
 function rhReimbursementCanSubmitUser(user, rules) {
   var u = user || {};
   var p = u.employee || u.profile || u;
+  var nik = String(u.nik || p.nik || u.employee_id || p.employee_id || u.employeeId || p.employeeId || '').trim().toUpperCase();
   var code = p.job_code || p.jobCode || p.kode_jabatan || u.job_code || u.jobCode || u.kode_jabatan || '';
   var role = String(u.role || p.role || '').trim().toUpperCase();
+  var homeBranch = String(p.branch || p.cabang || u.branch || u.cabang || '').trim();
   var runtimeRules = rules || (typeof RH_WORK_RULES !== 'undefined' ? RH_WORK_RULES : null);
   if (runtimeRules && runtimeRules.rolePermissions && typeof rhCanRoleDo === 'function') {
     var effRole = (typeof rhGetEffectiveAppRole === 'function') ? rhGetEffectiveAppRole(u, runtimeRules) : (role === 'SUPERADMIN' ? 'SUPERADMIN' : (role === 'ADMIN' || role === 'HR' ? 'ADMIN' : 'KARYAWAN'));
     if (!rhCanRoleDo(runtimeRules, effRole, 'selfService', 'reimbursement')) return false;
   }
-  var isHybrid = String(code).trim().toUpperCase() === 'HYBRID';
-  var isSuperadmin = role === 'SUPERADMIN';
-  return isHybrid || isSuperadmin;
+  if (typeof rhResolveIncentiveComponentEligible === 'function') {
+    return rhResolveIncentiveComponentEligible('REIMBURSEMENT', {
+      employee_id: nik,
+      job_code: code,
+      role: role,
+      home_branch: homeBranch
+    }, runtimeRules).eligible;
+  }
+  var jobUp = String(code).trim().toUpperCase();
+  return jobUp === 'HYBRID' || jobUp === 'WFA' || role === 'SUPERADMIN';
 }
 
 function rhCanActReimbursementRow(row, user, rules, employeesList, todayIso) {
@@ -5743,6 +6034,12 @@ function rhEnrichIncentiveExtraTransport(rows, formula, employees) {
     ? cfg.extra_transport_pm_pasuruan
     : (cfg.extras && cfg.extras.extra_transport);
   var pmPasuruanRate = (rateRaw === null || rateRaw === undefined || rateRaw === '') ? null : Number(rateRaw);
+  var compRules = typeof rhNormalizeIncentiveComponentRules === 'function'
+    ? rhNormalizeIncentiveComponentRules(cfg.component_rules || (typeof RH_WORK_RULES !== 'undefined' && RH_WORK_RULES ? RH_WORK_RULES.incentiveComponentRules : null))
+    : null;
+  var targetBranchKeys = (compRules && compRules.EXTRA_TRANSPORT && Array.isArray(compRules.EXTRA_TRANSPORT.targetBranches))
+    ? compRules.EXTRA_TRANSPORT.targetBranches.map(function (b) { return typeof rhBranchKeyPure === 'function' ? rhBranchKeyPure(b) : String(b || '').trim().toLowerCase(); }).filter(Boolean)
+    : ['pasuruan'];
   var empByNik = Object.create(null);
   (Array.isArray(employees) ? employees : []).forEach(function (e) {
     if (!e || typeof e !== 'object') return;
@@ -5764,9 +6061,12 @@ function rhEnrichIncentiveExtraTransport(rows, formula, employees) {
       if (!d || typeof d !== 'object') return;
       var locText = [d.office_branch, d.officeBranch, d.branch, d.location_name, d.lokasi, d.office].filter(Boolean).join(' ');
       var areaText = String(d.area || '');
-      var isPasuruanVisit = d.extra_transport_eligible === true || d.pasuruan_visit === true || d.pasuruan_checkpoint === true ||
-        /\bpasuruan\b/i.test(locText) ||
-        (/\bpasuruan\b/i.test(areaText) && !/^area\s*[1-4]/i.test(areaText));
+      var matchesTarget = targetBranchKeys.some(function (bk) {
+        if (!bk) return false;
+        var rx = new RegExp('\\b' + bk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+        return rx.test(locText) || (rx.test(areaText) && !/^area\s*[1-4]/i.test(areaText));
+      });
+      var isPasuruanVisit = d.extra_transport_eligible === true || d.pasuruan_visit === true || d.pasuruan_checkpoint === true || matchesTarget;
       if (isPasuruanVisit && d.date) detectedDates.push(String(d.date).slice(0, 10));
     });
     var mergedDates = Array.from(new Set(existingDates.concat(detectedDates))).filter(Boolean).sort();
@@ -5785,7 +6085,15 @@ function rhEnrichIncentiveExtraTransport(rows, formula, employees) {
       row.extra_transport_source = 'backend';
       return row;
     }
-    if (jobCode === 'PM' && rhBranchKeyPure(homeBranch) !== 'pasuruan' && pmPasuruanRate !== null && Number.isFinite(pmPasuruanRate) && pmPasuruanRate > 0 && mergedDates.length > 0) {
+    var eligibleExtra = typeof rhResolveIncentiveComponentEligible === 'function'
+      ? rhResolveIncentiveComponentEligible('EXTRA_TRANSPORT', {
+          employee_id: nik,
+          job_code: jobCode,
+          home_branch: homeBranch,
+          role: row.role || emp.role
+        }, compRules || cfg).eligible
+      : (jobCode === 'PM' && rhBranchKeyPure(homeBranch) !== 'pasuruan');
+    if (eligibleExtra && pmPasuruanRate !== null && Number.isFinite(pmPasuruanRate) && pmPasuruanRate > 0 && mergedDates.length > 0) {
       var added = Math.round(pmPasuruanRate * mergedDates.length);
       row.extra_transport_amount = added;
       row.extra_transport_dates = mergedDates;
@@ -7029,7 +7337,9 @@ function rhResolveAttendanceSummaryKet(row, hasCheckIn) {
 
 function rhComputeIncentiveRowTotals(row, formula) {
   row = row || {};
+  var rulesArg = arguments.length > 2 ? arguments[2] : null;
   var cfg = (formula && formula.config && typeof formula.config === 'object') ? formula.config : (formula || {});
+  var compRulesSource = rulesArg || cfg.component_rules || (typeof RH_WORK_RULES !== 'undefined' && RH_WORK_RULES ? RH_WORK_RULES.incentiveComponentRules : null);
   var details = Array.isArray(row.details) ? row.details : [];
   function pickNum(keys) {
     for (var i = 0; i < keys.length; i++) {
@@ -7045,8 +7355,31 @@ function rhComputeIncentiveRowTotals(row, formula) {
     var n = pickNum(keys);
     return n === null ? 0 : n;
   }
+  var nik = String(row.employee_id || row.nik || '').trim().toUpperCase();
   var job = String(row.job_code || row.jobCode || '').trim().toUpperCase();
-  var isNoMealTransportJob = (job === 'HYBRID' || job === 'WFA');
+  var homeBranch = String(row.home_branch || row.homeBranch || row.branch || row.cabang || '').trim().replace(/\s+/g, ' ').toUpperCase();
+  var isCompElig = function (compKey) {
+    if (typeof rhResolveIncentiveComponentEligible === 'function') {
+      return rhResolveIncentiveComponentEligible(compKey, {
+        employee_id: nik,
+        job_code: job,
+        role: row.role,
+        home_branch: homeBranch
+      }, compRulesSource || cfg).eligible;
+    }
+    if (compKey === 'MEAL' || compKey === 'TRANSPORT') return !(job === 'HYBRID' || job === 'WFA');
+    if (compKey === 'EXTRA_TRANSPORT') return job === 'PM' && homeBranch !== 'PASURUAN';
+    return true;
+  };
+  var mealCompOk = isCompElig('MEAL');
+  var transCompOk = isCompElig('TRANSPORT');
+  var phoneCompOk = isCompElig('PHONE');
+  var outsideCompOk = isCompElig('OUTSIDE');
+  var familyCompOk = isCompElig('FAMILY_TRIP');
+  var picketCompOk = isCompElig('PIKET');
+  var extraCompOk = isCompElig('EXTRA_TRANSPORT');
+  var reimCompOk = isCompElig('REIMBURSEMENT');
+  var isNoMealTransportJob = (!mealCompOk && !transCompOk);
 
   var exclRaw = row.excluded_components || row.excludedComponents || [];
   var exclList = Array.isArray(exclRaw)
@@ -7057,38 +7390,38 @@ function rhComputeIncentiveRowTotals(row, formula) {
   if (row.is_excluded === true && !exclList.length) exclSet.ALL = true;
   function isExcl(key) { return !!(exclSet.ALL || exclSet[key]); }
 
-  var meal = (isNoMealTransportJob || isExcl('MEAL')) ? 0 : pickZero(['meal_amount', 'total_meal']);
-  var transport = (isNoMealTransportJob || isExcl('TRANSPORT')) ? 0 : pickZero(['transport_amount', 'total_transport']);
-  var phone = isExcl('PHONE') ? 0 : pickZero(['phone_amount', 'total_phone']);
+  var meal = (!mealCompOk || isExcl('MEAL')) ? 0 : pickZero(['meal_amount', 'total_meal']);
+  var transport = (!transCompOk || isExcl('TRANSPORT')) ? 0 : pickZero(['transport_amount', 'total_transport']);
+  var phone = (!phoneCompOk || isExcl('PHONE')) ? 0 : pickZero(['phone_amount', 'total_phone']);
   var area1Raw = pickNum(['area_1_amount', 'outside_area1_amount', 'area1_amount', 'dinas_luar_area1_amount']);
   var area2Raw = pickNum(['area_2_amount', 'outside_area2_amount', 'area2_amount', 'dinas_luar_area2_amount']);
   var area3Raw = pickNum(['area_3_amount', 'outside_area3_amount', 'area3_amount', 'dinas_luar_area3_amount']);
   var area4Raw = pickNum(['area_4_amount', 'outside_area4_amount', 'area4_amount', 'dinas_luar_area4_amount']);
   var areaLainRaw = pickNum(['area_lain_amount', 'outside_area_lain_amount', 'area_other_amount', 'dinas_luar_area_lain_amount']);
   var hasAreaBreakdown = [area1Raw, area2Raw, area3Raw, area4Raw, areaLainRaw].some(function (v) { return v !== null; });
-  var area1 = isExcl('OUTSIDE') ? 0 : (area1Raw || 0);
-  var area2 = isExcl('OUTSIDE') ? 0 : (area2Raw || 0);
-  var area3 = isExcl('OUTSIDE') ? 0 : (area3Raw || 0);
-  var area4 = isExcl('OUTSIDE') ? 0 : (area4Raw || 0);
-  var areaLain = isExcl('OUTSIDE') ? 0 : (areaLainRaw || 0);
+  var area1 = (!outsideCompOk || isExcl('OUTSIDE')) ? 0 : (area1Raw || 0);
+  var area2 = (!outsideCompOk || isExcl('OUTSIDE')) ? 0 : (area2Raw || 0);
+  var area3 = (!outsideCompOk || isExcl('OUTSIDE')) ? 0 : (area3Raw || 0);
+  var area4 = (!outsideCompOk || isExcl('OUTSIDE')) ? 0 : (area4Raw || 0);
+  var areaLain = (!outsideCompOk || isExcl('OUTSIDE')) ? 0 : (areaLainRaw || 0);
   var areaSum = area1 + area2 + area3 + area4 + areaLain;
   var explicitOutside = pickNum(['outside_amount', 'dinas_luar_amount', 'total_outside']);
-  var outside = isExcl('OUTSIDE') ? 0 : (hasAreaBreakdown ? areaSum : (explicitOutside || 0));
-  var familyTrip = isExcl('FAMILY_TRIP') ? 0 : pickZero(['family_trip_amount', 'family_compensation_amount', 'compensation_family_trip_amount', 'kompensasi_pulang_keluarga']);
-  var picket = isExcl('PIKET') ? 0 : pickZero(['picket_amount', 'uang_piket_amount']);
-  var extraTransport = isExcl('EXTRA_TRANSPORT') ? 0 : pickZero(['extra_transport_amount', 'extra_transport_subsidy_amount', 'subsidi_ekstra_transport']);
-  var reimEntertain = isExcl('REIMBURSEMENT') ? 0 : pickZero(['reimbursement_entertain_amount', 'entertain_amount']);
-  var reimTransport = isExcl('REIMBURSEMENT') ? 0 : pickZero(['reimbursement_transport_amount']);
+  var outside = (!outsideCompOk || isExcl('OUTSIDE')) ? 0 : (hasAreaBreakdown ? areaSum : (explicitOutside || 0));
+  var familyTrip = (!familyCompOk || isExcl('FAMILY_TRIP')) ? 0 : pickZero(['family_trip_amount', 'family_compensation_amount', 'compensation_family_trip_amount', 'kompensasi_pulang_keluarga']);
+  var picket = (!picketCompOk || isExcl('PIKET')) ? 0 : pickZero(['picket_amount', 'uang_piket_amount']);
+  var extraTransport = (!extraCompOk || isExcl('EXTRA_TRANSPORT')) ? 0 : pickZero(['extra_transport_amount', 'extra_transport_subsidy_amount', 'subsidi_ekstra_transport']);
+  var reimEntertain = (!reimCompOk || isExcl('REIMBURSEMENT')) ? 0 : pickZero(['reimbursement_entertain_amount', 'entertain_amount']);
+  var reimTransport = (!reimCompOk || isExcl('REIMBURSEMENT')) ? 0 : pickZero(['reimbursement_transport_amount']);
   var entLimitCfg = Number(cfg.reimbursement_entertain_limit != null ? cfg.reimbursement_entertain_limit : 1800000);
   if (!Number.isFinite(entLimitCfg) || entLimitCfg <= 0) entLimitCfg = 1800000;
   var trLimitCfg = Number(cfg.reimbursement_transport_limit != null ? cfg.reimbursement_transport_limit : 1200000);
   if (!Number.isFinite(trLimitCfg) || trLimitCfg <= 0) trLimitCfg = 1200000;
-  var explicitEntOb = isExcl('REIMBURSEMENT') ? 0 : pickNum(['reimbursement_entertain_over_budget_amount', 'entertain_over_budget_amount']);
-  var explicitTrOb = isExcl('REIMBURSEMENT') ? 0 : pickNum(['reimbursement_transport_over_budget_amount', 'transport_over_budget_amount']);
-  var rawCombinedOb = isExcl('REIMBURSEMENT') ? 0 : pickNum(['reimbursement_over_budget_amount', 'over_budget_amount']);
+  var explicitEntOb = (!reimCompOk || isExcl('REIMBURSEMENT')) ? 0 : pickNum(['reimbursement_entertain_over_budget_amount', 'entertain_over_budget_amount']);
+  var explicitTrOb = (!reimCompOk || isExcl('REIMBURSEMENT')) ? 0 : pickNum(['reimbursement_transport_over_budget_amount', 'transport_over_budget_amount']);
+  var rawCombinedOb = (!reimCompOk || isExcl('REIMBURSEMENT')) ? 0 : pickNum(['reimbursement_over_budget_amount', 'over_budget_amount']);
   var reimEntertainOverbudget = 0;
   var reimTransportOverbudget = 0;
-  if (!isExcl('REIMBURSEMENT')) {
+  if (reimCompOk && !isExcl('REIMBURSEMENT')) {
     if (explicitEntOb !== null && explicitTrOb !== null) {
       reimEntertainOverbudget = Math.max(0, explicitEntOb);
       reimTransportOverbudget = Math.max(0, explicitTrOb);
@@ -7106,14 +7439,19 @@ function rhComputeIncentiveRowTotals(row, formula) {
       }
     }
   }
-  var reimOverbudget = isExcl('REIMBURSEMENT') ? 0 : (rawCombinedOb !== null ? Math.max(0, rawCombinedOb) : (reimEntertainOverbudget + reimTransportOverbudget));
+  var reimOverbudget = (!reimCompOk || isExcl('REIMBURSEMENT')) ? 0 : (rawCombinedOb !== null ? Math.max(0, rawCombinedOb) : (reimEntertainOverbudget + reimTransportOverbudget));
   var underpayment = isExcl('ALL') ? 0 : pickZero(['underpayment_last_month_amount', 'kurang_bayar_bulan_lalu']);
 
   var componentSum = meal + transport + phone + outside + familyTrip + picket + extraTransport + reimEntertain + reimTransport + underpayment;
   var rawTotal = pickNum(['total_amount', 'grand_total', 'total', 'net_amount', 'payable_amount']);
-  var total = (componentSum === 0 && !isNoMealTransportJob && !Object.keys(exclSet).length && rawTotal !== null && rawTotal > 0 && !hasAreaBreakdown && explicitOutside === null) ? rawTotal : componentSum;
+  var hasComponentBlock = !mealCompOk || !transCompOk || !phoneCompOk || !outsideCompOk || !familyCompOk || !picketCompOk || !extraCompOk || !reimCompOk;
+  var total = (componentSum === 0 && !hasComponentBlock && !Object.keys(exclSet).length && rawTotal !== null && rawTotal > 0 && !hasAreaBreakdown && explicitOutside === null) ? rawTotal : componentSum;
 
-  var mealRate = Number(job === 'OB' ? cfg.meal_ob : cfg.meal_other);
+  var obCodes = (compRulesSource && compRulesSource.MEAL && Array.isArray(compRulesSource.MEAL.obMealJobCodes))
+    ? compRulesSource.MEAL.obMealJobCodes
+    : ['OB'];
+  var isObMealJob = obCodes.indexOf(job) >= 0;
+  var mealRate = Number(isObMealJob ? cfg.meal_ob : cfg.meal_other);
   if (!Number.isFinite(mealRate) || mealRate < 0) mealRate = 0;
   var transportRate = Number(cfg.transport_daily);
   if (!Number.isFinite(transportRate) || transportRate < 0) transportRate = 0;
@@ -7121,21 +7459,21 @@ function rhComputeIncentiveRowTotals(row, formula) {
   if (!Number.isFinite(phoneRate) || phoneRate < 0) phoneRate = 0;
 
   var mealDaysRaw = pickNum(['meal_days']);
-  var mealDays = (isNoMealTransportJob || isExcl('MEAL')) ? 0 : (mealDaysRaw !== null
+  var mealDays = (!mealCompOk || isExcl('MEAL')) ? 0 : (mealDaysRaw !== null
     ? mealDaysRaw
     : (details.length
         ? details.filter(function (d) { return d && (d.meal_eligible === true || Number(d.meal_amount) > 0); }).length
         : (mealRate > 0 && meal > 0 ? Math.round(meal / mealRate) : 0)));
 
   var transportDaysRaw = pickNum(['transport_days']);
-  var transportDays = (isNoMealTransportJob || isExcl('TRANSPORT')) ? 0 : (transportDaysRaw !== null
+  var transportDays = (!transCompOk || isExcl('TRANSPORT')) ? 0 : (transportDaysRaw !== null
     ? transportDaysRaw
     : (details.length
         ? details.filter(function (d) { return d && d.transport_eligible === true; }).length
         : (transportRate > 0 && transport > 0 ? Math.round(transport / transportRate) : 0)));
 
   var phoneDaysRaw = pickNum(['phone_days']);
-  var phoneDays = isExcl('PHONE') ? 0 : (phoneDaysRaw !== null
+  var phoneDays = (!phoneCompOk || isExcl('PHONE')) ? 0 : (phoneDaysRaw !== null
     ? phoneDaysRaw
     : (details.length
         ? details.filter(function (d) { return d && d.phone_eligible === true; }).length
@@ -7147,23 +7485,22 @@ function rhComputeIncentiveRowTotals(row, formula) {
   if (!Number.isFinite(picketCfgRate) || picketCfgRate < 0) picketCfgRate = 15000;
   var picketHoursRaw = pickNum(['picket_hours']);
   var picketHoursFromDetails = details.reduce(function (acc, d) { return acc + (Number(d && d.picket_hours_paid) || 0); }, 0);
-  var picketHours = isExcl('PIKET') ? 0 : (picketHoursRaw !== null
+  var picketHours = (!picketCompOk || isExcl('PIKET')) ? 0 : (picketHoursRaw !== null
     ? picketHoursRaw
     : picketHoursFromDetails);
-  if (!isExcl('PIKET') && picket > 0 && (!Number.isFinite(picketHours) || picketHours <= 0)) {
+  if (picketCompOk && !isExcl('PIKET') && picket > 0 && (!Number.isFinite(picketHours) || picketHours <= 0)) {
     if (picketHoursFromDetails > 0) picketHours = picketHoursFromDetails;
     else if (picketCfgRate > 0) picketHours = Math.max(1, Math.round((picket / picketCfgRate) * 100) / 100);
     else picketHours = 1;
   }
   var picketRate = picketCfgRate;
-  if (!isExcl('PIKET') && picket > 0 && picketHours > 0) {
+  if (picketCompOk && !isExcl('PIKET') && picket > 0 && picketHours > 0) {
     if (picketRate <= 0 || Math.abs(picketRate * picketHours - picket) > 5) {
       picketRate = Math.round(picket / picketHours);
     }
   }
 
-  var extraHomeBranchNorm = String(row.home_branch || row.homeBranch || row.branch || row.cabang || '').trim().replace(/\s+/g, ' ').toUpperCase();
-  var extraTransportEligible = !isExcl('EXTRA_TRANSPORT') && ((job === 'PM' && extraHomeBranchNorm !== 'PASURUAN') || extraTransport > 0);
+  var extraTransportEligible = !isExcl('EXTRA_TRANSPORT') && (extraCompOk || extraTransport > 0);
   var extraCfgRateRaw = (cfg.extra_transport_pm_pasuruan !== undefined && cfg.extra_transport_pm_pasuruan !== null && cfg.extra_transport_pm_pasuruan !== '')
     ? cfg.extra_transport_pm_pasuruan
     : (cfg.extras && cfg.extras.extra_transport !== undefined && cfg.extras.extra_transport !== null && cfg.extras.extra_transport !== '' ? cfg.extras.extra_transport : null);
@@ -7405,7 +7742,14 @@ function rhFormatAuditReason(d, empRow, formulaCfg) {
   empRow = empRow || {};
   var exclSet = rhAuditEmployeeExclSet(empRow);
   var job = String(empRow.job_code || empRow.jobCode || d.outside_job_code || '').trim().toUpperCase();
-  var isFlexNoSubsidy = (job === 'HYBRID' || job === 'WFA');
+  var cfg = (formulaCfg && formulaCfg.config && typeof formulaCfg.config === 'object') ? formulaCfg.config : (formulaCfg || {});
+  var mealOkByRule = typeof rhResolveIncentiveComponentEligible === 'function'
+    ? rhResolveIncentiveComponentEligible('MEAL', empRow, cfg).eligible
+    : !(job === 'HYBRID' || job === 'WFA');
+  var transOkByRule = typeof rhResolveIncentiveComponentEligible === 'function'
+    ? rhResolveIncentiveComponentEligible('TRANSPORT', empRow, cfg).eligible
+    : !(job === 'HYBRID' || job === 'WFA');
+  var isFlexNoSubsidy = !mealOkByRule && !transOkByRule;
   var stdCode = rhResolveStandardAttendanceCode(d);
   var areaNorm = rhNormalizeAreaDisplay(d.area, { fallback: 'Dalam Kantor' });
   var parts = [];
@@ -7415,9 +7759,13 @@ function rhFormatAuditReason(d, empRow, formulaCfg) {
     var partial = Object.keys(exclSet).filter(Boolean);
     if (partial.length) parts.push('Pengecualian aktif: ' + partial.join(', '));
   }
-  if (isFlexNoSubsidy) {
-    parts.push('Jobcode ' + job + ': tanpa uang makan & transport (jam kerja fleksibel)');
-  } else if (areaNorm === 'Area Sekitar') {
+  if (!mealOkByRule && !transOkByRule) {
+    parts.push((job ? ('Jobcode ' + job) : 'Aturan aktif') + ': tanpa uang makan & transport');
+  } else {
+    if (!mealOkByRule) parts.push('Aturan komponen Uang Makan: tidak termasuk');
+    if (!transOkByRule) parts.push('Aturan komponen Transport: tidak termasuk');
+  }
+  if (areaNorm === 'Area Sekitar' && mealOkByRule) {
     parts.push('Hadir di Area Sekitar (hak disamakan dengan Dalam Kantor)');
   }
   if (d.diff_clock_area_replaced === true || (d.clock_in_area && d.clock_out_area && d.clock_in_area !== d.clock_out_area)) {
@@ -7484,7 +7832,13 @@ function rhBuildIncentiveAuditView(rows, segmentOrSelected, employeeNik, formula
     var nik = String(emp.employee_id || emp.nik || '').trim();
     var nama = String(emp.nama || emp.full_name || emp.employee_name || nik || 'Karyawan').trim();
     var jobCode = String(emp.job_code || emp.jobCode || '').trim().toUpperCase();
-    var isNoSub = (jobCode === 'HYBRID' || jobCode === 'WFA');
+    var mealOk = typeof rhResolveIncentiveComponentEligible === 'function' ? rhResolveIncentiveComponentEligible('MEAL', emp, cfg).eligible : !(jobCode === 'HYBRID' || jobCode === 'WFA');
+    var transOk = typeof rhResolveIncentiveComponentEligible === 'function' ? rhResolveIncentiveComponentEligible('TRANSPORT', emp, cfg).eligible : !(jobCode === 'HYBRID' || jobCode === 'WFA');
+    var phoneOk = typeof rhResolveIncentiveComponentEligible === 'function' ? rhResolveIncentiveComponentEligible('PHONE', emp, cfg).eligible : true;
+    var outOk = typeof rhResolveIncentiveComponentEligible === 'function' ? rhResolveIncentiveComponentEligible('OUTSIDE', emp, cfg).eligible : true;
+    var piketOk = typeof rhResolveIncentiveComponentEligible === 'function' ? rhResolveIncentiveComponentEligible('PIKET', emp, cfg).eligible : true;
+    var extraOk = typeof rhResolveIncentiveComponentEligible === 'function' ? rhResolveIncentiveComponentEligible('EXTRA_TRANSPORT', emp, cfg).eligible : true;
+    var isNoSub = !mealOk && !transOk;
     var exclSet = rhAuditEmployeeExclSet(emp);
     function isExcl(k) { return !!(exclSet.ALL || exclSet[k]); }
 
@@ -7541,14 +7895,14 @@ function rhBuildIncentiveAuditView(rows, segmentOrSelected, employeeNik, formula
       var rkUp = String(d.outside_rate_key || '').trim().toUpperCase();
       var stdCode = rhResolveStandardAttendanceCode(d);
 
-      var dMeal = (isNoSub || isExcl('MEAL')) ? 0 : (Number(d.meal_amount) || 0);
-      var dTransElig = (isNoSub || isExcl('TRANSPORT')) ? false : (d.transport_eligible === true || Number(d.transport_amount) > 0);
-      var dTransAmt = (isNoSub || isExcl('TRANSPORT')) ? 0 : (Number(d.transport_amount) || (dTransElig ? transDaily : 0));
-      var dPhoneElig = isExcl('PHONE') ? false : (d.phone_eligible === true || Number(d.phone_amount) > 0);
-      var dPhoneAmt = isExcl('PHONE') ? 0 : (Number(d.phone_amount) || (dPhoneElig ? phoneDaily : 0));
-      var dOutAmt = isExcl('OUTSIDE') ? 0 : (Number(d.outside_amount) || 0);
-      var dPiketAmt = isExcl('PIKET') ? 0 : (Number(d.picket_amount) || 0);
-      var dExtra = isExcl('EXTRA_TRANSPORT') ? 0 : ((d.extra_transport_eligible === true || d.pasuruan_visit === true || d.pasuruan_checkpoint === true) ? (Number(d.extra_transport_amount) || extraPmRate || 0) : 0);
+      var dMeal = (!mealOk || isExcl('MEAL')) ? 0 : (Number(d.meal_amount) || 0);
+      var dTransElig = (!transOk || isExcl('TRANSPORT')) ? false : (d.transport_eligible === true || Number(d.transport_amount) > 0);
+      var dTransAmt = (!transOk || isExcl('TRANSPORT')) ? 0 : (Number(d.transport_amount) || (dTransElig ? transDaily : 0));
+      var dPhoneElig = (!phoneOk || isExcl('PHONE')) ? false : (d.phone_eligible === true || Number(d.phone_amount) > 0);
+      var dPhoneAmt = (!phoneOk || isExcl('PHONE')) ? 0 : (Number(d.phone_amount) || (dPhoneElig ? phoneDaily : 0));
+      var dOutAmt = (!outOk || isExcl('OUTSIDE')) ? 0 : (Number(d.outside_amount) || 0);
+      var dPiketAmt = (!piketOk || isExcl('PIKET')) ? 0 : (Number(d.picket_amount) || 0);
+      var dExtra = (!extraOk || isExcl('EXTRA_TRANSPORT')) ? 0 : ((d.extra_transport_eligible === true || d.pasuruan_visit === true || d.pasuruan_checkpoint === true) ? (Number(d.extra_transport_amount) || extraPmRate || 0) : 0);
 
       var outAreaKey = '';
       if (areaUp === 'AREA 1' || rkUp === 'AREA 1') outAreaKey = 'OUTSIDE_1';
@@ -8625,6 +8979,289 @@ window.rhFormatCoordPair = rhFormatCoordPair;
 window.rhDefaultTimeOffAttachmentRules = rhDefaultTimeOffAttachmentRules;
 window.rhNormalizeTimeOffAttachmentRules = rhNormalizeTimeOffAttachmentRules;
 window.rhResolveTimeOffAttachmentRequired = rhResolveTimeOffAttachmentRequired;
+window.RH_INCENTIVE_JOB_CODES = RH_INCENTIVE_JOB_CODES;
+window.RH_INCENTIVE_COMPONENT_DEFS = RH_INCENTIVE_COMPONENT_DEFS;
+window.rhDefaultIncentiveComponentRules = rhDefaultIncentiveComponentRules;
+window.rhNormalizeIncentiveComponentRules = rhNormalizeIncentiveComponentRules;
+window.rhResolveIncentiveComponentEligible = rhResolveIncentiveComponentEligible;
+window.RH_PDF_SLIP_COMPONENTS = RH_PDF_SLIP_COMPONENTS;
+window.rhDefaultIncentivePdfComponents = rhDefaultIncentivePdfComponents;
+window.rhNormalizeIncentivePdfComponents = rhNormalizeIncentivePdfComponents;
+window.rhDefaultPdfComponentsForJob = rhDefaultPdfComponentsForJob;
+window.rhResolveEmployeePdfComponents = rhResolveEmployeePdfComponents;
+window.rhIsActiveEmployee = rhIsActiveEmployee;
+window.rhFilterSearchSelectOptions = rhFilterSearchSelectOptions;
+
+var RH_EMPLOYEE_SELECT_IDS = [
+  'ctDelegate', 'admKaryawan', 'kAtasan',
+  'rkDelDelegator', 'rkDelDelegate', 'rkManageEmployee', 'rkAdjustEmployee',
+  'rkToAdjustEmployee', 'rkToAdjustDelegate', 'rkReimAdjustEmployee', 'edManager',
+  'rkAttLiveEmpFilter', 'rkTorDelegate', 'rkPfNik', 'rkSigScope',
+  'rkSigPreparedBy', 'rkSigApprovedBy', 'rkSigRecapPreparedBy', 'rkSigRecapApprovedBy',
+  'rkIncExclusionEmployee', 'rkIncEmpNik', 'rkUnderpaymentNik', 'rkIncAuditNik',
+  'rkPdfCompEmployee'
+];
+
+var __rhActiveSearchSelectState = null;
+function rhCloseActiveSearchSelect() {
+  if (!__rhActiveSearchSelectState) return;
+  var st = __rhActiveSearchSelectState;
+  __rhActiveSearchSelectState = null;
+  if (st.panel && st.panel.parentNode) st.panel.parentNode.removeChild(st.panel);
+  if (st.wrap) st.wrap.classList.remove('open');
+  if (st.btn) st.btn.setAttribute('aria-expanded', 'false');
+}
+
+function rhReadSelectOptionsList(sel) {
+  if (!sel || !sel.options) return [];
+  var out = [];
+  for (var i = 0; i < sel.options.length; i++) {
+    var o = sel.options[i];
+    out.push({
+      index: i,
+      value: String(o.value || ''),
+      label: String(o.textContent || o.label || ''),
+      disabled: !!o.disabled
+    });
+  }
+  return out;
+}
+
+function rhSyncSearchableSelect(sel) {
+  if (!sel || !sel.__rhSearchUI) return;
+  var ui = sel.__rhSearchUI;
+  var list = rhReadSelectOptionsList(sel);
+  var chosen = null;
+  for (var i = 0; i < list.length; i++) {
+    if (String(list[i].value) === String(sel.value)) { chosen = list[i]; break; }
+  }
+  if (!chosen && sel.selectedIndex >= 0 && list[sel.selectedIndex]) chosen = list[sel.selectedIndex];
+  var labelText = chosen ? chosen.label : 'Pilih...';
+  ui.btnText.textContent = labelText;
+  ui.btnText.classList.toggle('is-empty', !(chosen && chosen.value));
+  ui.btn.disabled = !!sel.disabled;
+  ui.wrap.classList.toggle('is-disabled', !!sel.disabled);
+  if (__rhActiveSearchSelectState && __rhActiveSearchSelectState.sel === sel && __rhActiveSearchSelectState.renderList) {
+    __rhActiveSearchSelectState.renderList();
+  }
+}
+
+function rhOpenSearchableSelectPanel(sel) {
+  if (!sel || !sel.__rhSearchUI || sel.disabled || typeof document === 'undefined') return;
+  if (__rhActiveSearchSelectState && __rhActiveSearchSelectState.sel === sel) {
+    rhCloseActiveSearchSelect();
+    return;
+  }
+  rhCloseActiveSearchSelect();
+  var ui = sel.__rhSearchUI;
+  var panel = document.createElement('div');
+  panel.className = 'rh-sselect-popover';
+  panel.setAttribute('role', 'listbox');
+  panel.innerHTML =
+    '<div class="rh-sselect-search-wrap">' +
+      '<input type="search" class="rh-sselect-search" placeholder="Ketik nama / ID karyawan..." autocomplete="off" spellcheck="false">' +
+    '</div>' +
+    '<div class="rh-sselect-list"></div>';
+  document.body.appendChild(panel);
+  ui.wrap.classList.add('open');
+  ui.btn.setAttribute('aria-expanded', 'true');
+
+  var searchInput = panel.querySelector('.rh-sselect-search');
+  var listEl = panel.querySelector('.rh-sselect-list');
+  var state = { sel: sel, wrap: ui.wrap, btn: ui.btn, panel: panel, renderList: null };
+  __rhActiveSearchSelectState = state;
+
+  function positionPanel() {
+    if (!panel.isConnected || !ui.btn.isConnected) { rhCloseActiveSearchSelect(); return; }
+    var rect = ui.btn.getBoundingClientRect();
+    var vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 768;
+    var desiredWidth = Math.min(Math.max(rect.width, 260), vw - 20);
+    var left = Math.min(Math.max(10, rect.left), vw - desiredWidth - 10);
+    var spaceBelow = vh - rect.bottom - 12;
+    var spaceAbove = rect.top - 12;
+    var openUp = spaceBelow < 210 && spaceAbove > spaceBelow;
+    var maxH = Math.max(160, Math.min(310, (openUp ? spaceAbove : spaceBelow) - 8));
+    panel.style.width = desiredWidth + 'px';
+    panel.style.left = left + 'px';
+    if (openUp) {
+      panel.style.top = 'auto';
+      panel.style.bottom = (vh - rect.top + 4) + 'px';
+    } else {
+      panel.style.bottom = 'auto';
+      panel.style.top = (rect.bottom + 4) + 'px';
+    }
+    listEl.style.maxHeight = Math.max(110, maxH - 48) + 'px';
+  }
+
+  function renderList() {
+    var q = searchInput ? searchInput.value : '';
+    var allOpts = rhReadSelectOptionsList(sel);
+    var filtered = rhFilterSearchSelectOptions(allOpts, q);
+    if (!filtered.length) {
+      listEl.innerHTML = '<div class="rh-sselect-empty">Karyawan tidak ditemukan</div>';
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    var currentVal = String(sel.value || '');
+    filtered.forEach(function (opt) {
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'rh-sselect-opt' + (opt.value === currentVal ? ' on' : '');
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', opt.value === currentVal ? 'true' : 'false');
+      if (opt.disabled) item.disabled = true;
+      item.textContent = opt.label;
+      item.addEventListener('click', function (ev) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        if (opt.disabled) return;
+        sel.selectedIndex = opt.index;
+        rhSyncSearchableSelect(sel);
+        rhCloseActiveSearchSelect();
+        try { sel.dispatchEvent(new Event('change', { bubbles: true })); } catch (_e) {}
+      });
+      frag.appendChild(item);
+    });
+    listEl.innerHTML = '';
+    listEl.appendChild(frag);
+  }
+  state.renderList = renderList;
+  positionPanel();
+  renderList();
+
+  panel.addEventListener('click', function (ev) { ev.stopPropagation(); });
+  panel.addEventListener('mousedown', function (ev) { ev.stopPropagation(); });
+  if (searchInput) {
+    searchInput.addEventListener('input', renderList);
+    searchInput.addEventListener('search', renderList);
+    searchInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); rhCloseActiveSearchSelect(); ui.btn.focus(); }
+      else if (ev.key === 'Enter') {
+        ev.preventDefault();
+        var first = listEl.querySelector('.rh-sselect-opt:not([disabled])');
+        if (first) first.click();
+      }
+    });
+    setTimeout(function () { try { searchInput.focus(); } catch (_e) {} }, 10);
+  }
+}
+
+function rhEnhanceSearchableSelect(target) {
+  if (typeof document === 'undefined' || !target || target.nodeName !== 'SELECT') return null;
+  if (target.__rhSearchUI) {
+    rhSyncSearchableSelect(target);
+    return target;
+  }
+  var parent = target.parentNode;
+  if (!parent) return null;
+  var wrap = document.createElement('div');
+  wrap.className = 'rh-sselect';
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'rh-sselect-btn' + (target.classList.contains('rk-in') ? ' rk-in' : '');
+  btn.setAttribute('aria-haspopup', 'listbox');
+  btn.setAttribute('aria-expanded', 'false');
+  var btnText = document.createElement('span');
+  btnText.className = 'rh-sselect-label';
+  var arrow = document.createElement('span');
+  arrow.className = 'rh-sselect-caret';
+  arrow.setAttribute('aria-hidden', 'true');
+  arrow.textContent = '▾';
+  btn.appendChild(btnText);
+  btn.appendChild(arrow);
+
+  target.classList.add('rh-sselect-native');
+  target.tabIndex = -1;
+  target.setAttribute('aria-hidden', 'true');
+  parent.insertBefore(wrap, target);
+  wrap.appendChild(target);
+  wrap.appendChild(btn);
+
+  target.__rhSearchUI = { wrap: wrap, btn: btn, btnText: btnText };
+  btn.addEventListener('click', function (ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    rhOpenSearchableSelectPanel(target);
+  });
+  target.addEventListener('change', function () { rhSyncSearchableSelect(target); });
+
+  try {
+    var valDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    if (valDesc && valDesc.get && valDesc.set) {
+      Object.defineProperty(target, 'value', {
+        configurable: true,
+        get: function () { return valDesc.get.call(this); },
+        set: function (v) { valDesc.set.call(this, v); rhSyncSearchableSelect(this); }
+      });
+    }
+  } catch (_e) {}
+
+  if (typeof MutationObserver === 'function') {
+    var mo = new MutationObserver(function () { rhSyncSearchableSelect(target); });
+    mo.observe(target, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled'] });
+    target.__rhSearchObserver = mo;
+  }
+
+  rhSyncSearchableSelect(target);
+  return target;
+}
+
+function rhRefreshAllSearchableSelects(root) {
+  if (typeof document === 'undefined') return 0;
+  var scope = root && root.querySelectorAll ? root : document;
+  var count = 0;
+  RH_EMPLOYEE_SELECT_IDS.forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el && el.nodeName === 'SELECT') {
+      rhEnhanceSearchableSelect(el);
+      count++;
+    }
+  });
+  Array.prototype.forEach.call(scope.querySelectorAll('select[data-rh-searchable-select="1"]'), function (el) {
+    rhEnhanceSearchableSelect(el);
+    count++;
+  });
+  return count;
+}
+
+window.RH_EMPLOYEE_SELECT_IDS = RH_EMPLOYEE_SELECT_IDS;
+window.rhEnhanceSearchableSelect = rhEnhanceSearchableSelect;
+window.rhSyncSearchableSelect = rhSyncSearchableSelect;
+window.rhRefreshAllSearchableSelects = rhRefreshAllSearchableSelects;
+
+if (typeof document !== 'undefined' && typeof window !== 'undefined' && !window.__rhSearchableSelectGlobalBound) {
+  window.__rhSearchableSelectGlobalBound = true;
+  document.addEventListener('click', function (ev) {
+    if (!__rhActiveSearchSelectState) return;
+    var p = __rhActiveSearchSelectState.panel;
+    var w = __rhActiveSearchSelectState.wrap;
+    if ((p && p.contains(ev.target)) || (w && w.contains(ev.target))) return;
+    rhCloseActiveSearchSelect();
+  });
+  window.addEventListener('resize', rhCloseActiveSearchSelect);
+  document.addEventListener('scroll', function (ev) {
+    if (!__rhActiveSearchSelectState) return;
+    if (__rhActiveSearchSelectState.panel && __rhActiveSearchSelectState.panel.contains(ev.target)) return;
+    rhCloseActiveSearchSelect();
+  }, true);
+  if (typeof MutationObserver === 'function') {
+    var startSearchSelectObserver = function () {
+      if (!document.body) return;
+      rhRefreshAllSearchableSelects();
+      var bodyMo = new MutationObserver(function (muts) {
+        var needs = false;
+        for (var i = 0; i < muts.length; i++) {
+          if (muts[i].addedNodes && muts[i].addedNodes.length) { needs = true; break; }
+        }
+        if (needs) rhRefreshAllSearchableSelects();
+      });
+      bodyMo.observe(document.body, { childList: true, subtree: true });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startSearchSelectObserver);
+    else startSearchSelectObserver();
+  }
+}
 
 function rhNormalizeExcelFilterValue(raw) {
   var s = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
@@ -11169,7 +11806,7 @@ function registerAppServiceWorker() {
       }
     });
   }
-  return navigator.serviceWorker.register('./sw.js?v=98', { scope: './', updateViaCache: 'none' }).then(function(registration) {
+  return navigator.serviceWorker.register('./sw.js?v=99', { scope: './', updateViaCache: 'none' }).then(function(registration) {
     if (registration && typeof registration.addEventListener === 'function' && !registration.__rhUpdateBound) {
       registration.__rhUpdateBound = true;
       registration.addEventListener('updatefound', function () {
@@ -16420,6 +17057,7 @@ function renderDelegateOptions() {
       sel.appendChild(o);
     });
     if (Array.from(sel.options).some(function(o){return o.value === current;})) sel.value = current;
+    if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects();
   });
 }
 var RH_TIMEOFF_PREWARM_PROMISE = null;
@@ -18004,12 +18642,14 @@ function karOpenAdd() {
       DATA.karOpts = o || { atasan: [], organisasi: [], level: [], jabatan: [], branch: [] };
       $('karFormTitle').textContent = 'Tambah Karyawan';
       $('karFormBody').innerHTML = karBuildForm({}, DATA.karOpts, 'add');
+      if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects($('karFormBody'));
       openSheet('shKarForm');
     }).catch(function(e) { if (e && e.message === 'STALE') return; toast('❌ ' + e.message); });
     return;
   }
   $('karFormTitle').textContent = 'Tambah Karyawan';
   $('karFormBody').innerHTML = karBuildForm({}, DATA.karOpts, 'add');
+  if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects($('karFormBody'));
   openSheet('shKarForm');
 }
 
@@ -18024,6 +18664,7 @@ function karOpenEdit(nik) {
   };
   $('karFormTitle').textContent = 'Ubah Data Karyawan: ' + x.nama;
   $('karFormBody').innerHTML = karBuildForm(data, DATA.karOpts, 'edit');
+  if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects($('karFormBody'));
   openSheet('shKarForm');
 }
 
@@ -19332,9 +19973,11 @@ function loadAdminTools() {
         sel.appendChild(o);
       });
     }
+    if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects();
   }).catch(function(e) {
     if (e && e.message === 'STALE') return;
     $('admKaryawan').innerHTML = '<option value="">Gagal memuat data: ' + esc(e.message) + '</option>';
+    if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects();
   });
 }
 
@@ -19787,7 +20430,7 @@ function downloadAppHtml() {
 </script>
 
 
-<style id="rh-desk-css">
+<style id="rh-desk-css" data-rh-app="1">
 /* ==========================================================================
    ReHolz Desktop HR Console — tambahan tampilan desktop (>=1024px)
    Struktur & gaya mengikuti HRMS Apps Script (panel login split, sidebar,
@@ -20175,7 +20818,7 @@ function downloadAppHtml() {
 </style>
 
 
-<style id="rh-desk-v2-css">
+<style id="rh-desk-v2-css" data-rh-app="1">
 /* ==========================================================================
    ReHolz Desktop HR Console v15 — struktur menu & halaman mengikuti HRMSMBM
    (grup submenu lipat, halaman Cuti/Rekap/Laporan/User/Log/Personal File),
@@ -20241,7 +20884,7 @@ function downloadAppHtml() {
 }
 </style>
 
-<style id="rh-desk-v3-sidebar-spacing-css">
+<style id="rh-desk-v3-sidebar-spacing-css" data-rh-app="1">
 /* Perbaikan sidebar & jarak konten — khusus konsol HR/Admin desktop.
    Semua aturan dibatasi ke >=1024px agar layout mobile tetap identik. */
 @media (min-width: 1024px) {
@@ -20340,7 +20983,7 @@ function downloadAppHtml() {
 </style>
 
 
-<style id="rh-desk-v4-workforce-charts-css">
+<style id="rh-desk-v4-workforce-charts-css" data-rh-app="1">
 /* Dashboard workforce charts — khusus HR/Admin desktop; CSS mobile tetap tidak disentuh. */
 @media (min-width: 1024px) {
   body.rh-desk-on .rk-workforce-grid {
@@ -20620,7 +21263,7 @@ function downloadAppHtml() {
 </style>
 
 <!-- ================= ReHolz Desktop HR Console (HR/Admin only, >=1024px) ================= -->
-<style id="rh-desk-v5-fix-main-gap-css">
+<style id="rh-desk-v5-fix-main-gap-css" data-rh-app="1">
 /* FIX v5: netralkan margin-left dari CSS desktop lama yang ikut mengenai
    elemen <main> konsol HR/Admin. Hanya aktif di desktop; layout mobile tidak disentuh. */
 @media (min-width: 1024px) {
@@ -20632,7 +21275,7 @@ function downloadAppHtml() {
 }
 </style>
 
-<style id="rh-desk-v6-toolbar-notifications-profile-css">
+<style id="rh-desk-v6-toolbar-notifications-profile-css" data-rh-app="1">
 /* Desktop toolbar: ReHolz header, desktop notifications and desktop profile page.
    All visual changes are limited to the HR/Admin desktop console (>=1024px). */
 @media (min-width: 1024px) {
@@ -21045,11 +21688,13 @@ function downloadAppHtml() {
         <button type="button" class="rk-incentive-settings-tab on" data-incentive-settings-tab="signatories" role="tab" aria-selected="true">Setting</button>
         <button type="button" class="rk-incentive-settings-tab" data-incentive-settings-tab="exclusions" role="tab" aria-selected="false">Pengecualian</button>
         <button type="button" class="rk-incentive-settings-tab" data-incentive-settings-tab="formula" role="tab" aria-selected="false">Formula</button>
+        <button type="button" class="rk-incentive-settings-tab" data-incentive-settings-tab="pdf" role="tab" aria-selected="false">Komponen Slip PDF</button>
         <button type="button" class="rk-incentive-settings-tab" data-incentive-settings-tab="reimbursement" role="tab" aria-selected="false">Batas Reimbursement</button>
       </div>
       <div id="rkp-incentive-signatories" class="rk-incentive-settings-panel"></div>
       <div id="rkp-incentive-exclusions" class="rk-incentive-settings-panel" style="display:none"></div>
       <div id="rkp-incentive-formula" class="rk-incentive-settings-panel" style="display:none"></div>
+      <div id="rkp-incentive-pdf" class="rk-incentive-settings-panel" style="display:none"></div>
       <div id="rkp-incentive-reimbursement" class="rk-incentive-settings-panel" style="display:none"></div>
     </section>
     <section class="rk-page" id="rkp-incentive-employee"></section>
@@ -22539,6 +23184,7 @@ function downloadAppHtml() {
         '</div>' +
       '</div>';
     root.innerHTML = html;
+    if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects(root);
     rhAttachTableSearch('rkDelSearch', function () { return root.querySelector('.rk-delegation-table'); }, { onQuery: function (q) { delegationUI.q = q; } });
     if (!root.__rhDelegationBound) {
       root.__rhDelegationBound = true;
@@ -23353,6 +23999,7 @@ function downloadAppHtml() {
         return '<option value="' + escH(x.nik) + '">' + escH((x.nama || x.nik) + ' (' + x.nik + ')') + '</option>';
       }).join('');
       sel.value = adminManageUI.nik || '';
+      if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects(root);
       loadAdminManageRecords();
     } else {
       api('getKaryawanSummary', [S.user.role], 25000).then(function (r) {
@@ -23751,6 +24398,7 @@ function downloadAppHtml() {
       }
       content.innerHTML = html;
       if (adminManageUI.tab === 'timeoff') syncManageTimeOffFormState();
+      if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects(content);
       rhAttachTableSearch('rkManageSearch', function () { return content.querySelector('.rk-manage-table'); }, { onQuery: function (q) { adminManageUI.q = q; } });
       syncManageSelectionUI(document.getElementById('rkp-manage'));
     } catch (e) {
@@ -24495,7 +25143,7 @@ function downloadAppHtml() {
     var cachedOk = dashCache.at && (Date.now() - dashCache.at) < 300000 && el.dataset.filled === '1';
     if (cachedOk) {
       var cachedList = Array.isArray(dashCache.employeeList) ? dashCache.employeeList : (DATA.karList || []);
-      setDashStat('rkDashStatTotal', cachedList.length);
+      setDashStat('rkDashStatTotal', cachedList.filter(rhIsActiveEmployee).length);
       setDashStat('rkDashStatPending', dashCache.pendingTotal == null ? '—' : dashCache.pendingTotal);
       fillDashToday(false);
       loadDashboardPanels(false);
@@ -25231,21 +25879,22 @@ function downloadAppHtml() {
 
   function paintDash(el) {
     var list = Array.isArray(dashCache.employeeList) ? dashCache.employeeList : (DATA.karList || []);
+    var activeList = list.filter(rhIsActiveEmployee);
     el.dataset.filled = '1';
-    var statusRows = collectCounts(list, function (x) { return normEmployment(valueOfAny(x, ['statusKerja', 'employment_status', 'employmentStatus', 'status_kerja'])); }, ['Tetap', 'Kontrak', 'Alih Daya', 'Magang', 'Belum diisi']);
-    var levelRows = collectCounts(list, function (x) { var raw = valueOfAny(x, ['level', 'job_level', 'jobLevel', 'job_level_name']); return !raw || /^(belum diisi|not set|n\/a|-)$/i.test(String(raw).trim()) ? 'Belum diisi' : String(raw).toUpperCase(); }, ['SUPERVISOR', 'STAFF', 'MANAGER', 'Belum diisi']);
+    var statusRows = collectCounts(activeList, function (x) { return normEmployment(valueOfAny(x, ['statusKerja', 'employment_status', 'employmentStatus', 'status_kerja'])); }, ['Tetap', 'Kontrak', 'Alih Daya', 'Magang', 'Belum diisi']);
+    var levelRows = collectCounts(activeList, function (x) { var raw = valueOfAny(x, ['level', 'job_level', 'jobLevel', 'job_level_name']); return !raw || /^(belum diisi|not set|n\/a|-)$/i.test(String(raw).trim()) ? 'Belum diisi' : String(raw).toUpperCase(); }, ['SUPERVISOR', 'STAFF', 'MANAGER', 'Belum diisi']);
     el.innerHTML =
       '<div class="rk-grid rk-g4 rk-dash-stat-strip" style="margin-bottom:16px">' +
-        statCard('g', 'Total Karyawan', list.length, 'Seluruh data terdaftar', null, 'rkDashStatTotal') +
+        statCard('g', 'Total Karyawan Aktif', activeList.length, 'Karyawan berstatus aktif', null, 'rkDashStatTotal') +
         statCard('b', 'Total Karyawan Hadir', '—', 'Kehadiran hari ini', null, 'rkDashStatHadir') +
         statCard('a', 'Total Karyawan Tidak Hadir', '—', 'Belum hadir hari ini', null, 'rkDashStatTidakHadir') +
         statCard('r', 'Menunggu Persetujuan', dashCache.pendingTotal == null ? '—' : dashCache.pendingTotal, 'Seluruh pending karyawan', 'pending', 'rkDashStatPending') +
       '</div>' +
       '<div class="rk-workforce-grid">' +
-        workforceStackCard('Status Karyawan', 'Sebaran status karyawan berdasarkan data aktif.', statusRows, list.length, 'status', 'Status Karyawan') +
-        tenureCard(list) +
-        workforceStackCard('Level Jabatan', 'Employee distribution by job level.', levelRows, list.length, 'level', 'Level Jabatan') +
-        workforceGenderCard(list) +
+        workforceStackCard('Status Karyawan', 'Sebaran status karyawan aktif.', statusRows, activeList.length, 'status', 'Status Karyawan') +
+        tenureCard(activeList) +
+        workforceStackCard('Level Jabatan', 'Sebaran level jabatan karyawan aktif.', levelRows, activeList.length, 'level', 'Level Jabatan') +
+        workforceGenderCard(activeList) +
       '</div>' +
       '<div id="rkDashboardPanels" class="rk-dashboard-panels"></div>';
     setDashStat('rkDashStatPending', dashCache.pendingTotal == null ? '—' : dashCache.pendingTotal);
@@ -26318,6 +26967,7 @@ function downloadAppHtml() {
       '</div></div><div class="rk-emp-editor-actions"><button type="button" class="rk-btn ghost" data-emp-edit-close>Batal</button><button type="button" class="rk-btn" data-emp-edit-save>' + (isAdd ? 'Buat Karyawan' : 'Simpan Perubahan') + '</button></div><div id="rkEmpEditMsg" class="rk-emp-edit-message"></div></div></section>';
     var idInput = document.getElementById('edNik'); if (idInput) idInput.readOnly = !isAdd;
     shade.classList.add('on'); shade.dataset.employeeId=x.nik; shade.dataset.mode = isAdd ? 'add' : 'edit'; shade.dataset.created = '0';
+    if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects(shade);
     var photoPick = shade.querySelector('[data-emp-photo-pick]');
     if (photoPick) photoPick.addEventListener('click', function (ev) {
       if (ev && ev.preventDefault) ev.preventDefault();
@@ -26808,6 +27458,7 @@ function downloadAppHtml() {
         empFilterEl.innerHTML=opts;
         empFilterEl.value=peopleMap[String(prev).toUpperCase()]?peopleMap[String(prev).toUpperCase()].id:'ALL';
         attLiveMapState.empFilter=empFilterEl.value;
+        if(typeof window.rhRefreshAllSearchableSelects==='function')window.rhRefreshAllSearchableSelects(document.getElementById('rkp-attmap'));
       }
       var unlocatedBox=document.getElementById('rkAttLiveUnlocated');
       if(unlocatedBox){unlocatedBox.innerHTML=unlocated.length?'<div class="rk-note"><b>'+unlocated.length+' karyawan belum memiliki koordinat valid:</b><ul style="margin:6px 0 0 18px">'+unlocated.map(function(row){return '<li>'+escH(attMonFirst(row,['employee_name','nama','full_name'])||attMonFirst(row,['employee_id','nik'])||'Karyawan')+' ('+escH(attMonFirst(row,['employee_id','nik'])||'—')+')</li>';}).join('')+'</ul></div>':'';}
@@ -29586,6 +30237,7 @@ function renderMyApprovalsPage(){
     var valid = !previous || previous === '__ALL__' || rows.some(function(x){return x.nik===previous;});
     pfileUI.nik = valid ? previous : '';
     sel.value = pfileUI.nik;
+    if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects(document.getElementById('rkp-pfile'));
   }
   function loadPfileExtra(nik) {
     if (!nik || pfileUI.loadedByNik[nik] || pfileUI.loadingByNik[nik]) return;
@@ -30187,6 +30839,7 @@ function renderMyApprovalsPage(){
       var recapPrep=document.getElementById('rkSigRecapPreparedBy'),recapAppr=document.getElementById('rkSigRecapApprovedBy');
       if(recapPrep){recapPrep.innerHTML=signatoryEmployeeOptions(incentiveUI.signatoryRecapIds.prepared,true);if(recapPreparedId)recapPrep.value=recapPreparedId;}
       if(recapAppr){recapAppr.innerHTML=signatoryEmployeeOptions(incentiveUI.signatoryRecapIds.approved,true);if(recapApprovedId)recapAppr.value=recapApprovedId;}
+      if(typeof window.rhRefreshAllSearchableSelects==='function')window.rhRefreshAllSearchableSelects(document.getElementById('rkp-incentive-signatories'));
       var pEmp=signatoryEmployeeById(preparedId),aEmp=signatoryEmployeeById(approvedId);
       incentiveUI.signatures.prepared=pEmp?pEmp.nama:preparedText;
       incentiveUI.signatures.approved=aEmp?aEmp.nama:approvedText;
@@ -30282,12 +30935,91 @@ function renderMyApprovalsPage(){
   }
   function incentiveFieldValue(x,keys){for(var i=0;i<keys.length;i++){if(x&&x[keys[i]]!==undefined&&x[keys[i]]!==null&&x[keys[i]]!=='')return x[keys[i]];}return null;}
   function incentiveSum(rows,keys){var total=0,found=false;(rows||[]).forEach(function(x){var v=incentiveFieldValue(x,keys);if(v!==null&&Number.isFinite(Number(v))){total+=Number(v);found=true;}});return found?total:null;}
+  function formulaComponentRulesState() {
+    if (incentiveUI.componentRules && typeof incentiveUI.componentRules === 'object') {
+      return rhNormalizeIncentiveComponentRules(incentiveUI.componentRules);
+    }
+    var wr = (window.rhWorkRules && typeof window.rhWorkRules.get === 'function') ? window.rhWorkRules.get() : null;
+    if (wr && wr.incentiveComponentRules) {
+      incentiveUI.componentRules = rhNormalizeIncentiveComponentRules(wr.incentiveComponentRules);
+      return incentiveUI.componentRules;
+    }
+    var fCfg = incentiveUI.formula && (incentiveUI.formula.component_rules || (incentiveUI.formula.config && incentiveUI.formula.config.component_rules));
+    incentiveUI.componentRules = rhNormalizeIncentiveComponentRules(fCfg || null);
+    return incentiveUI.componentRules;
+  }
+  function formulaAvailableJobCodes() {
+    var set = Object.create(null);
+    var out = [];
+    function push(jc) {
+      var u = String(jc || '').trim().toUpperCase();
+      if (!u || set[u]) return;
+      set[u] = true;
+      out.push(u);
+    }
+    RH_INCENTIVE_JOB_CODES.forEach(push);
+    empCurrentList().forEach(function (x) {
+      var n = empNormalize(x);
+      push(n.jobCode || n.job_code || x.job_code);
+    });
+    var cr = formulaComponentRulesState();
+    RH_INCENTIVE_COMPONENT_DEFS.forEach(function (def) {
+      var r = cr[def.key];
+      if (!r) return;
+      (r.jobCodes || []).forEach(push);
+      (r.saturdayJobCodes || []).forEach(push);
+      (r.obMealJobCodes || []).forEach(push);
+    });
+    return out;
+  }
+  function formulaAvailableBranches() {
+    var set = Object.create(null);
+    var out = [];
+    function push(b) {
+      var u = String(b || '').trim().replace(/\s+/g, ' ').toUpperCase();
+      if (!u || set[u]) return;
+      set[u] = true;
+      out.push(u);
+    }
+    push('PASURUAN');
+    empCurrentList().forEach(function (x) {
+      var n = empNormalize(x);
+      push(n.branch || x.branch || x.cabang);
+    });
+    (RK_DESK_BRANCH_CACHE || []).forEach(push);
+    var cr = formulaComponentRulesState();
+    if (cr.EXTRA_TRANSPORT) {
+      (cr.EXTRA_TRANSPORT.excludeHomeBranches || []).forEach(push);
+      (cr.EXTRA_TRANSPORT.targetBranches || []).forEach(push);
+    }
+    return out;
+  }
+  function formulaFormatComponentEligibilitySummary(rule, compKey) {
+    if (!rule || rule.enabled === false) return '<span class="rk-formula-badge-no">Nonaktif</span>';
+    var jobsText = rule.mode === 'ONLY_SELECTED'
+      ? (rule.jobCodes.length ? ('Hanya: ' + rule.jobCodes.join(', ')) : 'Belum ada kode jabatan dipilih')
+      : (rule.jobCodes.length ? ('Semua kecuali: ' + rule.jobCodes.join(', ')) : 'Semua kode jabatan');
+    var extras = [];
+    if (compKey === 'MEAL') {
+      if (rule.saturdayJobCodes && rule.saturdayJobCodes.length) extras.push('Sabtu: ' + rule.saturdayJobCodes.join(', '));
+      if (rule.obMealJobCodes && rule.obMealJobCodes.length) extras.push('Tarif OB: ' + rule.obMealJobCodes.join(', '));
+    } else if (compKey === 'EXTRA_TRANSPORT') {
+      if (rule.excludeHomeBranches && rule.excludeHomeBranches.length) extras.push('Kecuali Home Base: ' + rule.excludeHomeBranches.join(', '));
+      if (rule.targetBranches && rule.targetBranches.length) extras.push('Tujuan: ' + rule.targetBranches.join(', '));
+    } else if (compKey === 'REIMBURSEMENT' && rule.allowSuperadmin !== false) {
+      extras.push('+ Superadmin');
+    }
+    if (rule.includeEmployees && rule.includeEmployees.length) extras.push('+' + rule.includeEmployees.length + ' individu');
+    if (rule.excludeEmployees && rule.excludeEmployees.length) extras.push('-' + rule.excludeEmployees.length + ' individu');
+    return escH(jobsText + (extras.length ? ' · ' + extras.join(' · ') : ''));
+  }
   function formulaConfigFromForm(){
     function n(id,def){var el=document.getElementById(id),v=el?Number(el.value):def;return Number.isFinite(v)&&v>=0?v:def;}
     var piketRate=n('rkFormulaPiketRate',INCENTIVE_DEFAULTS.piket_hourly_rate||15000);
     var piketMin=n('rkFormulaPiketMinHours',INCENTIVE_DEFAULTS.piket_min_hours||4);
     var piketMax=n('rkFormulaPiketMaxHours',INCENTIVE_DEFAULTS.piket_max_hours||8);
-    var config={meal_other:n('rkFormulaMealOther',INCENTIVE_DEFAULTS.meal_other),meal_ob:n('rkFormulaMealOb',INCENTIVE_DEFAULTS.meal_ob),transport_daily:n('rkFormulaTransportDaily',INCENTIVE_DEFAULTS.transport_daily),transport_cap:n('rkFormulaTransportCap',INCENTIVE_DEFAULTS.transport_cap),transport_threshold:n('rkFormulaTransportThreshold',INCENTIVE_DEFAULTS.transport_threshold),phone_daily:n('rkFormulaPhoneDaily',INCENTIVE_DEFAULTS.phone_daily),phone_cap:n('rkFormulaPhoneCap',INCENTIVE_DEFAULTS.phone_cap),phone_threshold:n('rkFormulaPhoneThreshold',INCENTIVE_DEFAULTS.phone_threshold),piket_hourly_rate:piketRate,piket_min_hours:piketMin,piket_max_hours:Math.max(piketMin,piketMax),piket_rounding:'FLOOR_HOUR',eligibility:{meal_requires_on_time:!!(document.getElementById('rkFormulaMealOnTime')||{}).checked,meal_exclude_outside:!!(document.getElementById('rkFormulaMealExcludeOutside')||{}).checked,meal_saturday_only_field_leads:!!(document.getElementById('rkFormulaMealSatFieldLeads')||{}).checked,transport_exclude_outside:!!(document.getElementById('rkFormulaTransportExcludeOutside')||{}).checked,phone_include_outside:!!(document.getElementById('rkFormulaPhoneIncludeOutside')||{}).checked,outside_accept_either_event:!!document.getElementById('rkFormulaOutsideEitherEvent')&&document.getElementById('rkFormulaOutsideEitherEvent').checked,outside_requires_clock_in:false,outside_ignore_late_early:!!(document.getElementById('rkFormulaOutsideIgnoreLate')||{}).checked,standby_as_outside:!!document.getElementById('rkFormulaStandbyPaid')&&document.getElementById('rkFormulaStandbyPaid').checked,piket_paid:!!(document.getElementById('rkFormulaPiketPaid')||{}).checked},outside_rates:{}};
+    var compRules=formulaComponentRulesState();
+    var config={meal_other:n('rkFormulaMealOther',INCENTIVE_DEFAULTS.meal_other),meal_ob:n('rkFormulaMealOb',INCENTIVE_DEFAULTS.meal_ob),transport_daily:n('rkFormulaTransportDaily',INCENTIVE_DEFAULTS.transport_daily),transport_cap:n('rkFormulaTransportCap',INCENTIVE_DEFAULTS.transport_cap),transport_threshold:n('rkFormulaTransportThreshold',INCENTIVE_DEFAULTS.transport_threshold),phone_daily:n('rkFormulaPhoneDaily',INCENTIVE_DEFAULTS.phone_daily),phone_cap:n('rkFormulaPhoneCap',INCENTIVE_DEFAULTS.phone_cap),phone_threshold:n('rkFormulaPhoneThreshold',INCENTIVE_DEFAULTS.phone_threshold),piket_hourly_rate:piketRate,piket_min_hours:piketMin,piket_max_hours:Math.max(piketMin,piketMax),piket_rounding:'FLOOR_HOUR',eligibility:{meal_requires_on_time:!!(document.getElementById('rkFormulaMealOnTime')||{}).checked,meal_exclude_outside:!!(document.getElementById('rkFormulaMealExcludeOutside')||{}).checked,meal_saturday_only_field_leads:!!(document.getElementById('rkFormulaMealSatFieldLeads')||{}).checked,transport_exclude_outside:!!(document.getElementById('rkFormulaTransportExcludeOutside')||{}).checked,phone_include_outside:!!(document.getElementById('rkFormulaPhoneIncludeOutside')||{}).checked,outside_accept_either_event:!!(document.getElementById('rkFormulaOutsideEitherEvent')||{}).checked,outside_requires_clock_in:false,outside_ignore_late_early:!!(document.getElementById('rkFormulaOutsideIgnoreLate')||{}).checked,standby_as_outside:!!(document.getElementById('rkFormulaStandbyPaid')||{}).checked,piket_paid:!!(document.getElementById('rkFormulaPiketPaid')||{}).checked},outside_rates:{},component_rules:compRules};
     var savedRates=(incentiveUI.formula&&incentiveUI.formula.outside_rates)||{};
     ['AREA 1','AREA 2','AREA 3','AREA 4','AREA LAIN'].forEach(function(area,idx){
       var areaRates=Object.assign({},savedRates[area]||INCENTIVE_DEFAULTS.outside_rates[area]||{});
@@ -30308,7 +31040,7 @@ function renderMyApprovalsPage(){
     var extraRate=null;
     if(extraRaw!==''){
       extraRate=Number(extraRaw);
-      if(!Number.isFinite(extraRate)||extraRate<0)throw new Error('Tarif Ekstra Transport PM ke Pasuruan harus berupa angka nol atau lebih.');
+      if(!Number.isFinite(extraRate)||extraRate<0)throw new Error('Tarif Ekstra Transport ke Cabang Tujuan harus berupa angka nol atau lebih.');
     }
     var famField=document.getElementById('rkFormulaFamilyTrip');
     var famRaw=famField?String(famField.value==null?'':famField.value).trim():'';
@@ -30351,8 +31083,10 @@ function saveReimbursementLimits(){
 function renderIncentiveLimitsPage(){
   var el=document.getElementById('rkp-incentive-reimbursement');if(!el)return;
   var canWrite=canEditMasterData();
+  var reimRule = formulaComponentRulesState().REIMBURSEMENT;
+  var badgeText = reimRule.enabled === false ? 'Nonaktif' : (reimRule.mode === 'ONLY_SELECTED' ? (reimRule.jobCodes.join(', ') || 'Dipilih') : 'Semua Kode') + (reimRule.allowSuperadmin !== false ? ' + SUPERADMIN' : '');
   el.innerHTML='<div class="rk-formula-intro"><div><h2>Batas Reimbursement</h2></div><div class="rk-formula-role-pill">'+(canWrite?'MODE UBAH':'MODE LIHAT')+'</div></div>'+
-    '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>Batas bulanan per kategori</h3></div><span class="rk-formula-tag">HYBRID &amp; SUPERADMIN</span></div><div class="rk-incentive-grid"><label>Entertain per periode payroll (Rp)<input class="rk-in" id="rkReimbursementEntertainLimit" type="number" min="0" step="1000" value="1800000" '+(canWrite?'':'disabled')+'></label><label>Transport per periode payroll (Rp)<input class="rk-in" id="rkReimbursementTransportLimit" type="number" min="0" step="1000" value="1200000" '+(canWrite?'':'disabled')+'></label></div><div class="rk-toolbar"><div id="rkReimbursementLimitNote" class="rk-incentive-note"></div><span style="flex:1"></span><button class="rk-btn" id="rkReimbursementLimitSave" type="button" '+(canWrite?'':'disabled')+'>Simpan Batas Reimbursement</button></div></section>';
+    '<section class="rk-card rk-formula-card"><div class="rk-formula-card-head"><div><h3>Batas bulanan per kategori</h3></div><span class="rk-formula-tag">'+escH(badgeText)+'</span></div><div class="rk-incentive-grid"><label>Entertain per periode payroll (Rp)<input class="rk-in" id="rkReimbursementEntertainLimit" type="number" min="0" step="1000" value="1800000" '+(canWrite?'':'disabled')+'></label><label>Transport per periode payroll (Rp)<input class="rk-in" id="rkReimbursementTransportLimit" type="number" min="0" step="1000" value="1200000" '+(canWrite?'':'disabled')+'></label></div><div class="rk-toolbar"><div id="rkReimbursementLimitNote" class="rk-incentive-note"></div><span style="flex:1"></span><button class="rk-btn" id="rkReimbursementLimitSave" type="button" '+(canWrite?'':'disabled')+'>Simpan Batas Reimbursement</button></div></section>';
   loadReimbursementLimits();
   var save=document.getElementById('rkReimbursementLimitSave');if(save)save.addEventListener('click',saveReimbursementLimits);
 }
@@ -30361,6 +31095,7 @@ function updateFormulaN8nNodes(){
   var cfg;
   try{cfg=formulaConfigFromForm();}catch(e){cfg=incentiveUI.formula||INCENTIVE_DEFAULTS;}
   var elg=cfg.eligibility||{};
+  var compRules=formulaComponentRulesState();
   var activeAreas=['AREA 1','AREA 2','AREA 3','AREA 4','AREA LAIN'].filter(function(a){
     var m=(cfg.outside_rates&&cfg.outside_rates[a])||{};
     return Object.keys(m).some(function(k){return Number(m[k])>0;});
@@ -30368,13 +31103,131 @@ function updateFormulaN8nNodes(){
   var n1=document.getElementById('rhN8nPills1');
   if(n1)n1.innerHTML='<span class="rh-n8n-chip">H / Area Sekitar</span><span class="rh-n8n-chip">DL1..DLL</span><span class="rh-n8n-chip">SDL / P / SDR-DL</span>';
   var n2=document.getElementById('rhN8nPills2');
-  if(n2)n2.innerHTML='<span class="rh-n8n-chip warn">HYBRID/WFA: Tanpa Makan &amp; Transport</span><span class="rh-n8n-chip">Area Sekitar = Kantor</span>';
+  if(n2){
+    var mRule=compRules.MEAL;
+    var mealTxt=!mRule.enabled?'Makan: Nonaktif':(mRule.mode==='ONLY_SELECTED'?'Makan Hanya: '+(mRule.jobCodes.join('/')||'—'):'Makan Kecuali: '+(mRule.jobCodes.join('/')||'Tidak ada'));
+    n2.innerHTML='<span class="rh-n8n-chip warn">'+escH(mealTxt)+'</span><span class="rh-n8n-chip">Area Sekitar = Kantor</span>';
+  }
   var n3=document.getElementById('rhN8nPills3');
   if(n3)n3.innerHTML='<span class="rh-n8n-chip">Makan '+incentiveMoney(cfg.meal_other)+' / OB '+incentiveMoney(cfg.meal_ob)+'</span><span class="rh-n8n-chip">Trans '+incentiveMoney(cfg.transport_daily)+' (Cap '+incentiveMoney(cfg.transport_cap)+' ≥'+cfg.transport_threshold+'h)</span><span class="rh-n8n-chip">Pulsa '+incentiveMoney(cfg.phone_daily)+' (Cap '+incentiveMoney(cfg.phone_cap)+')</span>';
   var n4=document.getElementById('rhN8nPills4');
-  if(n4)n4.innerHTML='<span class="rh-n8n-chip">'+activeAreas+'/5 Area DL Aktif</span><span class="rh-n8n-chip">Piket '+incentiveMoney(cfg.piket_hourly_rate)+'/j ('+cfg.piket_min_hours+'–'+cfg.piket_max_hours+'j)</span>'+(cfg.extra_transport_pm_pasuruan?'<span class="rh-n8n-chip">PM Pasuruan '+incentiveMoney(cfg.extra_transport_pm_pasuruan)+'</span>':'')+(elg.standby_as_outside?'<span class="rh-n8n-chip">Standby Dibayar</span>':'');
+  if(n4)n4.innerHTML='<span class="rh-n8n-chip">'+activeAreas+'/5 Area DL Aktif</span><span class="rh-n8n-chip">Piket '+incentiveMoney(cfg.piket_hourly_rate)+'/j ('+cfg.piket_min_hours+'–'+cfg.piket_max_hours+'j)</span>'+(cfg.extra_transport_pm_pasuruan?'<span class="rh-n8n-chip">Ekstra Trans '+incentiveMoney(cfg.extra_transport_pm_pasuruan)+'</span>':'')+(elg.standby_as_outside?'<span class="rh-n8n-chip">Standby Dibayar</span>':'');
   var n5=document.getElementById('rhN8nPills5');
-  if(n5)n5.innerHTML='<span class="rh-n8n-chip">Reimb. Tervalidasi</span><span class="rh-n8n-chip">Kurang Bayar</span>'+(cfg.family_trip_amount?'<span class="rh-n8n-chip">Pulang Kel. '+incentiveMoney(cfg.family_trip_amount)+'</span>':'');
+  if(n5)n5.innerHTML='<span class="rh-n8n-chip">Reimb. Fleksibel</span><span class="rh-n8n-chip">Kurang Bayar</span>'+(cfg.family_trip_amount?'<span class="rh-n8n-chip">Pulang Kel. '+incentiveMoney(cfg.family_trip_amount)+'</span>':'');
+}
+function paintIncentiveComponentEligibilityGrid(){
+  var wrap=document.getElementById('rkFormulaCompRulesBody');
+  if(!wrap)return;
+  var rules=formulaComponentRulesState();
+  var canWrite=canEditMasterData();
+  var dis=canWrite?'':'disabled';
+  var jobs=formulaAvailableJobCodes();
+  var branches=formulaAvailableBranches();
+  var employees=empCurrentList().map(empNormalize).filter(function(x){return x.nik;}).sort(function(a,b){return String(a.nama||'').localeCompare(String(b.nama||''),'id',{sensitivity:'base'});});
+  var empMap=Object.create(null);
+  employees.forEach(function(e){empMap[String(e.nik).toUpperCase()]=e;});
+  function empOptHtml(excludeSet){
+    return '<option value="">Pilih karyawan…</option>'+employees.map(function(e){
+      var nk=String(e.nik).toUpperCase();
+      if(excludeSet&&excludeSet[nk])return '';
+      return '<option value="'+escH(nk)+'">'+escH((e.nama||nk)+' ('+e.nik+(e.jobCode?' · '+e.jobCode:'')+')')+'</option>';
+    }).join('');
+  }
+  function chipListHtml(nikList,compKey,kind){
+    if(!nikList.length)return '<span class="rk-flex-chip-empty">—</span>';
+    return nikList.map(function(nk){
+      var emp=empMap[nk]||{};
+      var lbl=(emp.nama?emp.nama+' ('+nk+')':nk);
+      return '<span class="rk-flex-chip">'+escH(lbl)+(canWrite?'<button type="button" class="rk-flex-chip-del" data-comp-emp-remove="'+escH(compKey)+'" data-comp-kind="'+escH(kind)+'" data-nik="'+escH(nk)+'" aria-label="Hapus">×</button>':'')+'</span>';
+    }).join('');
+  }
+  wrap.innerHTML=RH_INCENTIVE_COMPONENT_DEFS.map(function(def){
+    var r=rules[def.key];
+    var incSet=Object.create(null);(r.includeEmployees||[]).forEach(function(k){incSet[k]=1;});
+    var excSet=Object.create(null);(r.excludeEmployees||[]).forEach(function(k){excSet[k]=1;});
+    var jobChecks=jobs.map(function(jc){
+      var chk=(r.jobCodes||[]).indexOf(jc)>=0;
+      return '<label class="rk-flex-check"><input type="checkbox" data-comp-job="'+escH(def.key)+'" value="'+escH(jc)+'" '+(chk?'checked ':'')+dis+'> <span>'+escH(jc)+'</span></label>';
+    }).join('');
+    var specialHtml='';
+    if(def.key==='MEAL'){
+      var satChecks=jobs.map(function(jc){
+        var chk=(r.saturdayJobCodes||[]).indexOf(jc)>=0;
+        return '<label class="rk-flex-check"><input type="checkbox" data-comp-sat-job="'+escH(def.key)+'" value="'+escH(jc)+'" '+(chk?'checked ':'')+dis+'> <span>'+escH(jc)+'</span></label>';
+      }).join('');
+      var obChecks=jobs.map(function(jc){
+        var chk=(r.obMealJobCodes||[]).indexOf(jc)>=0;
+        return '<label class="rk-flex-check"><input type="checkbox" data-comp-ob-job="'+escH(def.key)+'" value="'+escH(jc)+'" '+(chk?'checked ':'')+dis+'> <span>'+escH(jc)+'</span></label>';
+      }).join('');
+      specialHtml='<div class="rk-flex-subrow"><div class="rk-flex-sublabel">Kode Jabatan Uang Makan Sabtu:</div><div class="rk-flex-check-wrap">'+satChecks+'</div></div>'+
+        '<div class="rk-flex-subrow"><div class="rk-flex-sublabel">Kode Jabatan Penerima Tarif Uang Makan OB:</div><div class="rk-flex-check-wrap">'+obChecks+'</div></div>';
+    } else if(def.key==='EXTRA_TRANSPORT'){
+      var exBrChecks=branches.map(function(br){
+        var chk=(r.excludeHomeBranches||[]).indexOf(br)>=0;
+        return '<label class="rk-flex-check"><input type="checkbox" data-comp-exbr="'+escH(def.key)+'" value="'+escH(br)+'" '+(chk?'checked ':'')+dis+'> <span>'+escH(br)+'</span></label>';
+      }).join('');
+      var tgBrChecks=branches.map(function(br){
+        var chk=(r.targetBranches||[]).indexOf(br)>=0;
+        return '<label class="rk-flex-check"><input type="checkbox" data-comp-tgbr="'+escH(def.key)+'" value="'+escH(br)+'" '+(chk?'checked ':'')+dis+'> <span>'+escH(br)+'</span></label>';
+      }).join('');
+      specialHtml='<div class="rk-flex-subrow"><div class="rk-flex-sublabel">Cabang Home Base Dikecualikan:</div><div class="rk-flex-check-wrap">'+exBrChecks+'</div></div>'+
+        '<div class="rk-flex-subrow"><div class="rk-flex-sublabel">Cabang Tujuan Kunjungan:</div><div class="rk-flex-check-wrap">'+tgBrChecks+'</div></div>';
+    } else if(def.key==='REIMBURSEMENT'){
+      specialHtml='<div class="rk-flex-subrow"><label class="rk-flex-check"><input type="checkbox" data-comp-superadmin="REIMBURSEMENT" '+(r.allowSuperadmin!==false?'checked ':'')+dis+'> <span>Izinkan peran SUPERADMIN mengajukan Reimbursement</span></label></div>';
+    }
+    return '<div class="rk-flex-comp-card" data-comp-card="'+escH(def.key)+'">'+
+      '<div class="rk-flex-comp-head">'+
+        '<div class="rk-flex-comp-title"><strong>'+escH(def.label)+'</strong><span class="rk-flex-comp-sum">'+formulaFormatComponentEligibilitySummary(r,def.key)+'</span></div>'+
+        '<label class="rk-flex-enable"><input type="checkbox" data-comp-enabled="'+escH(def.key)+'" '+(r.enabled!==false?'checked ':'')+dis+'> <span>Aktif</span></label>'+
+      '</div>'+
+      '<div class="rk-flex-mode-row">'+
+        '<select class="rk-in rk-flex-mode-sel" data-comp-mode="'+escH(def.key)+'" '+dis+'>'+
+          '<option value="ALL_EXCEPT"'+(r.mode==='ALL_EXCEPT'?' selected':'')+'>Semua kode jabatan KECUALI yang dipilih</option>'+
+          '<option value="ONLY_SELECTED"'+(r.mode==='ONLY_SELECTED'?' selected':'')+'>HANYA kode jabatan yang dipilih</option>'+
+        '</select>'+
+      '</div>'+
+      '<div class="rk-flex-check-wrap">'+jobChecks+'</div>'+
+      specialHtml+
+      '<div class="rk-flex-emp-grid">'+
+        '<div class="rk-flex-emp-col">'+
+          '<div class="rk-flex-sublabel">Tambahkan Karyawan Khusus</div>'+
+          '<div class="rk-flex-emp-pick"><select class="rk-in" data-rh-searchable-select="1" data-comp-add-emp="'+escH(def.key)+'" data-comp-kind="include" '+dis+'>'+empOptHtml(incSet)+'</select></div>'+
+          '<div class="rk-flex-chips">'+chipListHtml(r.includeEmployees||[],def.key,'include')+'</div>'+
+        '</div>'+
+        '<div class="rk-flex-emp-col">'+
+          '<div class="rk-flex-sublabel">Kecualikan Karyawan Khusus</div>'+
+          '<div class="rk-flex-emp-pick"><select class="rk-in" data-rh-searchable-select="1" data-comp-add-emp="'+escH(def.key)+'" data-comp-kind="exclude" '+dis+'>'+empOptHtml(excSet)+'</select></div>'+
+          '<div class="rk-flex-chips">'+chipListHtml(r.excludeEmployees||[],def.key,'exclude')+'</div>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+  if(typeof window.rhRefreshAllSearchableSelects==='function')window.rhRefreshAllSearchableSelects(wrap);
+  paintFormulaSummaryMatrix();
+}
+function paintFormulaSummaryMatrix(){
+  var body=document.getElementById('rkFormulaMatrixTbody');
+  if(!body)return;
+  var r=formulaComponentRulesState();
+  var allJobs=formulaAvailableJobCodes();
+  body.innerHTML=allJobs.map(function(jc){
+    var m=rhResolveIncentiveComponentEligible('MEAL',{job_code:jc},r).eligible;
+    var t=rhResolveIncentiveComponentEligible('TRANSPORT',{job_code:jc},r).eligible;
+    var p=rhResolveIncentiveComponentEligible('PHONE',{job_code:jc},r).eligible;
+    var o=rhResolveIncentiveComponentEligible('OUTSIDE',{job_code:jc},r).eligible;
+    var ex=rhResolveIncentiveComponentEligible('EXTRA_TRANSPORT',{job_code:jc,home_branch:''},r).eligible;
+    var re=rhResolveIncentiveComponentEligible('REIMBURSEMENT',{job_code:jc},r).eligible;
+    var isSat=(r.MEAL&&r.MEAL.saturdayJobCodes||[]).indexOf(jc)>=0;
+    var isOb=(r.MEAL&&r.MEAL.obMealJobCodes||[]).indexOf(jc)>=0;
+    return '<tr>'+
+      '<td><b>'+escH(jc)+'</b></td>'+
+      '<td>'+(m?'<span class="rk-formula-badge-yes">Ya'+(isOb?' (Tarif OB)':(isSat?' (+Sabtu)':''))+'</span>':'<span class="rk-formula-badge-no">Tidak</span>')+'</td>'+
+      '<td>'+(t?'<span class="rk-formula-badge-yes">Ya</span>':'<span class="rk-formula-badge-no">Tidak</span>')+'</td>'+
+      '<td>'+(p?'<span class="rk-formula-badge-yes">Ya</span>':'<span class="rk-formula-badge-no">Tidak</span>')+'</td>'+
+      '<td>'+(o?'<span class="rk-formula-badge-cond">Sesuai Tarif Area</span>':'<span class="rk-formula-badge-no">Tidak</span>')+'</td>'+
+      '<td>'+(ex?'<span class="rk-formula-badge-yes">Ya</span>':'<span class="rk-formula-badge-no">Tidak</span>')+' · '+(re?'<span class="rk-formula-badge-yes">Reimb</span>':'<span class="rk-formula-badge-no">Non-Reimb</span>')+'</td>'+
+    '</tr>';
+  }).join('');
 }
 function renderIncentiveFormulaPage(){
     var el=document.getElementById('rkp-incentive-formula');if(!el)return;var d=INCENTIVE_DEFAULTS;
@@ -30382,36 +31235,33 @@ function renderIncentiveFormulaPage(){
     var dis=canWrite?'':'disabled';
     var arrowSvg='<div class="rh-n8n-conn" aria-hidden="true"><svg width="24" height="16" viewBox="0 0 24 16"><path d="M1 8h19m-5-5l6 5-6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
     var flowHtml='<div class="rh-n8n-canvas"><div class="rh-n8n-track" id="rkFormulaN8nFlow">'+
-      '<button type="button" class="rh-n8n-node active" data-formula-target="rkFormulaSecRules"><div class="rh-n8n-node-head"><span class="rh-n8n-step">Node 01 · Input</span><span class="rh-n8n-dot"></span></div><div class="rh-n8n-title">Kehadiran &amp; Kode Absensi</div><div class="rh-n8n-pills" id="rhN8nPills1"></div></button>'+arrowSvg+
-      '<button type="button" class="rh-n8n-node" data-formula-target="rkFormulaSecMatrix"><div class="rh-n8n-node-head"><span class="rh-n8n-step">Node 02 · Filter</span><span class="rh-n8n-dot amber"></span></div><div class="rh-n8n-title">Hak Jobcode &amp; Area</div><div class="rh-n8n-pills" id="rhN8nPills2"></div></button>'+arrowSvg+
-      '<button type="button" class="rh-n8n-node" data-formula-target="rkFormulaSecSubsidi"><div class="rh-n8n-node-head"><span class="rh-n8n-step">Node 03 · Harian</span><span class="rh-n8n-dot"></span></div><div class="rh-n8n-title">Subsidi Makan, Transport &amp; Pulsa</div><div class="rh-n8n-pills" id="rhN8nPills3"></div></button>'+arrowSvg+
-      '<button type="button" class="rh-n8n-node" data-formula-target="rkFormulaSecRates"><div class="rh-n8n-node-head"><span class="rh-n8n-step">Node 04 · Lapangan</span><span class="rh-n8n-dot"></span></div><div class="rh-n8n-title">Dinas Luar, Piket &amp; Pasuruan</div><div class="rh-n8n-pills" id="rhN8nPills4"></div></button>'+arrowSvg+
+      '<button type="button" class="rh-n8n-node active" data-formula-target="rkFormulaSecRules"><div class="rh-n8n-node-head"><span class="rh-n8n-step">Node 01 · Input</span><span class="rh-n8n-dot"></span></div><div class="rh-n8n-title">Kehadiran &amp; Aturan Baku</div><div class="rh-n8n-pills" id="rhN8nPills1"></div></button>'+arrowSvg+
+      '<button type="button" class="rh-n8n-node" data-formula-target="rkFormulaSecEligibility"><div class="rh-n8n-node-head"><span class="rh-n8n-step">Node 02 · Penerima</span><span class="rh-n8n-dot amber"></span></div><div class="rh-n8n-title">Kelayakan Komponen</div><div class="rh-n8n-pills" id="rhN8nPills2"></div></button>'+arrowSvg+
+      '<button type="button" class="rh-n8n-node" data-formula-target="rkFormulaSecSubsidi"><div class="rh-n8n-node-head"><span class="rh-n8n-step">Node 03 · Harian</span><span class="rh-n8n-dot"></span></div><div class="rh-n8n-title">Nominal Makan, Transport &amp; Pulsa</div><div class="rh-n8n-pills" id="rhN8nPills3"></div></button>'+arrowSvg+
+      '<button type="button" class="rh-n8n-node" data-formula-target="rkFormulaSecRates"><div class="rh-n8n-node-head"><span class="rh-n8n-step">Node 04 · Lapangan</span><span class="rh-n8n-dot"></span></div><div class="rh-n8n-title">Dinas Luar, Piket &amp; Ekstra</div><div class="rh-n8n-pills" id="rhN8nPills4"></div></button>'+arrowSvg+
       '<button type="button" class="rh-n8n-node" data-formula-target="rkFormulaSecExtras"><div class="rh-n8n-node-head"><span class="rh-n8n-step">Node 05 · Output</span><span class="rh-n8n-dot"></span></div><div class="rh-n8n-title">Ekstra, Reimburse &amp; Total</div><div class="rh-n8n-pills" id="rhN8nPills5"></div></button>'+
     '</div></div>';
 
-    var jobMatrixHtml='<section class="rk-card rk-formula-card rk-formula-section" id="rkFormulaSecMatrix"><div class="rk-formula-card-head"><div><h3>Matriks Hak Komponen per Jobcode &amp; Area</h3></div><span class="rk-formula-tag">Sinkron Rumus</span></div>'+
-      '<div class="rk-table-search-bar"><input type="search" id="rkFormulaMatrixSearch" class="rk-in rk-table-search-in" placeholder="Cari jobcode, lokasi, hak komponen…"></div>'+
-      '<div class="rk-table-wrap"><table class="rk-formula-matrix-table"><thead><tr><th>Kelompok Jobcode / Lokasi</th><th>Uang Makan</th><th>Transport</th><th>Pulsa</th><th>Dinas Luar / Piket</th><th>Jam Kerja</th></tr></thead><tbody>'+
-      '<tr><td><b>STAFF / MGR / SS / SM / PM</b> · Kantor &amp; Area Sekitar</td><td><span class="rk-formula-badge-yes">Ya (Ontime; Sabtu: khusus SS/SM/PM)</span></td><td><span class="rk-formula-badge-yes">Ya (Cap ≥ Ambang)</span></td><td><span class="rk-formula-badge-yes">Ya</span></td><td><span class="rk-formula-badge-cond">Sesuai Tarif Area</span></td><td>Sesuai Jadwal Shift</td></tr>'+
-      '<tr><td><b>OB</b> · Kantor &amp; Area Sekitar</td><td><span class="rk-formula-badge-yes">Ya (Tarif OB, Sen–Jum Ontime)</span></td><td><span class="rk-formula-badge-yes">Ya</span></td><td><span class="rk-formula-badge-yes">Ya</span></td><td><span class="rk-formula-badge-cond">Sesuai Tarif Area</span></td><td>Sesuai Jadwal Shift</td></tr>'+
-      '<tr><td><b>HYBRID / WFA</b> · Semua Lokasi Kerja</td><td><span class="rk-formula-badge-no">Tidak (Rp 0)</span></td><td><span class="rk-formula-badge-no">Tidak (Rp 0)</span></td><td><span class="rk-formula-badge-yes">Ya</span></td><td><span class="rk-formula-badge-cond">Jika Tarif Diisi</span></td><td><span class="rk-formula-badge-yes">Fleksibel</span></td></tr>'+
-      '<tr><td><b>Area Sekitar</b> · Presensi Valid (H)</td><td><span class="rk-formula-badge-yes">Disamakan Kantor</span></td><td><span class="rk-formula-badge-yes">Disamakan Kantor</span></td><td><span class="rk-formula-badge-yes">Disamakan Kantor</span></td><td><span class="rk-formula-badge-no">Bukan Dinas Luar</span></td><td><span class="rk-formula-badge-yes">Fleksibel (Lapangan)</span></td></tr>'+
-      '</tbody></table></div></section>';
+    var eligibilityHtml='<section class="rk-card rk-formula-card rk-formula-section" id="rkFormulaSecEligibility"><div class="rk-formula-card-head"><div><h3>Kelayakan Penerima per Komponen</h3></div><span class="rk-formula-tag">Fleksibel</span></div><div id="rkFormulaCompRulesBody" class="rk-flex-comp-grid"></div></section>';
 
-    var subsidiHtml='<section class="rk-card rk-formula-card rk-formula-section" id="rkFormulaSecSubsidi"><div class="rk-formula-card-head"><div><h3>Tabel Parameter Subsidi &amp; Piket</h3></div><span class="rk-formula-tag">Editable</span></div>'+
+    var jobMatrixHtml='<section class="rk-card rk-formula-card rk-formula-section" id="rkFormulaSecMatrix"><div class="rk-formula-card-head"><div><h3>Ringkasan Kelayakan per Kode Jabatan</h3></div><span class="rk-formula-tag">Sinkron</span></div>'+
+      '<div class="rk-table-search-bar"><input type="search" id="rkFormulaMatrixSearch" class="rk-in rk-table-search-in" placeholder="Cari kode jabatan atau hak komponen…"></div>'+
+      '<div class="rk-table-wrap"><table class="rk-formula-matrix-table"><thead><tr><th>Kode Jabatan</th><th>Uang Makan</th><th>Transport</th><th>Pulsa</th><th>Dinas Luar</th><th>Ekstra &amp; Reimbursement</th></tr></thead><tbody id="rkFormulaMatrixTbody"></tbody></table></div></section>';
+
+    var subsidiHtml='<section class="rk-card rk-formula-card rk-formula-section" id="rkFormulaSecSubsidi"><div class="rk-formula-card-head"><div><h3>Aturan Baku Nominal &amp; Ambang</h3></div><span class="rk-formula-tag">Editable</span></div>'+
       '<div class="rk-table-search-bar"><input type="search" id="rkFormulaSubsidiSearch" class="rk-in rk-table-search-in" placeholder="Cari komponen, aturan trigger…"></div>'+
-      '<div class="rk-table-wrap"><table class="rk-formula-matrix-table"><thead><tr><th>Komponen</th><th>Parameter / Nilai Aktif</th><th>Ambang / Batas</th><th>Aturan Trigger</th></tr></thead><tbody>'+
-      '<tr><td><b>Uang Makan Non-OB</b></td><td><input class="rk-in" id="rkFormulaMealOther" type="number" min="0" step="500" value="'+escH(d.meal_other)+'" '+dis+'></td><td>Per hari layak</td><td>Kode H · EARLY / ON_TIME (Non-HYBRID/WFA; Sabtu khusus SS/SM/PM)</td></tr>'+
-      '<tr><td><b>Uang Makan OB</b></td><td><input class="rk-in" id="rkFormulaMealOb" type="number" min="0" step="500" value="'+escH(d.meal_ob)+'" '+dis+'></td><td>Per hari layak</td><td>Jobcode OB · Kode H · EARLY / ON_TIME (Senin–Jumat)</td></tr>'+
-      '<tr><td><b>Subsidi Transport</b></td><td><input class="rk-in" id="rkFormulaTransportDaily" type="number" min="0" step="100" value="'+escH(d.transport_daily)+'" '+dis+'></td><td>Cap <input class="rk-in" style="width:120px;display:inline-block" id="rkFormulaTransportCap" type="number" min="0" step="1000" value="'+escH(d.transport_cap)+'" '+dis+'> ≥ <input class="rk-in" style="width:68px;display:inline-block" id="rkFormulaTransportThreshold" type="number" min="1" step="1" value="'+escH(d.transport_threshold)+'" '+dis+'> hr</td><td>Kode H Kantor/Area Sekitar (Non-HYBRID/WFA)</td></tr>'+
+      '<div class="rk-table-wrap"><table class="rk-formula-matrix-table"><thead><tr><th>Komponen</th><th>Parameter / Nilai Aktif</th><th>Ambang / Batas</th><th>Aturan Trigger Baku</th></tr></thead><tbody>'+
+      '<tr><td><b>Uang Makan Standar</b></td><td><input class="rk-in" id="rkFormulaMealOther" type="number" min="0" step="500" value="'+escH(d.meal_other)+'" '+dis+'></td><td>Per hari layak</td><td>Kode H · Ontime (Hari Sabtu &amp; penerima mengikuti Kelayakan Komponen)</td></tr>'+
+      '<tr><td><b>Uang Makan OB</b></td><td><input class="rk-in" id="rkFormulaMealOb" type="number" min="0" step="500" value="'+escH(d.meal_ob)+'" '+dis+'></td><td>Per hari layak</td><td>Kode H · Ontime (Senin–Jumat untuk kode tarif OB)</td></tr>'+
+      '<tr><td><b>Subsidi Transport</b></td><td><input class="rk-in" id="rkFormulaTransportDaily" type="number" min="0" step="100" value="'+escH(d.transport_daily)+'" '+dis+'></td><td>Cap <input class="rk-in" style="width:120px;display:inline-block" id="rkFormulaTransportCap" type="number" min="0" step="1000" value="'+escH(d.transport_cap)+'" '+dis+'> ≥ <input class="rk-in" style="width:68px;display:inline-block" id="rkFormulaTransportThreshold" type="number" min="1" step="1" value="'+escH(d.transport_threshold)+'" '+dis+'> hr</td><td>Kode H Kantor/Area Sekitar</td></tr>'+
       '<tr><td><b>Subsidi Pulsa</b></td><td><input class="rk-in" id="rkFormulaPhoneDaily" type="number" min="0" step="100" value="'+escH(d.phone_daily)+'" '+dis+'></td><td>Cap <input class="rk-in" style="width:120px;display:inline-block" id="rkFormulaPhoneCap" type="number" min="0" step="1000" value="'+escH(d.phone_cap)+'" '+dis+'> ≥ <input class="rk-in" style="width:68px;display:inline-block" id="rkFormulaPhoneThreshold" type="number" min="1" step="1" value="'+escH(d.phone_threshold)+'" '+dis+'> hr</td><td>Hadir (H) + Dinas Luar (DL)</td></tr>'+
       '<tr><td><b>Uang Piket (Hari Libur)</b></td><td><input class="rk-in" id="rkFormulaPiketRate" type="number" min="0" step="1000" value="'+escH(d.piket_hourly_rate||15000)+'" '+dis+'> / jam</td><td>Min <input class="rk-in" style="width:62px;display:inline-block" id="rkFormulaPiketMinHours" type="number" min="1" step="1" value="'+escH(d.piket_min_hours||4)+'" '+dis+'> j · Max <input class="rk-in" style="width:62px;display:inline-block" id="rkFormulaPiketMaxHours" type="number" min="1" step="1" value="'+escH(d.piket_max_hours||8)+'" '+dis+'> j</td><td>Pembulatan ke bawah per 1 jam (P..PL)</td></tr>'+
       '</tbody></table></div></section>';
 
-    var rulesHtml='<section class="rk-card rk-formula-card rk-formula-section" id="rkFormulaSecRules"><div class="rk-formula-card-head"><div><h3>Aturan Kelayakan &amp; Persetujuan</h3></div><span class="rk-formula-tag">Logic Gates</span></div><div class="rk-formula-check-list">'+
+    var rulesHtml='<section class="rk-card rk-formula-card rk-formula-section" id="rkFormulaSecRules"><div class="rk-formula-card-head"><div><h3>Aturan Baku &amp; Gerbang Perhitungan</h3></div><span class="rk-formula-tag">Logic Gates</span></div><div class="rk-formula-check-list">'+
       formulaCheckbox('rkFormulaMealOnTime','Uang makan hanya dihitung saat EARLY atau ON_TIME',true)+
       formulaCheckbox('rkFormulaMealExcludeOutside','Uang makan tidak dihitung saat Dinas Luar (Area 1–4 / Area Lain)',true)+
-      formulaCheckbox('rkFormulaMealSatFieldLeads','Hari Sabtu (setengah hari): uang makan hanya untuk kode jabatan SS, SM, PM',true)+
+      formulaCheckbox('rkFormulaMealSatFieldLeads','Hari Sabtu (setengah hari): uang makan hanya untuk kode jabatan Sabtu terpilih',true)+
       formulaCheckbox('rkFormulaTransportExcludeOutside','Transport tidak dihitung saat Dinas Luar (Area 1–4 / Area Lain)',true)+
       formulaCheckbox('rkFormulaPhoneIncludeOutside','Subsidi pulsa tetap dihitung saat Dinas Luar',true)+
       formulaCheckbox('rkFormulaOutsideEitherEvent','Dinas Luar terhitung jika Clock In atau Clock Out berstatus DISETUJUI',true)+
@@ -30432,14 +31282,14 @@ function renderIncentiveFormulaPage(){
 
     var extrasHtml='<section class="rk-card rk-formula-card rk-formula-section" id="rkFormulaSecExtras"><div class="rk-formula-card-head"><div><h3>Komponen Tambahan &amp; Penyesuaian</h3></div><span class="rk-formula-tag">Output &amp; Ekstra</span></div>'+
       '<div class="rk-table-search-bar"><input type="search" id="rkFormulaExtrasSearch" class="rk-in rk-table-search-in" placeholder="Cari komponen tambahan, aturan…"></div>'+
-      '<div class="rk-table-wrap"><table class="rk-formula-matrix-table"><thead><tr><th>Komponen</th><th>Tarif / Nilai Default (Rp)</th><th>Aturan</th></tr></thead><tbody>'+
-      '<tr><td><b>Ekstra Transport PM (Pasuruan)</b></td><td><input class="rk-in" id="rkFormulaExtraTransportPmPasuruan" type="number" min="0" step="1000" placeholder="Kosongkan jika manual" value="'+(d.extra_transport_pm_pasuruan==null?(d.extras&&d.extras.extra_transport!=null?escH(d.extras.extra_transport):''):escH(d.extra_transport_pm_pasuruan))+'" '+dis+'></td><td>Kunjungan Jobcode PM (Home Base non-Pasuruan) di Kantor Pasuruan</td></tr>'+
+      '<div class="rk-table-wrap"><table class="rk-formula-matrix-table"><thead><tr><th>Komponen</th><th>Tarif / Nilai Default (Rp)</th><th>Aturan Baku</th></tr></thead><tbody>'+
+      '<tr><td><b>Subsidi Ekstra Transport</b></td><td><input class="rk-in" id="rkFormulaExtraTransportPmPasuruan" type="number" min="0" step="1000" placeholder="Kosongkan jika manual" value="'+(d.extra_transport_pm_pasuruan==null?(d.extras&&d.extras.extra_transport!=null?escH(d.extras.extra_transport):''):escH(d.extra_transport_pm_pasuruan))+'" '+dis+'></td><td>Tarif per kunjungan cabang tujuan (penerima mengikuti Kelayakan Komponen)</td></tr>'+
       '<tr><td><b>Kompensasi Pulang ke Keluarga</b></td><td><input class="rk-in" id="rkFormulaFamilyTrip" type="number" min="0" step="1000" placeholder="0 / sesuai pengajuan" value="'+(d.family_trip_amount==null?(d.extras&&d.extras.family_trip!=null?escH(d.extras.family_trip):''):escH(d.family_trip_amount))+'" '+dis+'></td><td>Terhubung ke item kompensasi periode berjalan</td></tr>'+
       '</tbody></table></div></section>';
 
-    var html='<div class="rk-formula-intro"><div><h2>Formula &amp; Skema Insentif</h2></div><div class="rk-formula-role-pill">'+(canWrite?'MODE UBAH':'MODE LIHAT')+'</div></div>'+
-      flowHtml + jobMatrixHtml + '<div class="rk-formula-grid">' + rulesHtml + subsidiHtml + '</div>' + ratesHtml + extrasHtml +
-      '<div class="rk-formula-footer"><div class="rk-incentive-note" id="rkFormulaNote"></div><div class="rk-toolbar"><button class="rk-btn ghost" id="rkFormulaReload" type="button">Muat Formula Tersimpan</button><span style="flex:1"></span><button class="rk-btn" id="rkFormulaSave" type="button" '+dis+'>Simpan Formula</button></div></div>';
+    var html='<div class="rk-formula-intro"><div><h2>Formula &amp; Kelayakan Insentif</h2></div><div class="rk-formula-role-pill">'+(canWrite?'MODE UBAH':'MODE LIHAT')+'</div></div>'+
+      flowHtml + '<div class="rk-formula-grid">' + rulesHtml + subsidiHtml + '</div>' + eligibilityHtml + jobMatrixHtml + ratesHtml + extrasHtml +
+      '<div class="rk-formula-footer"><div class="rk-incentive-note" id="rkFormulaNote"></div><div class="rk-toolbar"><button class="rk-btn ghost" id="rkFormulaReload" type="button">Muat Formula Tersimpan</button><span style="flex:1"></span><button class="rk-btn" id="rkFormulaSave" type="button" '+dis+'>Simpan Formula &amp; Kelayakan</button></div></div>';
     el.innerHTML=html;
     rhAttachTableSearch('rkFormulaMatrixSearch',function(){return document.querySelector('#rkFormulaSecMatrix table');});
     rhAttachTableSearch('rkFormulaSubsidiSearch',function(){return document.querySelector('#rkFormulaSecSubsidi table');});
@@ -30454,12 +31304,77 @@ function renderIncentiveFormulaPage(){
       });
     });
     ['rkFormulaMealOnTime','rkFormulaMealExcludeOutside','rkFormulaMealSatFieldLeads','rkFormulaTransportExcludeOutside','rkFormulaPhoneIncludeOutside','rkFormulaOutsideEitherEvent','rkFormulaOutsideIgnoreLate','rkFormulaStandbyPaid','rkFormulaPiketPaid'].forEach(function(id){var x=document.getElementById(id);if(x){x.disabled=!canWrite;}});
-    Array.prototype.forEach.call(el.querySelectorAll('input:not(.rk-table-search-in)'),function(inp){
+
+    var compWrap=document.getElementById('rkFormulaCompRulesBody');
+    if(compWrap && !compWrap.__rhCompBound){
+      compWrap.__rhCompBound=true;
+      var markDirty=function(){incentiveUI.formulaDirty=true;updateFormulaN8nNodes();var note=document.getElementById('rkFormulaNote');if(note)note.textContent='Perubahan belum disimpan.';};
+      compWrap.addEventListener('change',function(ev){
+        var t=ev.target; if(!t)return;
+        var rules=formulaComponentRulesState();
+        var k=t.getAttribute('data-comp-enabled')||t.getAttribute('data-comp-mode')||t.getAttribute('data-comp-job')||t.getAttribute('data-comp-sat-job')||t.getAttribute('data-comp-ob-job')||t.getAttribute('data-comp-exbr')||t.getAttribute('data-comp-tgbr')||t.getAttribute('data-comp-superadmin')||t.getAttribute('data-comp-add-emp');
+        if(!k||!rules[k])return;
+        if(t.hasAttribute('data-comp-enabled')){
+          rules[k].enabled=!!t.checked;
+          paintIncentiveComponentEligibilityGrid(); markDirty(); return;
+        }
+        if(t.hasAttribute('data-comp-mode')){
+          rules[k].mode=t.value==='ONLY_SELECTED'?'ONLY_SELECTED':'ALL_EXCEPT';
+          paintIncentiveComponentEligibilityGrid(); markDirty(); return;
+        }
+        if(t.hasAttribute('data-comp-superadmin')){
+          rules[k].allowSuperadmin=!!t.checked;
+          paintIncentiveComponentEligibilityGrid(); markDirty(); return;
+        }
+        if(t.hasAttribute('data-comp-add-emp')){
+          var nik=String(t.value||'').trim().toUpperCase();
+          var kind=t.getAttribute('data-comp-kind');
+          if(nik){
+            if(kind==='include'){
+              if(rules[k].includeEmployees.indexOf(nik)<0)rules[k].includeEmployees.push(nik);
+              rules[k].excludeEmployees=rules[k].excludeEmployees.filter(function(x){return x!==nik;});
+            } else {
+              if(rules[k].excludeEmployees.indexOf(nik)<0)rules[k].excludeEmployees.push(nik);
+              rules[k].includeEmployees=rules[k].includeEmployees.filter(function(x){return x!==nik;});
+            }
+            paintIncentiveComponentEligibilityGrid(); markDirty();
+          }
+          return;
+        }
+        var collectChecked=function(attr){
+          return Array.prototype.slice.call(compWrap.querySelectorAll('input['+attr+'="'+k+'"]')).filter(function(c){return c.checked;}).map(function(c){return String(c.value||'').trim().toUpperCase();}).filter(Boolean);
+        };
+        if(t.hasAttribute('data-comp-job'))rules[k].jobCodes=collectChecked('data-comp-job');
+        else if(t.hasAttribute('data-comp-sat-job'))rules[k].saturdayJobCodes=collectChecked('data-comp-sat-job');
+        else if(t.hasAttribute('data-comp-ob-job'))rules[k].obMealJobCodes=collectChecked('data-comp-ob-job');
+        else if(t.hasAttribute('data-comp-exbr'))rules[k].excludeHomeBranches=collectChecked('data-comp-exbr');
+        else if(t.hasAttribute('data-comp-tgbr'))rules[k].targetBranches=collectChecked('data-comp-tgbr');
+        paintIncentiveComponentEligibilityGrid();
+        markDirty();
+      });
+      compWrap.addEventListener('click',function(ev){
+        var del=ev.target&&ev.target.closest?ev.target.closest('[data-comp-emp-remove]'):null;
+        if(!del)return;
+        var k=del.getAttribute('data-comp-emp-remove');
+        var kind=del.getAttribute('data-comp-kind');
+        var nik=del.getAttribute('data-nik');
+        var rules=formulaComponentRulesState();
+        if(!rules[k])return;
+        if(kind==='include')rules[k].includeEmployees=rules[k].includeEmployees.filter(function(x){return x!==nik;});
+        else rules[k].excludeEmployees=rules[k].excludeEmployees.filter(function(x){return x!==nik;});
+        paintIncentiveComponentEligibilityGrid();
+        markDirty();
+      });
+    }
+
+    Array.prototype.forEach.call(el.querySelectorAll('#rkFormulaSecRules input, #rkFormulaSecSubsidi input, #rkFormulaSecRates input, #rkFormulaSecExtras input'),function(inp){
+      if(inp.classList.contains('rk-table-search-in'))return;
       var mark=function(){incentiveUI.formulaDirty=true;updateFormulaN8nNodes();var note=document.getElementById('rkFormulaNote');if(note)note.textContent='Perubahan belum disimpan.';};
       inp.addEventListener('input',mark);inp.addEventListener('change',mark);
     });
     document.getElementById('rkFormulaSave').addEventListener('click',saveIncentiveFormula);
     document.getElementById('rkFormulaReload').addEventListener('click',function(){loadIncentiveFormula(true);});
+    paintIncentiveComponentEligibilityGrid();
     updateFormulaN8nNodes();
     loadIncentiveFormula(false);
   }
@@ -30474,29 +31389,70 @@ function renderIncentiveFormulaPage(){
     var famEl=document.getElementById('rkFormulaFamilyTrip');if(famEl){var fv=d.family_trip_amount!=null?d.family_trip_amount:(d.extras&&d.extras.family_trip!=null?d.extras.family_trip:'');famEl.value=fv==null?'':String(fv);}
     var elg=Object.assign({},INCENTIVE_DEFAULTS.eligibility,cfg.eligibility||{});function setCheck(id,v){var e=document.getElementById(id);if(e)e.checked=!!v;}setCheck('rkFormulaMealOnTime',elg.meal_requires_on_time);setCheck('rkFormulaMealExcludeOutside',elg.meal_exclude_outside);setCheck('rkFormulaMealSatFieldLeads',elg.meal_saturday_only_field_leads!==false);setCheck('rkFormulaTransportExcludeOutside',elg.transport_exclude_outside);setCheck('rkFormulaPhoneIncludeOutside',elg.phone_include_outside);setCheck('rkFormulaOutsideEitherEvent',elg.outside_accept_either_event!==false && elg.outside_requires_clock_in!==true);setCheck('rkFormulaOutsideIgnoreLate',elg.outside_ignore_late_early);setCheck('rkFormulaStandbyPaid',elg.standby_as_outside);setCheck('rkFormulaPiketPaid',elg.piket_paid);
     ['AREA 1','AREA 2','AREA 3','AREA 4','AREA LAIN'].forEach(function(area,idx){INCENTIVE_OUTSIDE_JOB_CODES.forEach(function(role){set('rkFormulaArea'+(idx+1)+role,(outside[area]||{})[role]);});});
+    var wrRules=(window.rhWorkRules&&typeof window.rhWorkRules.get==='function')?window.rhWorkRules.get():null;
+    var chosenCompRules=(wrRules&&wrRules.updatedAt&&wrRules.incentiveComponentRules)?wrRules.incentiveComponentRules:(cfg.component_rules||(wrRules&&wrRules.incentiveComponentRules)||null);
+    incentiveUI.componentRules=rhNormalizeIncentiveComponentRules(chosenCompRules);
+    paintIncentiveComponentEligibilityGrid();
     updateFormulaN8nNodes();
   }
   function loadIncentiveFormula(force){
     var note=document.getElementById('rkFormulaNote');
-    if(force&&incentiveUI.formulaDirty&&!confirm('Muat ulang formula dari backend? Perubahan angka/centang yang belum disimpan akan dibuang.'))return;
+    if(force&&incentiveUI.formulaDirty&&!confirm('Muat ulang formula dari backend? Perubahan yang belum disimpan akan dibuang.'))return;
     if(note)note.textContent='';
-    return rpcOptional('hr_get_incentive_formula',{}).then(function(r){
-      if(r){incentiveUI.formula=r.config||r.formula||r;incentiveUI.formulaLoaded=true;applyIncentiveFormula(incentiveUI.formula);incentiveUI.formulaDirty=false;if(note)note.textContent='';}
-      else{incentiveUI.formula=INCENTIVE_DEFAULTS;incentiveUI.formulaLoaded=false;incentiveUI.formulaDirty=false;applyIncentiveFormula(INCENTIVE_DEFAULTS);if(note)note.textContent='Menggunakan nilai default (belum tersimpan).';}
+    return Promise.all([
+      rpcOptional('hr_get_incentive_formula',{}),
+      (window.rhWorkRules&&typeof window.rhWorkRules.load==='function')?window.rhWorkRules.load(!!force).catch(function(){return null;}):Promise.resolve(null)
+    ]).then(function(pair){
+      var r=pair[0];
+      if(r){
+        incentiveUI.formula=r.config||r.formula||r;
+        incentiveUI.formulaLoaded=true;
+        applyIncentiveFormula(incentiveUI.formula);
+        incentiveUI.formulaDirty=false;
+        if(note)note.textContent='';
+      } else {
+        incentiveUI.formula=INCENTIVE_DEFAULTS;
+        incentiveUI.formulaLoaded=false;
+        applyIncentiveFormula(INCENTIVE_DEFAULTS);
+        incentiveUI.formulaDirty=false;
+        if(note)note.textContent='Menggunakan nilai default (belum tersimpan).';
+      }
+      if(typeof renderIncentiveLimitsPage==='function')renderIncentiveLimitsPage();
       return r;
     }).catch(function(e){if(note)note.textContent='Gagal memuat formula: '+(e&&e.message||e);return null;});
   }
   function saveIncentiveFormula(){
     if(!canEditMasterData()){rkToast('Akun ini tidak memiliki izin untuk menyimpan formula.');return;}
-    var cfg=formulaConfigFromForm(),note=document.getElementById('rkFormulaNote');
-    if(!confirm('Konfirmasi perubahan Formula Insentif?\n\nTarif dan faktor yang saat ini terlihat akan disimpan sebagai konfigurasi aktif untuk perhitungan berikutnya. Pastikan setiap angka dan centang sudah benar.'))return;
+    var cfg;
+    try{cfg=formulaConfigFromForm();}catch(err){rkToast(err&&err.message||'Periksa input formula.');return;}
+    var note=document.getElementById('rkFormulaNote');
+    if(!confirm('Simpan perubahan Formula & Kelayakan Komponen Insentif?\n\nAturan baku dan kelayakan penerima yang aktif akan diterapkan ke perhitungan insentif, audit, dan reimbursement.'))return;
     if(note)note.textContent='Menyimpan…';
     var button=document.getElementById('rkFormulaSave');if(button){button.disabled=true;button.textContent='Menyimpan...';}
-    rpcOptional('hr_save_incentive_formula',{p_config:cfg}).then(function(r){
-      if(r&&r.ok!==false){incentiveUI.formula=cfg;incentiveUI.formulaLoaded=true;incentiveUI.formulaDirty=false;if(typeof rhInvalidateIncentiveRecapCache==='function')rhInvalidateIncentiveRecapCache();if(note)note.textContent='Formula tersimpan.';rkToast(r.message||'Formula insentif tersimpan.');}
-      else{if(note)note.textContent='Gagal menyimpan formula.';rkToast('Formula belum disimpan. Periksa RPC backend hr_save_incentive_formula.');}
+    var saveRulesPromise=(window.rhWorkRules&&typeof window.rhWorkRules.save==='function')
+      ? window.rhWorkRules.save(Object.assign({},window.rhWorkRules.get()||{},{incentiveComponentRules:cfg.component_rules}))
+      : Promise.resolve({ok:true,remoteSynced:false});
+    Promise.all([
+      rpcOptional('hr_save_incentive_formula',{p_config:cfg}),
+      saveRulesPromise
+    ]).then(function(pair){
+      var r=pair[0],ruleRes=pair[1];
+      if(r&&r.ok!==false){
+        incentiveUI.formula=cfg;
+        incentiveUI.formulaLoaded=true;
+        incentiveUI.formulaDirty=false;
+        if(typeof rhInvalidateIncentiveRecapCache==='function')rhInvalidateIncentiveRecapCache();
+        if(typeof applyRoleMenus==='function')applyRoleMenus();
+        if(typeof window.refreshDesktopShellRoles==='function')window.refreshDesktopShellRoles();
+        if(typeof renderIncentiveLimitsPage==='function')renderIncentiveLimitsPage();
+        if(note)note.textContent=(ruleRes&&ruleRes.remoteSynced===false)?'Formula tersimpan; aturan komponen tersimpan lokal.':'Formula & kelayakan komponen tersimpan.';
+        rkToast('Formula & kelayakan komponen tersimpan.');
+      } else {
+        if(note)note.textContent='Gagal menyimpan formula.';
+        rkToast('Formula belum disimpan. Periksa RPC backend hr_save_incentive_formula.');
+      }
     }).catch(function(e){if(note)note.textContent='Gagal menyimpan formula: '+(e&&e.message||e);rkToast('Formula gagal disimpan.');})
-      .finally(function(){if(button){button.disabled=!canEditMasterData();button.textContent='Simpan Formula';}});
+      .finally(function(){if(button){button.disabled=!canEditMasterData();button.textContent='Simpan Formula & Kelayakan';}});
   }
 
   function incentiveEmployeeDetailTable(row){
@@ -30604,12 +31560,14 @@ function renderIncentiveFormulaPage(){
     return '<span class="rk-ket-fit" style="--rk-ket-fs:' + fit.fontPt + 'pt;--rk-ket-lh:' + fit.linePt + 'pt;--rk-ket-ws:' + (fit.nowrap ? 'nowrap' : 'normal') + '">' + escH(text) + '</span>';
   }
   window.rhFitSlipNoteLayout = incentiveFitSlipNoteLayout;
-  function incentiveEmployeePrintPages(row,p,formula,signatory){
+  function incentiveEmployeePrintPages(row,p,formula,signatory,pdfRules){
     var rawName=String(row.nama||'—'), name=titleCasePrintName(rawName), receiverName=rawName.toLocaleUpperCase('id-ID');
     var nik=row.employee_id||row.nik||'—';
     var details=Array.isArray(row.details)?row.details:[];
-    var cfg=(formula&&formula.config&&typeof formula.config==='object')?formula.config:
-      ((incentiveUI.formula&&typeof incentiveUI.formula==='object')?incentiveUI.formula:INCENTIVE_DEFAULTS);
+    var rawCfg=(formula&&formula.config&&typeof formula.config==='object')?formula.config:
+      ((formula&&typeof formula==='object')?formula:
+        ((incentiveUI.formula&&typeof incentiveUI.formula==='object')?incentiveUI.formula:INCENTIVE_DEFAULTS));
+    var cfg=Object.assign({},INCENTIVE_DEFAULTS,rawCfg);
     var job=String(row.job_code||row.jobCode||'').trim().toUpperCase();
     // Kolom Project dan catatan Project dihapus dari slip cetak.
     function num(v){if(v===null||v===undefined||v==='')return null;var n=Number(v);return Number.isFinite(n)?n:null;}
@@ -30716,28 +31674,55 @@ function renderIncentiveFormulaPage(){
     var total=calc?calc.total:(num(val(['total_amount','total','grand_total']))||0);
     var jobPosition=String(row.job_code||row.job_position||'');
     var sign=signatory||{};
-    var isFlexReimJob=(job==='HYBRID'||job==='WFA');
     var familyRaw=val(['family_trip_amount','family_compensation_amount','kompensasi_pulang_keluarga']);
     var familyVal=familyRaw===null?'':(calc?calc.familyTrip:familyRaw);
     var reimEntVal=calc?calc.reimEntertain:(val(['reimbursement_entertain_amount','entertain_amount'])===null?0:val(['reimbursement_entertain_amount','entertain_amount']));
     var reimEntObVal=calc?calc.reimEntertainOverbudget:(val(['reimbursement_entertain_over_budget_amount','entertain_over_budget_amount'])===null?0:val(['reimbursement_entertain_over_budget_amount','entertain_over_budget_amount']));
     var reimTrVal=calc?calc.reimTransport:(val(['reimbursement_transport_amount'])===null?0:val(['reimbursement_transport_amount']));
     var reimTrObVal=calc?calc.reimTransportOverbudget:(val(['reimbursement_transport_over_budget_amount','transport_over_budget_amount'])===null?0:val(['reimbursement_transport_over_budget_amount','transport_over_budget_amount']));
-    var areaRowsHtml=isFlexReimJob
-      ? rowHtml('- Area Lain',areaL.rate,areaL.count,areaL.amount,incentiveFitKeteranganTag(areaNotes('Area Lain')),'area-rate')
-      : (rowHtml('- Area 1',area1.rate,area1.count,area1.amount,incentiveFitKeteranganTag(areaNotes('Area 1')),'area-rate')+
-         rowHtml('- Area 2',area2.rate,area2.count,area2.amount,incentiveFitKeteranganTag(areaNotes('Area 2')),'area-rate')+
-         rowHtml('- Area 3',area3.rate,area3.count,area3.amount,incentiveFitKeteranganTag(areaNotes('Area 3')),'area-rate')+
-         rowHtml('- Area 4',area4.rate,area4.count,area4.amount,incentiveFitKeteranganTag(areaNotes('Area 4')),'area-rate')+
-         rowHtml('- Area Lain',areaL.rate,areaL.count,areaL.amount,incentiveFitKeteranganTag(areaNotes('Area Lain')),'area-rate'));
-    var extraTransportRowHtml=isFlexReimJob?'':rowHtml('- Subsidi ekstra transport',extraRate,extraDays,extraAmount,incentiveFitKeteranganTag(extraDetailDates),'');
-    var reimbursementRowsHtml=isFlexReimJob
-      ? (rowHtml('Reimbursement','','','','','section')+
-         rowHtml('- Entertain','','',reimEntVal,'','')+
-         rowHtml('- Entertain Over Budget','','',reimEntObVal,'','')+
-         rowHtml('- Transport','','',reimTrVal,'','')+
-         rowHtml('- Transport Over Budget','','',reimTrObVal,'',''))
-      : '';
+
+    var vis=(function(){
+      var pdfSrc=pdfRules||((typeof window!=='undefined'&&window.rhWorkRules&&typeof window.rhWorkRules.get==='function')?window.rhWorkRules.get():null);
+      if(typeof window!=='undefined'&&typeof window.rhResolveEmployeePdfComponents==='function'){
+        return window.rhResolveEmployeePdfComponents(nik,job,pdfSrc).visibilityMap;
+      }
+      var isFlexReimJob=(job==='HYBRID'||job==='WFA');
+      var baseVis={
+        meal:true,transport:true,phone:true,
+        area1:!isFlexReimJob,area2:!isFlexReimJob,area3:!isFlexReimJob,area4:!isFlexReimJob,areaLain:true,
+        familyTrip:true,picket:true,extraTransport:!isFlexReimJob,
+        reimEntertain:isFlexReimJob,reimEntertainOverbudget:isFlexReimJob,
+        reimTransport:isFlexReimJob,reimTransportOverbudget:isFlexReimJob,
+        underpayment:true
+      };
+      var ovRoot=pdfSrc&&((pdfSrc.incentivePdfComponents&&pdfSrc.incentivePdfComponents.overrides)||pdfSrc.overrides||pdfSrc);
+      var ov=ovRoot&&typeof ovRoot==='object'?(ovRoot[String(nik||'').trim().toUpperCase()]||ovRoot[nik]):null;
+      if(ov&&typeof ov==='object'){
+        Object.keys(baseVis).forEach(function(k){if(typeof ov[k]==='boolean')baseVis[k]=ov[k];});
+      }
+      return baseVis;
+    })();
+
+    var areaRowsList=[];
+    if(vis.area1)areaRowsList.push(rowHtml('- Area 1',area1.rate,area1.count,area1.amount,incentiveFitKeteranganTag(areaNotes('Area 1')),'area-rate'));
+    if(vis.area2)areaRowsList.push(rowHtml('- Area 2',area2.rate,area2.count,area2.amount,incentiveFitKeteranganTag(areaNotes('Area 2')),'area-rate'));
+    if(vis.area3)areaRowsList.push(rowHtml('- Area 3',area3.rate,area3.count,area3.amount,incentiveFitKeteranganTag(areaNotes('Area 3')),'area-rate'));
+    if(vis.area4)areaRowsList.push(rowHtml('- Area 4',area4.rate,area4.count,area4.amount,incentiveFitKeteranganTag(areaNotes('Area 4')),'area-rate'));
+    if(vis.areaLain)areaRowsList.push(rowHtml('- Area Lain',areaL.rate,areaL.count,areaL.amount,incentiveFitKeteranganTag(areaNotes('Area Lain')),'area-rate'));
+    var outsideSectionHtml=areaRowsList.length?(rowHtml('Insentif dinas luar','','','','','section')+areaRowsList.join('')):'';
+
+    var lainRowsList=[];
+    if(vis.picket)lainRowsList.push(rowHtml('- Uang piket',picketRate,picketHours,picketAmount,incentiveFitKeteranganTag(picketDetailDates),''));
+    if(vis.extraTransport)lainRowsList.push(rowHtml('- Subsidi ekstra transport',extraRate,extraDays,extraAmount,incentiveFitKeteranganTag(extraDetailDates),''));
+    var lainSectionHtml=lainRowsList.length?(rowHtml('Lain - lain','','','','','section')+lainRowsList.join('')):'';
+
+    var reimRowsList=[];
+    if(vis.reimEntertain)reimRowsList.push(rowHtml('- Entertain','','',reimEntVal,'',''));
+    if(vis.reimEntertainOverbudget)reimRowsList.push(rowHtml('- Entertain Over Budget','','',reimEntObVal,'',''));
+    if(vis.reimTransport)reimRowsList.push(rowHtml('- Transport','','',reimTrVal,'',''));
+    if(vis.reimTransportOverbudget)reimRowsList.push(rowHtml('- Transport Over Budget','','',reimTrObVal,'',''));
+    var reimbursementRowsHtml=reimRowsList.length?(rowHtml('Reimbursement','','','','','section')+reimRowsList.join('')):'';
+
     var content='<div class="rk-incentive-exact-content">'+
       '<header class="rk-incentive-exact-head"><div class="rk-incentive-exact-logo">'+incentiveLogoHtml()+'</div><div class="rk-incentive-exact-identity">'+
         '<h1>INSENTIF</h1>'+
@@ -30746,24 +31731,20 @@ function renderIncentiveFormulaPage(){
         '<div class="rk-incentive-exact-meta"><i>Kode Posisi</i><span>:&nbsp;&nbsp;&nbsp;'+escH(jobPosition)+'</span></div>'+
       '</div></header>'+
       '<table class="rk-incentive-exact-table"><colgroup><col style="width:26.4%"><col style="width:19.5%"><col style="width:10.4%"><col style="width:19.5%"><col style="width:24.2%"></colgroup><thead><tr><th>Uraian Biaya</th><th>Rupiah / hari</th><th>Jml hari atau jam</th><th>Total</th><th>Keterangan</th></tr></thead><tbody>'+
-      rowHtml('Uang makan',mealRate,mealDays,calc?calc.meal:(val(['meal_amount'])===null?0:val(['meal_amount'])),'','')+
-      rowHtml('Subsidi Transport',transportRate,transportDays,calc?calc.transport:(val(['transport_amount'])===null?0:val(['transport_amount'])),'','')+
-      rowHtml('Subsidi Pulsa',phoneRate,phoneDays,calc?calc.phone:(val(['phone_amount'])===null?0:val(['phone_amount'])),'','')+
-      rowHtml('Insentif dinas luar','','','','','section')+
-      areaRowsHtml+
-      rowHtml('Kompensasi pulang ke keluarga','','',familyVal,'','')+
-      rowHtml('Lain - lain','','','','','section')+
-      rowHtml('- Uang piket',picketRate,picketHours,picketAmount,incentiveFitKeteranganTag(picketDetailDates),'')+
-      extraTransportRowHtml+
+      (vis.meal?rowHtml('Uang makan',mealRate,mealDays,calc?calc.meal:(val(['meal_amount'])===null?0:val(['meal_amount'])),'',''):'')+
+      (vis.transport?rowHtml('Subsidi Transport',transportRate,transportDays,calc?calc.transport:(val(['transport_amount'])===null?0:val(['transport_amount'])),'',''):'')+
+      (vis.phone?rowHtml('Subsidi Pulsa',phoneRate,phoneDays,calc?calc.phone:(val(['phone_amount'])===null?0:val(['phone_amount'])),'',''):'')+
+      outsideSectionHtml+
+      (vis.familyTrip?rowHtml('Kompensasi pulang ke keluarga','','',familyVal,'',''):'')+
+      lainSectionHtml+
       reimbursementRowsHtml+
-      rowHtml('Kurang bayar bulan lalu','','',calc?calc.underpayment:(val(['underpayment_last_month_amount','kurang_bayar_bulan_lalu'])===null?0:val(['underpayment_last_month_amount','kurang_bayar_bulan_lalu'])),'','')+
+      (vis.underpayment?rowHtml('Kurang bayar bulan lalu','','',calc?calc.underpayment:(val(['underpayment_last_month_amount','kurang_bayar_bulan_lalu'])===null?0:val(['underpayment_last_month_amount','kurang_bayar_bulan_lalu'])),'',''):'')+
       '<tr class="total"><td colspan="3" class="total-label">Total</td><td class="num">'+fmt(total)+'</td><td></td></tr>'+
       '</tbody></table>'+
       '<div class="rk-incentive-exact-terbilang"><i>Terbilang :</i><span>'+escH(titleCasePrintName(terbilang(total)))+'</span></div>'+
       '<div class="rk-incentive-signature-date-grid"><div>Surabaya, '+escH(incentiveLedgerLongDate(incentiveLedgerNextDate(p&&p.to)))+'</div><div></div><div></div></div>'+
       '<div class="rk-incentive-exact-signatures"><div><span>Diajukan Oleh,</span>'+incentiveSignatureNameTag(sign.prepared_by||'','prepared')+'</div><div><span>Disetujui Oleh,</span>'+incentiveSignatureNameTag(sign.approved_by||'','approved')+'</div><div><span>Diterima Oleh,</span>'+incentiveSignatureNameTag(name,'received')+'</div></div>'+
       '</div>';
-    // Rincian tanggal insentif sudah dicetak pada kolom Keterangan di tabel utama; tidak ada tabel lampiran tambahan.
     return {slip:'<article class="rk-incentive-print-page rk-incentive-exact-page">'+content+'</article>',appendix:''};
   }
   function titleCasePrintName(value){
@@ -30826,6 +31807,7 @@ function renderIncentiveFormulaPage(){
       var selected = select.value || '';
       select.innerHTML = incentiveExclusionEmployeeOptions(selected);
       if (selected && Array.prototype.some.call(select.options, function (o) { return o.value === selected; })) select.value = selected;
+      if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects(document.getElementById('rkp-incentive-exclusions'));
     }
     if (!incentiveUI.exclusionsLoaded) {
       box.innerHTML = '<div class="rk-empty">Memuat daftar pengecualian...</div>';
@@ -31010,15 +31992,175 @@ function renderIncentiveFormulaPage(){
     loadIncentiveExclusions();
     syncEmpDirectory(false).then(paintIncentiveExclusions).catch(paintIncentiveExclusions);
   }
+  var incentivePdfSettingsUI = { selectedNik: '', saving: false };
+  function renderIncentivePdfSettingsPage() {
+    var el = document.getElementById('rkp-incentive-pdf');
+    if (!el) return;
+    var canWrite = canEditMasterData();
+    var dis = canWrite ? '' : 'disabled';
+    var build = function () {
+      var employees = empCurrentList().map(empNormalize).filter(function (x) { return x.nik; })
+        .sort(function (a, b) { return String(a.nama || '').localeCompare(String(b.nama || ''), 'id', { sensitivity: 'base' }); });
+      var empMap = Object.create(null);
+      employees.forEach(function (e) { empMap[String(e.nik).toUpperCase()] = e; });
+      if (!incentivePdfSettingsUI.selectedNik || !empMap[String(incentivePdfSettingsUI.selectedNik).toUpperCase()]) {
+        incentivePdfSettingsUI.selectedNik = employees.length ? employees[0].nik : '';
+      }
+      var selNik = String(incentivePdfSettingsUI.selectedNik || '').trim();
+      var selEmp = empMap[selNik.toUpperCase()] || {};
+      var wrRules = (window.rhWorkRules && typeof window.rhWorkRules.get === 'function') ? window.rhWorkRules.get() : null;
+      var pdfCfg = rhNormalizeIncentivePdfComponents(wrRules && wrRules.incentivePdfComponents);
+      var resolved = rhResolveEmployeePdfComponents(selNik, selEmp.jobCode || '', pdfCfg);
+      var vis = resolved.visibilityMap;
+
+      var empOpts = employees.length
+        ? employees.map(function (e) {
+            return '<option value="' + escH(e.nik) + '"' + (String(e.nik).toUpperCase() === selNik.toUpperCase() ? ' selected' : '') + '>' +
+              escH((e.nama || e.nik) + ' (' + e.nik + (e.jobCode ? ' · ' + e.jobCode : '') + ')') + '</option>';
+          }).join('')
+        : '<option value="">Daftar karyawan belum tersedia</option>';
+
+      var groups = [
+        { key: 'subsidi', title: 'Subsidi & Komponen Umum', match: function (c) { return c.group === 'subsidi' || c.group === 'family' || c.group === 'underpayment'; } },
+        { key: 'outside', title: 'Insentif Dinas Luar', match: function (c) { return c.group === 'outside'; } },
+        { key: 'lain', title: 'Lain - Lain', match: function (c) { return c.group === 'lain'; } },
+        { key: 'reimbursement', title: 'Reimbursement', match: function (c) { return c.group === 'reimbursement'; } }
+      ];
+      var checksHtml = groups.map(function (g) {
+        var items = RH_PDF_SLIP_COMPONENTS.filter(g.match).map(function (c) {
+          return '<label class="rk-pdf-comp-check"><input type="checkbox" data-pdf-comp-key="' + escH(c.key) + '" ' + (vis[c.key] ? 'checked ' : '') + dis + '> <span>' + escH(c.label) + '</span></label>';
+        }).join('');
+        return '<div class="rk-pdf-comp-group"><h4>' + escH(g.title) + '</h4><div class="rk-pdf-comp-checks">' + items + '</div></div>';
+      }).join('');
+
+      var customNiks = Object.keys(pdfCfg.overrides || {}).sort();
+      var summaryRows = customNiks.map(function (nk) {
+        var emp = empMap[nk] || {};
+        var res = rhResolveEmployeePdfComponents(nk, emp.jobCode || '', pdfCfg);
+        var activeCount = RH_PDF_SLIP_COMPONENTS.filter(function (c) { return !!res.visibilityMap[c.key]; }).length;
+        return '<tr>' +
+          '<td><b>' + escH(emp.nama || nk) + '</b><br><small>' + escH(nk) + '</small></td>' +
+          '<td>' + escH(emp.jobCode || '—') + '</td>' +
+          '<td><span class="rk-pill info">' + activeCount + ' / ' + RH_PDF_SLIP_COMPONENTS.length + ' komponen tampil</span></td>' +
+          '<td style="white-space:nowrap">' +
+            '<button type="button" class="rk-mini ghost" data-pdf-ov-edit="' + escH(nk) + '">Pilih</button> ' +
+            (canWrite ? '<button type="button" class="rk-mini danger" data-pdf-ov-reset="' + escH(nk) + '">Reset Default</button>' : '') +
+          '</td>' +
+        '</tr>';
+      }).join('');
+
+      el.innerHTML =
+        '<div class="rk-formula-intro"><div><h2>Komponen Slip PDF per Karyawan</h2></div><div class="rk-formula-role-pill">' + (canWrite ? 'MODE UBAH' : 'MODE LIHAT') + '</div></div>' +
+        '<section class="rk-card rk-formula-card">' +
+          '<div class="rk-formula-card-head">' +
+            '<div><h3>Pilih Karyawan &amp; Komponen Slip</h3></div>' +
+            '<span class="rk-pill ' + (resolved.customized ? 'warn' : 'info') + '" id="rkPdfCompStatus">' + (resolved.customized ? 'Kustomisasi Aktif' : ('Default (' + escH(selEmp.jobCode || 'Reguler') + ')')) + '</span>' +
+          '</div>' +
+          '<div class="rk-incentive-grid">' +
+            '<label>Karyawan<select class="rk-in" id="rkPdfCompEmployee" data-rh-searchable-select="1">' + empOpts + '</select></label>' +
+            '<label>Kode Jabatan<input class="rk-in" readonly value="' + escH((selEmp.jobCode || '—') + (selEmp.branch ? ' · ' + selEmp.branch : '')) + '"></label>' +
+          '</div>' +
+          '<div class="rk-pdf-comp-grid" id="rkPdfCompChecksWrap">' + checksHtml + '</div>' +
+          '<div class="rk-toolbar" style="margin-top:14px">' +
+            '<button type="button" class="rk-btn ghost" id="rkPdfCompSelectAll" ' + dis + '>Tampilkan Semua</button>' +
+            '<button type="button" class="rk-btn ghost" id="rkPdfCompResetEmp" ' + dis + '>Kembalikan Default</button>' +
+            '<span style="flex:1"></span>' +
+            '<div id="rkPdfCompNote" class="rk-incentive-note"></div>' +
+            '<button type="button" class="rk-btn" id="rkPdfCompSave" ' + dis + '>' + (incentivePdfSettingsUI.saving ? 'Menyimpan…' : 'Simpan Komponen Slip') + '</button>' +
+          '</div>' +
+        '</section>' +
+        '<section class="rk-card rk-formula-card" style="margin-top:12px">' +
+          '<div class="rk-formula-card-head"><div><h3>Daftar Karyawan dengan Pengaturan Kustom</h3></div><span class="rk-pill">' + customNiks.length + ' karyawan</span></div>' +
+          '<div class="rk-table-search-bar"><input type="search" id="rkPdfCompSearch" class="rk-in rk-table-search-in" placeholder="Cari nama, ID karyawan, kode jabatan…"></div>' +
+          '<div class="rk-table-wrap"><table class="rk-table" id="rkPdfCompTable"><thead><tr><th>Karyawan</th><th>Kode Jabatan</th><th>Komponen Aktif</th><th>Aksi</th></tr></thead><tbody>' +
+          (summaryRows || '<tr><td colspan="4"><div class="rk-empty">Semua karyawan menggunakan tampilan default slip PDF.</div></td></tr>') +
+          '</tbody></table></div>' +
+        '</section>';
+
+      rhAttachTableSearch('rkPdfCompSearch', function () { return document.getElementById('rkPdfCompTable'); });
+      var empSel = document.getElementById('rkPdfCompEmployee');
+      if (empSel) {
+        empSel.addEventListener('change', function () {
+          incentivePdfSettingsUI.selectedNik = this.value || '';
+          renderIncentivePdfSettingsPage();
+        });
+      }
+      var selAllBtn = document.getElementById('rkPdfCompSelectAll');
+      if (selAllBtn) {
+        selAllBtn.addEventListener('click', function () {
+          Array.prototype.forEach.call(el.querySelectorAll('[data-pdf-comp-key]'), function (cb) { cb.checked = true; });
+        });
+      }
+      var saveEmployeePdfConfig = async function (nextOverrides) {
+        if (!canEditMasterData()) { rkToast('Akun ini tidak memiliki izin.'); return; }
+        incentivePdfSettingsUI.saving = true;
+        renderIncentivePdfSettingsPage();
+        try {
+          var cur = (window.rhWorkRules && typeof window.rhWorkRules.get === 'function') ? window.rhWorkRules.get() : {};
+          var res = await window.rhWorkRules.save(Object.assign({}, cur, { incentivePdfComponents: { overrides: nextOverrides } }));
+          rkToast(res && res.remoteSynced ? 'Komponen Slip PDF tersimpan.' : 'Tersimpan lokal (gagal sinkron ke server).');
+        } catch (err) {
+          rkToast('Gagal menyimpan: ' + (err && err.message || err));
+        } finally {
+          incentivePdfSettingsUI.saving = false;
+          renderIncentivePdfSettingsPage();
+        }
+      };
+      var resetEmpBtn = document.getElementById('rkPdfCompResetEmp');
+      if (resetEmpBtn) {
+        resetEmpBtn.addEventListener('click', function () {
+          if (!selNik) return;
+          var nextOv = Object.assign({}, pdfCfg.overrides);
+          delete nextOv[selNik.toUpperCase()];
+          saveEmployeePdfConfig(nextOv);
+        });
+      }
+      var saveBtn = document.getElementById('rkPdfCompSave');
+      if (saveBtn) {
+        saveBtn.addEventListener('click', function () {
+          if (!selNik) { rkToast('Pilih karyawan terlebih dahulu.'); return; }
+          var map = {};
+          Array.prototype.forEach.call(el.querySelectorAll('[data-pdf-comp-key]'), function (cb) {
+            map[cb.getAttribute('data-pdf-comp-key')] = !!cb.checked;
+          });
+          var nextOv = Object.assign({}, pdfCfg.overrides);
+          nextOv[selNik.toUpperCase()] = map;
+          saveEmployeePdfConfig(nextOv);
+        });
+      }
+      var tbl = document.getElementById('rkPdfCompTable');
+      if (tbl) {
+        tbl.addEventListener('click', function (ev) {
+          var edit = ev.target && ev.target.closest ? ev.target.closest('[data-pdf-ov-edit]') : null;
+          if (edit) {
+            incentivePdfSettingsUI.selectedNik = edit.getAttribute('data-pdf-ov-edit') || '';
+            renderIncentivePdfSettingsPage();
+            return;
+          }
+          var rst = ev.target && ev.target.closest ? ev.target.closest('[data-pdf-ov-reset]') : null;
+          if (rst) {
+            var targetNik = String(rst.getAttribute('data-pdf-ov-reset') || '').toUpperCase();
+            var nextOv = Object.assign({}, pdfCfg.overrides);
+            delete nextOv[targetNik];
+            saveEmployeePdfConfig(nextOv);
+          }
+        });
+      }
+      if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects(el);
+    };
+    if (empUI.fullList && empUI.fullList.length) build();
+    else syncEmpDirectory(false).then(build).catch(build);
+  }
   function setIncentiveSettingsTab(tab) {
-    tab = ['formula','exclusions','reimbursement'].indexOf(tab)>=0 ? tab : 'signatories';
-    var names = ['signatories','exclusions','formula','reimbursement'];
+    tab = ['formula','exclusions','pdf','reimbursement'].indexOf(tab)>=0 ? tab : 'signatories';
+    var names = ['signatories','exclusions','formula','pdf','reimbursement'];
     names.forEach(function(name){
       var panel=document.getElementById('rkp-incentive-'+name);
       var button=document.querySelector('#rkp-incentive-settings [data-incentive-settings-tab="'+name+'"]');
       if(panel)panel.style.display=name===tab?'':'none';
       if(button){button.classList.toggle('on',name===tab);button.setAttribute('aria-selected',name===tab?'true':'false');}
     });
+    if(tab==='pdf')renderIncentivePdfSettingsPage();
   }
   function renderIncentiveSettingsPage(){
     var root=document.getElementById('rkp-incentive-settings');if(!root)return;
@@ -31035,6 +32177,7 @@ function renderIncentiveFormulaPage(){
     renderIncentiveSignatoriesPage();
     renderIncentiveExclusionsPage();
     renderIncentiveFormulaPage();
+    renderIncentivePdfSettingsPage();
     renderIncentiveLimitsPage();
     setIncentiveSettingsTab(root.dataset.activeTab||'signatories');
   }
@@ -31071,6 +32214,7 @@ function renderIncentiveFormulaPage(){
       monthSelect.addEventListener('change',updateSelectedPayrollPeriod);
       yearSelect.addEventListener('change',updateSelectedPayrollPeriod);
       var select=document.getElementById('rkIncEmpNik');select.value=incentiveUI.employeeNik||'ALL';select.addEventListener('change',function(){incentiveUI.employeeNik=this.value||'ALL';loadIncentiveEmployeeRecap(false);});
+      if(typeof window.rhRefreshAllSearchableSelects==='function')window.rhRefreshAllSearchableSelects(el);
       document.getElementById('rkIncEmpReload').addEventListener('click',function(){loadIncentiveEmployeeRecap(true);});
       document.getElementById('rkIncEmpPrint').addEventListener('click',printIncentiveEmployeeRecap);
       document.getElementById('rkIncEmpPrintRekap').addEventListener('click',printIncentiveEmployeeLedger);
@@ -31443,6 +32587,9 @@ function renderIncentiveFormulaPage(){
     try{
       var root=await rpcOptional('hr_get_incentive_signatories',{});root=root&&(root.signatories||root.data||root);
       if(!root)throw new Error('Konfigurasi Setting Dokumen Insentif backend tidak tersedia.');
+      var latestPdfRules = (window.rhWorkRules && typeof window.rhWorkRules.load === 'function')
+        ? await window.rhWorkRules.load(false).catch(function(){return window.rhWorkRules.get();})
+        : (typeof RH_WORK_RULES !== 'undefined' ? RH_WORK_RULES : null);
       var globalCfg=root.global||root.default||{};
       incentiveUI.signatures.prepared=globalCfg.prepared_by||globalCfg.prepared||'';
       incentiveUI.signatures.approved=globalCfg.approved_by||globalCfg.approved||'';
@@ -31454,7 +32601,7 @@ function renderIncentiveFormulaPage(){
         for(var i=0;i<rows.length;i++){
           var row=rows[i],sign=incentiveEmployeeSignatory(root,String(row.employee_id||row.nik||''));
           if(!sign)throw new Error('Setting Diajukan Oleh atau penyetuju belum lengkap untuk '+(row.nama||row.employee_id||'karyawan')+'.');
-          items.push(incentiveEmployeePrintPages(row,p,data.formula,sign));
+          items.push(incentiveEmployeePrintPages(row,p,data.formula,sign,latestPdfRules));
         }
       }
       var hostClassName='rk-incentive-print-host '+(mode==='ledger'?'rk-incentive-print-ledger':'rk-incentive-print-slip');
@@ -32186,6 +33333,7 @@ function renderIncentiveFormulaPage(){
       var rEl = document.getElementById('rkIncAuditPeriodRange');
       var nEl = document.getElementById('rkIncAuditNik');
       if (nEl) nEl.value = incentiveAuditUI.employeeNik || 'ALL';
+      if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects(el);
       function syncPeriodAndLoad() {
         incentiveAuditUI.period = String((yEl && yEl.value) || pYear) + '-' + String((mEl && mEl.value) || pMonth).padStart(2, '0');
         if (rEl) rEl.value = rhPeriodRangeText(incentiveAuditUI.period);
@@ -34734,7 +35882,7 @@ function renderIncentiveFormulaPage(){
 </script>
 
 
-<style id="rh-login-layout-refinement-desktop">
+<style id="rh-login-layout-refinement-desktop" data-rh-app="1">
 @media (min-width: 1024px) {
   #s-login .login-card.rh-lg-split {
     grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr) !important;
@@ -34799,7 +35947,7 @@ function renderIncentiveFormulaPage(){
 </style>
 
 
-<style id="rh-dashboard-records-cache-refinement-v2">
+<style id="rh-dashboard-records-cache-refinement-v2" data-rh-app="1">
 @media (min-width: 1024px) {
   @keyframes rkDashRevealV2 { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes rkDashValueV2 { from { opacity: .2; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -34908,7 +36056,7 @@ function renderIncentiveFormulaPage(){
 }
 </style>
 
-<style id="rh-employee-record-ui-polish-v4">
+<style id="rh-employee-record-ui-polish-v4" data-rh-app="1">
 @media (min-width: 1024px) {
   body.rh-desk-on .rk-emp-related-avatar { width: 38px; height: 38px; overflow: hidden; border-radius: 50%; }
   body.rh-desk-on .rk-emp-related-avatar.large { width: 48px; height: 48px; }
@@ -34927,7 +36075,7 @@ function renderIncentiveFormulaPage(){
 }
 @media (prefers-reduced-motion: reduce) { body.rh-desk-on .rk-gender-svg, body.rh-desk-on .rk-gender-arc { animation: none !important; } }
 </style>
-<style id="rh-employee-record-print-fix-v4">
+<style id="rh-employee-record-print-fix-v4" data-rh-app="1">
 /* Independent print layout: all required sheet rules are declared here instead of relying on a desktop viewport query. */
 @page { size: A4 portrait; margin: 7mm; }
 @media print {
@@ -34980,7 +36128,7 @@ function renderIncentiveFormulaPage(){
 </style>
 
 
-<style id="rh-desk-corrections-v6-final">
+<style id="rh-desk-corrections-v6-final" data-rh-app="1">
 @media (min-width: 1024px) {
   body.rh-desk-on .rk-gender-svg { transform-origin: 50% 50%; }
   body.rh-desk-on .rk-gender-arc { stroke-dasharray: 0 100; animation: rkGenderSweepV5 1.05s cubic-bezier(.22,.72,.24,1) var(--rk-gender-delay,0s) forwards; }
@@ -35007,7 +36155,7 @@ function renderIncentiveFormulaPage(){
 </style>
 
 
-<style id="rh-desktop-dashboard-timeoff-interactions-v7">
+<style id="rh-desktop-dashboard-timeoff-interactions-v7" data-rh-app="1">
 @media (min-width:1024px) {
   body.rh-desk-on .rk-g5 { grid-template-columns:repeat(5,minmax(0,1fr)); }
   body.rh-desk-on .rk-stat-clickable { cursor:pointer; transition:border-color .15s ease, background-color .15s ease; }
@@ -35082,7 +36230,7 @@ function renderIncentiveFormulaPage(){
 </style>
 
 
-<style id="rh-desktop-notification-cache-timeoff-v8">
+<style id="rh-desktop-notification-cache-timeoff-v8" data-rh-app="1">
 @media (min-width:1024px) {
   body.rh-desk-on #rkNotifToggle {
     position:relative; width:42px; height:42px; border-radius:12px;
@@ -35105,7 +36253,7 @@ function renderIncentiveFormulaPage(){
 </style>
 
 
-<style id="rh-attendance-dashboard-v9-css">
+<style id="rh-attendance-dashboard-v9-css" data-rh-app="1">
 @media (min-width:1024px) {
   body.rh-desk-on [data-rk-dash-action="inout"],
   body.rh-desk-on [data-rk-dash-action="attention"] {
@@ -35173,7 +36321,7 @@ function renderIncentiveFormulaPage(){
 </style>
 
 
-<style id="rh-attendance-v10-desktop-css">
+<style id="rh-attendance-v10-desktop-css" data-rh-app="1">
 @media (min-width:1024px) {
  body.rh-desk-on .rk-att-summary-table { min-width: 1450px; }
  body.rh-desk-on .rk-att-summary-table td, body.rh-desk-on .rk-att-summary-table th { white-space: nowrap; }
@@ -35199,7 +36347,7 @@ function renderIncentiveFormulaPage(){
 </style>
 
 
-<style id="rh-dashboard-chart-height-tune-v13-3-2">
+<style id="rh-dashboard-chart-height-tune-v13-3-2" data-rh-app="1">
 /* Segmen 1 minor refinement: slightly extend dashboard chart cards and chart plotting area, while matching chart labels to the leadership reference.
    CSS-only override; avoids touching data, chart logic, navigation, or other modules. */
 @media (min-width: 1024px) {
@@ -35230,7 +36378,7 @@ function renderIncentiveFormulaPage(){
 </style>
 
 
-<style id="rh-v13-4-1-profile-reference-colors">
+<style id="rh-v13-4-1-profile-reference-colors" data-rh-app="1">
 /* Segment 2: align employee profile and directory colors with the supplied HRMS Mitra reference. */
 @media (min-width: 1024px) {
   body.rh-desk-on .rk-employee-directory th {
@@ -35285,7 +36433,7 @@ function renderIncentiveFormulaPage(){
 </style>
 
 
-<style id="rh-reholz-profile-palette-and-pfile-print-v1">
+<style id="rh-reholz-profile-palette-and-pfile-print-v1" data-rh-app="1">
 /* Keep the approved profile layout and typography; restore ReHolz's green palette. */
 @media (min-width: 1024px) {
   body.rh-desk-on .rk-mitra-profile-sidebar { background:#F4F8F5!important; border-right-color:#DCE7DE!important; }
@@ -35336,7 +36484,7 @@ function renderIncentiveFormulaPage(){
 </style>
 
 
-<style id="rh-attendance-xlsx-typography">
+<style id="rh-attendance-xlsx-typography" data-rh-app="1">
 #rhDesk .rk-att-monitor-table,
 #rhDesk .rk-att-summary-table,
 #rhDesk .rk-att-monitor-table th,
@@ -35362,7 +36510,7 @@ function renderIncentiveFormulaPage(){
 }
 </style>
 
-<style id="rh-segment4-timeoff-recap">
+<style id="rh-segment4-timeoff-recap" data-rh-app="1">
 @media (min-width:1024px) {
   body.rh-desk-on .rk-timeoff-toolbar { margin-bottom:14px; }
   body.rh-desk-on .rk-timeoff-toolbar select { min-width:130px; }
@@ -35456,7 +36604,7 @@ body.rh-desk-on .rk-cuti-inline-preview.rk-cuti-preview-loaded { background:#F4F
 </style>
 
 
-<style id="rh-timeoff-reference-clean-layout-v13-6-3">
+<style id="rh-timeoff-reference-clean-layout-v13-6-3" data-rh-app="1">
 @media (min-width:1024px) {
   body.rh-desk-on .rk-cuti-detail-modal {
     font-family: Calibri, Arial, sans-serif;
@@ -35787,7 +36935,7 @@ body.rh-desk-on .rk-cuti-inline-preview.rk-cuti-preview-loaded { background:#F4F
 </style>
 
 
-<style id="rh-v13-7-3-all-tables-frozen-header">
+<style id="rh-v13-7-3-all-tables-frozen-header" data-rh-app="1">
 .rk-table-wrap,
 .rk-manage-table-wrap {
   overflow: auto !important;
@@ -35817,7 +36965,7 @@ body.rh-desk-on .rk-cuti-inline-preview.rk-cuti-preview-loaded { background:#F4F
 </style>
 
 
-<style id="rh-v13-8-approval-actions">
+<style id="rh-v13-8-approval-actions" data-rh-app="1">
 /* One approval vocabulary and color meaning across mobile and desktop. */
 .det-actions button.btn-blue,
 .det-actions button.btn-blue:hover,
@@ -35846,7 +36994,7 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
 </style>
 
 
-<style id="rh-v13-8-2-desktop-attendance-approval">
+<style id="rh-v13-8-2-desktop-attendance-approval" data-rh-app="1">
 @media (min-width:1024px) {
   body.rh-desk-on .rk-att-approval-shade { position:fixed; inset:0; z-index:1500; display:none; align-items:center; justify-content:center; padding:22px; background:rgba(19,35,27,.48); backdrop-filter:blur(3px); }
   body.rh-desk-on .rk-att-approval-shade.on { display:flex; animation:rkModalShadeIn .16s ease-out; }
@@ -35896,14 +37044,14 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
 </style>
 
 
-<style id="rh-v13-8-2-mobile-attendance-approval-buttons">
+<style id="rh-v13-8-2-mobile-attendance-approval-buttons" data-rh-app="1">
 .det-actions .btn-att-approve{background:#16804A!important;border-color:#16804A!important;color:#fff!important}
 .det-actions .btn-att-reject{background:#C93636!important;border-color:#C93636!important;color:#fff!important}
 .det-actions .btn-att-approve:disabled,.det-actions .btn-att-reject:disabled{opacity:.62;cursor:wait}
 </style>
 
 
-<style id="rh-hris-complaint-fixes-v1">
+<style id="rh-hris-complaint-fixes-v1" data-rh-app="1">
 @media (min-width:1024px) {
   body.rh-desk-on .rk-emp-photo-editor { display:flex; align-items:center; gap:16px; padding:12px; border:1px solid #DCE7DE; border-radius:12px; background:#F8FBF9; }
   body.rh-desk-on .rk-emp-photo-editor .rk-emp-related-avatar.large { width:72px; height:72px; flex:0 0 72px; }
@@ -35918,7 +37066,7 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
 </style>
 
 
-<style id="rh-v13-8-3-notification-feedback-css">
+<style id="rh-v13-8-3-notification-feedback-css" data-rh-app="1">
   #toast, #rkToast { transition: opacity .18s ease, transform .18s ease, background-color .18s ease; }
   #toast[data-tone="success"], #rkToast[data-tone="success"] { background:#087A4B !important; color:#fff !important; box-shadow:0 8px 24px rgba(0,92,52,.25) !important; }
   #toast[data-tone="error"], #rkToast[data-tone="error"] { background:#9C352B !important; color:#fff !important; box-shadow:0 8px 24px rgba(121,39,31,.25) !important; }
@@ -35944,7 +37092,7 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
   @media (prefers-reduced-motion:reduce) { #toast,#rkToast { transition:none!important; } }
 </style>
 
-<style id="rh-logo-placement-correction-20261106-v2">
+<style id="rh-logo-placement-correction-20261106-v2" data-rh-app="1">
 /* Logo correction: use the actual artwork without a rounded helper tile. */
 #s-login .rh-login-logo-wrap,#s-login .rh-lg-brand .rh-lg-logo{padding:0!important;margin-left:0!important;margin-right:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;line-height:0!important}
 #s-login .rh-login-logo-wrap img,#s-login .rh-lg-brand .rh-lg-logo img{display:block!important;width:100%!important;height:auto!important;object-fit:contain;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
@@ -35953,14 +37101,14 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
 @media(max-width:1023px){.reholz-logo-att{width:110px!important}.shift-logo-hero{width:175px!important;max-width:85%!important}}
 </style>
 
-<style id="rh-logo-no-helper-mobile-20261106">
+<style id="rh-logo-no-helper-mobile-20261106" data-rh-app="1">
 /* Mobile HR console sits on a light surface: use green artwork directly, without a tile. */
 .rk-brand .rk-logo{width:118px!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;line-height:0!important}
 .rk-brand .rk-logo img{display:block!important;width:100%!important;height:auto!important;object-fit:contain;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 </style>
 
 
-<style id="rh-mobile-login-compact-original-geometry-20261106">
+<style id="rh-mobile-login-compact-original-geometry-20261106" data-rh-app="1">
 /* Mobile login restored to the original compact proportions: max card 388px, logo 185px. */
 @media (max-width: 1023.98px) {
   #s-login {
@@ -36023,7 +37171,7 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
 </style>
 
 
-<style id="rh-v14-6-4-clean-settings-and-print">
+<style id="rh-v14-6-4-clean-settings-and-print" data-rh-app="1">
 /* Neutral info/status treatments across mobile and desktop; warnings remain readable without repeating yellow badges. */
 .rk-note,.rk-incentive-note{background:#F5F8F6!important;border:1px solid #DDE8E0!important;border-left:2px solid #B7CCBE!important;color:#53665B!important;border-radius:8px!important;padding:8px 10px!important;box-shadow:none!important;}
 .rk-pill.warn{background:#F3F5F3!important;color:#66746B!important;border:1px solid #E1E8E2!important;box-shadow:none!important;}
@@ -36069,7 +37217,7 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
 </style>
 
 
-<style id="rh-v14-6-4-mobile-reimbursement-clean">
+<style id="rh-v14-6-4-mobile-reimbursement-clean" data-rh-app="1">
 .reimbursement-summary-single{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;margin:0 0 12px!important;}
 .reimbursement-summary-single .reimbursement-balance{width:100%!important;min-width:0!important;}
 .reimbursement-summary-single .reimbursement-period{display:block!important;margin-top:5px!important;font-size:11px!important;color:#65736B!important;font-weight:400!important;}
@@ -36077,7 +37225,7 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
 #rhReimbursementOverNote,#rhReimbursementConfirmShade{display:none!important;}
 </style>
 
-<style id="rh-v14-6-5-mobile-timeoff-attachment">
+<style id="rh-v14-6-5-mobile-timeoff-attachment" data-rh-app="1">
 .rh-mobile-file-preview{box-sizing:border-box;width:100%;min-height:48px;padding:8px;border:1px solid var(--line,#dce6df);border-radius:10px;background:#fff;overflow:hidden}
 .rh-mobile-file-message{padding:12px;color:var(--txt-muted,#65736b);font-size:12px;line-height:1.45;text-align:center}
 .rh-cuti-evidence-hero{padding:12px 16px;background:#F5F8F5;border-bottom:1px solid #E2EAE4}
@@ -36088,7 +37236,7 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
 #cdetFileOpen{font-size:12px}
 </style>
 
-<style id="rh-stage2-reimbursement-unified-detail-v58">
+<style id="rh-stage2-reimbursement-unified-detail-v58" data-rh-app="1">
 .rh-reim-approval-detail{width:100%;background:#fff;color:var(--txt,#1e2b23);}
 .rh-reim-evidence-hero{position:relative;display:flex;align-items:center;justify-content:center;min-height:160px;max-height:280px;overflow:hidden;background:#E8F1EB;border-bottom:1px solid #E2EAE4;}
 .rh-reim-evidence-hero.is-compact{min-height:0;height:auto;max-height:none;padding:12px 16px;}
@@ -36138,7 +37286,7 @@ body:not(.rh-desk-on) .rh-reim-evidence-hero.is-compact{display:none!important;}
 }
 @media(prefers-reduced-motion:reduce){.rh-reim-actions button{transition:none!important;}}
 </style>
-<style id="rh-stage2-desktop-approval-layout-v59">
+<style id="rh-stage2-desktop-approval-layout-v59" data-rh-app="1">
 /* Stage 2 visual consistency: the desktop approval dialogs share the established
    attachment-left / request-details-right layout. Mobile detail flows are untouched. */
 @media (min-width:1024px) {
@@ -36288,7 +37436,7 @@ body:not(.rh-desk-on) .rh-reim-evidence-hero.is-compact{display:none!important;}
   .rh-reim-approval-detail { display:block; }
 }
 </style>
-<style id="rh-stage2-approval-consistency-v62">
+<style id="rh-stage2-approval-consistency-v62" data-rh-app="1">
 /* Final Stage 2 corrections: common timeline direction, common decision controls,
    and a stable two-part attendance evidence column. */
 @media (min-width:1024px) {
@@ -36482,7 +37630,7 @@ body:not(.rh-desk-on) .rh-reim-evidence-hero.is-compact{display:none!important;}
 }
 </style>
 
-<style id="rh-stage2-attendance-popup-proportions-v63">
+<style id="rh-stage2-attendance-popup-proportions-v63" data-rh-app="1">
 /* Attendance approval now uses the same desktop popup footprint as Reimbursement.
    The two-part map/photo column is preserved; only the outer dialog and internal
    spacing are normalized so neither column stretches the popup out of proportion. */
@@ -36650,7 +37798,7 @@ body:not(.rh-desk-on) .rh-reim-evidence-hero.is-compact{display:none!important;}
 </style>
 
 
-<style id="rh-v14-7-18-reimbursement-responsive-ui">
+<style id="rh-v14-7-18-reimbursement-responsive-ui" data-rh-app="1">
 /* Reimbursement UI: one shared form and data flow, responsive composition by viewport. */
 #reimbursementApp{box-sizing:border-box;min-width:0;}
 #reimbursementApp .reimbursement-balance{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:18px;}
@@ -36763,7 +37911,7 @@ body:not(.rh-desk-on) .rh-reim-evidence-hero.is-compact{display:none!important;}
 @media (prefers-reduced-motion:reduce){#reimbursementApp *{transition:none!important;}}
 </style>
 
-<style id="rh-v14-9-3-ui-enhancements">
+<style id="rh-v14-9-3-ui-enhancements" data-rh-app="1">
 /* Offline PWA banner & mobile outside-area interaction fix */
 .rh-offline-banner {
   position: fixed;
@@ -38031,5 +39179,53 @@ body.rh-desk-on .rk-cuti-inline-preview.is-pdf .rh-pdf-fallback-frame { height: 
 .rh-manage-att-preview { margin-bottom: 12px; border: 1px solid #DDE8E0; border-radius: 12px; background: #F7FAF8; overflow: hidden; }
 .rh-manage-att-preview.is-pdf .rh-pdf-pages { max-height: 360px; }
 .rh-manage-att-img { display: block; max-width: 100%; max-height: 320px; margin: 10px auto; border-radius: 8px; object-fit: contain; }
+/* Segmen 28: Searchable Employee Dropdown, Flexible Incentive Component Eligibility & Per-Employee PDF Slip Settings */
+.rh-sselect { position: relative; display: block; width: 100%; min-width: 0; }
+.rh-sselect-native { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important; white-space: nowrap !important; border: 0 !important; opacity: 0 !important; pointer-events: none !important; }
+.rh-sselect-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 8px 11px; border: 1px solid #C8D9CE; border-radius: 10px; background: #FFFFFF; color: #1E2B23; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.rh-sselect-btn:hover:not(:disabled) { border-color: #007850; }
+.rh-sselect-btn:focus-visible { outline: none; border-color: #007850; box-shadow: 0 0 0 3px rgba(0, 120, 80, .14); }
+.rh-sselect-btn:disabled { background: #F1F5F2; color: #7C8D82; cursor: not-allowed; }
+.rh-sselect-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rh-sselect-caret { flex: 0 0 auto; font-size: 10px; color: #5E6E63; transition: transform .15s; }
+.rh-sselect-btn[aria-expanded="true"] .rh-sselect-caret { transform: rotate(180deg); }
+.rh-sselect-popover { position: fixed; z-index: 99999; display: flex; flex-direction: column; background: #FFFFFF; border: 1px solid #BFD5C6; border-radius: 12px; box-shadow: 0 14px 36px rgba(0, 56, 36, .18); overflow: hidden; }
+.rh-sselect-search-wrap { padding: 8px; border-bottom: 1px solid #E4EEE7; background: #F7FBF8; }
+.rh-sselect-search { width: 100%; height: 34px; padding: 6px 10px; border: 1px solid #C5D8CB; border-radius: 8px; background: #FFFFFF; color: #1E2B23; font-size: 13px; }
+.rh-sselect-search:focus { outline: none; border-color: #007850; box-shadow: 0 0 0 2px rgba(0, 120, 80, .14); }
+.rh-sselect-list { max-height: 250px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px; }
+.rh-sselect-opt { display: block; width: 100%; padding: 8px 10px; border-radius: 8px; border: 0; background: transparent; color: #1E2B23; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.rh-sselect-opt:hover:not(:disabled) { background: #EDF6F0; color: #004C33; }
+.rh-sselect-opt.on { background: #DFF1E6; color: #004C33; font-weight: 700; }
+.rh-sselect-opt:disabled { opacity: .48; cursor: not-allowed; }
+.rh-sselect-empty { padding: 14px 10px; text-align: center; font-size: 12.5px; color: #6B7C71; }
+.rk-flex-comp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.rk-flex-comp-card { border: 1px solid #DCE8DF; border-radius: 14px; padding: 14px; background: #FAFDFB; display: flex; flex-direction: column; gap: 10px; }
+.rk-flex-comp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rk-flex-comp-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rk-flex-comp-title strong { font-size: 14px; color: #173325; }
+.rk-flex-comp-sum { font-size: 12px; color: #4E6457; }
+.rk-flex-enable { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: #00553A; cursor: pointer; white-space: nowrap; }
+.rk-flex-mode-row { display: flex; gap: 8px; }
+.rk-flex-mode-sel { font-size: 13px; }
+.rk-flex-check-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.rk-flex-check { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border: 1px solid #D5E3D9; border-radius: 8px; background: #FFFFFF; font-size: 12px; color: #1E2B23; cursor: pointer; }
+.rk-flex-subrow { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px dashed #DDE8E0; }
+.rk-flex-sublabel { font-size: 11.5px; font-weight: 700; color: #4A6053; }
+.rk-flex-emp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 6px; border-top: 1px dashed #DDE8E0; }
+.rk-flex-emp-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rk-flex-emp-pick { min-width: 0; }
+.rk-flex-chips { display: flex; flex-wrap: wrap; gap: 5px; min-height: 24px; }
+.rk-flex-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; background: #E7F3EB; border: 1px solid #C5DFCD; color: #004C33; font-size: 11.5px; font-weight: 600; max-width: 100%; }
+.rk-flex-chip-del { border: 0; background: none; color: #9C2F2F; font-weight: 800; font-size: 13px; line-height: 1; padding: 0 2px; cursor: pointer; }
+.rk-flex-chip-empty { font-size: 12px; color: #7C8D82; }
+.rk-pdf-comp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.rk-pdf-comp-group { border: 1px solid #DCE8DF; border-radius: 12px; padding: 12px; background: #FAFDFB; }
+.rk-pdf-comp-group h4 { margin: 0 0 10px; font-size: 13px; font-weight: 750; color: #173325; }
+.rk-pdf-comp-checks { display: flex; flex-direction: column; gap: 7px; }
+.rk-pdf-comp-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #1E2B23; cursor: pointer; }
+@media (max-width: 980px) {
+  .rk-flex-comp-grid, .rk-flex-emp-grid, .rk-pdf-comp-grid { grid-template-columns: 1fr; }
+}
 </style>
 </body></html>

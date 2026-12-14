@@ -72,12 +72,12 @@ test('HTML inline scripts and service worker parse without syntax errors', () =>
   }, 'sw.js syntax error');
 });
 
-test('PWA Service Worker & index.html release/cache versions match v14.20.0-backend-push / v98', () => {
-  assert.match(swJs, /RH_SW_RELEASE\s*=\s*'v98-backend-push-notif'/);
-  assert.match(swJs, /RH_SHELL_CACHE\s*=\s*'rehholz-app-shell-v98'/);
-  assert.match(swJs, /RH_EXPECTED_HTML_RELEASE\s*=\s*'v14\.20\.0-backend-push'/);
-  assert.match(indexHtml, /<meta\s+name="reholz-release"\s+content="v14\.20\.0-backend-push">/);
-  assert.match(indexHtml, /sw\.js\?v=98/);
+test('PWA Service Worker & index.html release/cache versions match v14.21.0-flex-incentive / v99', () => {
+  assert.match(swJs, /RH_SW_RELEASE\s*=\s*'v99-flex-incentive-pwa'/);
+  assert.match(swJs, /RH_SHELL_CACHE\s*=\s*'rehholz-app-shell-v99'/);
+  assert.match(swJs, /RH_EXPECTED_HTML_RELEASE\s*=\s*'v14\.21\.0-flex-incentive'/);
+  assert.match(indexHtml, /<meta\s+name="reholz-release"\s+content="v14\.21\.0-flex-incentive">/);
+  assert.match(indexHtml, /sw\.js\?v=99/);
 });
 
 test('Legacy client-side 10:00 WIB notification timers and Web Audio chime code are completely removed', () => {
@@ -1696,13 +1696,18 @@ test('Segmen 26: Inline PDF canvas viewer and content-signature PWA auto-update 
   while ((bm = blockRe.exec(indexHtml)) !== null) {
     matchedBlocks.push(bm[2] || '');
   }
-  assert.ok(matchedBlocks.length >= 8, 'Expected >=8 tagged app script/style blocks for content signature');
+  assert.ok(matchedBlocks.length >= 65, 'Expected all inline <script> and <style> blocks to carry data-rh-app="1" for content fingerprinting');
+
+  const untaggedHtmlStyles = indexHtml.split('\n').filter((line) => /^<style\b(?![^>]*\bdata-rh-app=["']1["'])/i.test(line));
+  assert.equal(untaggedHtmlStyles.length, 0, 'Every top-level HTML <style> tag must carry data-rh-app="1"');
+  const untaggedInlineScripts = indexHtml.split('\n').filter((line) => /^<script\b(?![^>]*\bsrc=)(?![^>]*\bdata-rh-app=["']1["'])/i.test(line));
+  assert.equal(untaggedInlineScripts.length, 0, 'Every inline <script> tag must carry data-rh-app="1"');
 
   const sigCtx = loadSlice(
     'function rhHashBlockListSignature(',
     'function rhParseAttendanceAdjustmentMeta(',
     {
-      RH_HTML_RELEASE: 'v14.20.0-backend-push',
+      RH_HTML_RELEASE: 'v14.21.0-flex-incentive',
       document: {
         readyState: 'complete',
         querySelectorAll: () => matchedBlocks.map((textContent) => ({ textContent }))
@@ -1711,10 +1716,10 @@ test('Segmen 26: Inline PDF canvas viewer and content-signature PWA auto-update 
   );
   const remoteSig = sigCtx.rhExtractHtmlAppSignature(indexHtml);
   const liveSig = sigCtx.rhGetCurrentDocumentAppSignature();
-  assert.ok(remoteSig.startsWith('v14.20.0-backend-push~'));
+  assert.ok(remoteSig.startsWith('v14.21.0-flex-incentive~'));
   assert.equal(liveSig, remoteSig, 'Live document signature must match raw index.html signature byte-for-byte');
   assert.equal(
-    sigCtx.rhShouldAutoReloadUpdate('v14.20.0-backend-push', 'v14.20.0-backend-push', '', false, liveSig, remoteSig),
+    sigCtx.rhShouldAutoReloadUpdate('v14.21.0-flex-incentive', 'v14.21.0-flex-incentive', '', false, liveSig, remoteSig),
     false
   );
 
@@ -1722,15 +1727,23 @@ test('Segmen 26: Inline PDF canvas viewer and content-signature PWA auto-update 
   const modifiedSig = sigCtx.rhExtractHtmlAppSignature(modifiedHtml);
   assert.notEqual(modifiedSig, liveSig);
   assert.equal(
-    sigCtx.rhShouldAutoReloadUpdate('v14.20.0-backend-push', 'v14.20.0-backend-push', '', false, liveSig, modifiedSig),
+    sigCtx.rhShouldAutoReloadUpdate('v14.21.0-flex-incentive', 'v14.21.0-flex-incentive', '', false, liveSig, modifiedSig),
+    true
+  );
+  // Even a 1-character CSS tweak inside any style block changes the signature & triggers auto-update
+  const cssTweakedHtml = indexHtml.replace('min-height: 40px;', 'min-height: 41px;');
+  const cssTweakedSig = sigCtx.rhExtractHtmlAppSignature(cssTweakedHtml);
+  assert.notEqual(cssTweakedSig, liveSig);
+  assert.equal(
+    sigCtx.rhShouldAutoReloadUpdate('v14.21.0-flex-incentive', 'v14.21.0-flex-incentive', '', false, liveSig, cssTweakedSig),
     true
   );
   assert.equal(
-    sigCtx.rhShouldAutoReloadUpdate('v14.20.0-backend-push', 'v14.20.0-backend-push', '', true, liveSig, modifiedSig),
+    sigCtx.rhShouldAutoReloadUpdate('v14.21.0-flex-incentive', 'v14.21.0-flex-incentive', '', true, liveSig, modifiedSig),
     false
   );
   assert.equal(
-    sigCtx.rhShouldAutoReloadUpdate('v14.20.0-backend-push', 'v14.20.0-backend-push', modifiedSig, false, liveSig, modifiedSig),
+    sigCtx.rhShouldAutoReloadUpdate('v14.21.0-flex-incentive', 'v14.21.0-flex-incentive', modifiedSig, false, liveSig, modifiedSig),
     false
   );
 
@@ -1947,5 +1960,179 @@ test('Segmen 27: Reimbursement 9-col print, Hybrid/WFA vs non-Hybrid/WFA PDF sli
   assert.match(absenDetSlice, /is-single-map/);
   assert.match(absenDetSlice, /else\s*\{\s*hero = '';\s*\}/);
   assert.equal(absenDetSlice.includes('Foto bukti tidak tersedia.'), false);
+});
+
+test('Segmen 28: Flexible PDF slip components, global searchable employee dropdowns, decoupled incentive rules, active KPI, & PWA no-store sync hold', () => {
+  // 1. Backend SQL migration 20261219 & server no-store headers
+  const migSql = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261219_flexible_incentive_rules_and_pdf_settings.sql'),
+    'utf8'
+  );
+  assert.match(migSql, /rh_inc_component_eligible/);
+  assert.match(migSql, /hris_incentive_calculate/);
+  assert.match(migSql, /hr_get_my_reimbursement_balance/);
+  assert.match(migSql, /hr_submit_reimbursement_request/);
+  assert.match(migSql, /hr_get_reimbursement_recap/);
+  assert.match(migSql, /process_reimbursement_approval/);
+  assert.match(migSql, /20261219_flexible_incentive_rules_and_pdf_settings/);
+
+  const serverJs = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+  assert.match(serverJs, /no-cache, no-store, must-revalidate/);
+
+  // 2. Pure helpers: Active Employee filter, Searchable Select filter, Component Eligibility, & PDF Slip resolution
+  const pureCtx = loadSlice(
+    'var RH_STANDARD_AREAS = [',
+    'window.rhFilterSearchSelectOptions = rhFilterSearchSelectOptions;'
+  );
+
+  const sampleStaff = [
+    { nik: 'RH01', nama: 'Andi Aktif', status_akun: 'AKTIF' },
+    { nik: 'RH02', nama: 'Budi Resign', status_akun: 'NONAKTIF' },
+    { nik: 'RH03', nama: 'Cici Keluar', status_akun: 'AKTIF', deactivated_at: '2026-12-01' },
+    { nik: 'RH04', nama: 'Dina Aktif', statusAkun: 'AKTIF' }
+  ];
+  const activeOnly = sampleStaff.filter(pureCtx.rhIsActiveEmployee);
+  assert.deepEqual(activeOnly.map((e) => e.nik), ['RH01', 'RH04']);
+  assert.match(indexHtml, /statCard\('g',\s*'Total Karyawan Aktif',\s*activeList\.length/);
+
+  const sOpts = [
+    { value: '', label: 'Pilih karyawan…' },
+    { value: 'RH01', label: 'Andi Wijaya (RH01 · STAFF)' },
+    { value: 'RH02', label: 'Budi Santoso (RH02 · PM)' }
+  ];
+  assert.deepEqual(pureCtx.rhFilterSearchSelectOptions(sOpts, 'budi').map((o) => o.value), ['RH02']);
+  assert.deepEqual(pureCtx.rhFilterSearchSelectOptions(sOpts, 'rh01').map((o) => o.value), ['RH01']);
+  assert.deepEqual(pureCtx.rhFilterSearchSelectOptions(sOpts, '').map((o) => o.value), ['', 'RH01', 'RH02']);
+
+  for (const selId of [
+    'ctDelegate', 'admKaryawan', 'kAtasan', 'rkDelDelegator', 'rkDelDelegate',
+    'rkManageEmployee', 'rkAdjustEmployee', 'rkToAdjustEmployee', 'rkToAdjustDelegate',
+    'rkReimAdjustEmployee', 'edManager', 'rkAttLiveEmpFilter', 'rkTorDelegate', 'rkPfNik',
+    'rkSigScope', 'rkSigPreparedBy', 'rkSigApprovedBy', 'rkSigRecapPreparedBy',
+    'rkSigRecapApprovedBy', 'rkIncExclusionEmployee', 'rkIncEmpNik', 'rkUnderpaymentNik',
+    'rkIncAuditNik', 'rkPdfCompEmployee'
+  ]) {
+    assert.ok(indexHtml.includes("'" + selId + "'"), `Expected searchable employee select ID ${selId}`);
+  }
+
+  // 3. Decoupled Aturan Baku vs Recipient Eligibility + Audit/Reimbursement parity
+  const defaultRules = pureCtx.rhDefaultIncentiveComponentRules();
+  assert.equal(pureCtx.rhResolveIncentiveComponentEligible('MEAL', { job_code: 'HYBRID' }, defaultRules).eligible, false);
+  assert.equal(pureCtx.rhResolveIncentiveComponentEligible('MEAL', { job_code: 'STAFF' }, defaultRules).eligible, true);
+  assert.equal(pureCtx.rhResolveIncentiveComponentEligible('REIMBURSEMENT', { job_code: 'HYBRID' }, defaultRules).eligible, true);
+  assert.equal(pureCtx.rhResolveIncentiveComponentEligible('REIMBURSEMENT', { job_code: 'STAFF' }, defaultRules).eligible, false);
+
+  const customRules = pureCtx.rhNormalizeIncentiveComponentRules({
+    MEAL: {
+      mode: 'ALL_EXCEPT',
+      jobCodes: ['WFA'],
+      includeEmployees: ['RH10'],
+      excludeEmployees: ['RH20'],
+      saturdayJobCodes: ['SS', 'SM', 'PM', 'STAFF']
+    },
+    REIMBURSEMENT: {
+      mode: 'ONLY_SELECTED',
+      jobCodes: ['HYBRID', 'WFA', 'STAFF'],
+      includeEmployees: ['RH30']
+    }
+  });
+  assert.equal(pureCtx.rhResolveIncentiveComponentEligible('MEAL', { employee_id: 'RH10', job_code: 'HYBRID' }, customRules).eligible, true);
+  assert.equal(pureCtx.rhResolveIncentiveComponentEligible('MEAL', { employee_id: 'RH20', job_code: 'STAFF' }, customRules).eligible, false);
+  assert.equal(pureCtx.rhResolveIncentiveComponentEligible('REIMBURSEMENT', { employee_id: 'RH25', job_code: 'STAFF' }, customRules).eligible, true);
+  assert.equal(pureCtx.rhResolveIncentiveComponentEligible('REIMBURSEMENT', { employee_id: 'RH30', job_code: 'PM' }, customRules).eligible, true);
+  assert.equal(pureCtx.rhReimbursementCanSubmitUser({ nik: 'RH25', role: 'KARYAWAN', employee: { jobCode: 'STAFF' } }, { incentiveComponentRules: customRules }), true);
+
+  // Synced calculation & audit under custom Saturday rule
+  const satStaffRow = {
+    employee_id: 'RH40', nama: 'Eko Staff', job_code: 'STAFF',
+    meal_days: 1, meal_amount: 25000, transport_days: 1, transport_amount: 20000,
+    phone_days: 1, phone_amount: 5000, total_amount: 50000,
+    details: [{ date: '2026-12-12', attendance_code: 'H', area: 'Kantor', clock_in: '08:00', punctuality_status: 'ON_TIME', meal_eligible: true, transport_eligible: true, phone_eligible: true, meal_amount: 25000, transport_amount: 20000, phone_amount: 5000 }]
+  };
+  const customCalc = pureCtx.rhComputeIncentiveRowTotals(satStaffRow, {
+    meal_other: 25000, transport_daily: 20000, phone_daily: 5000,
+    eligibility: { meal_saturday_only_field_leads: true }
+  }, customRules);
+  assert.equal(customCalc.meal, 25000);
+  assert.equal(customCalc.total, 50000);
+  const customAudit = pureCtx.rhBuildIncentiveAuditView([satStaffRow], 'ALL', '', {
+    meal_other: 25000, transport_daily: 20000, phone_daily: 5000,
+    eligibility: { meal_saturday_only_field_leads: true },
+    component_rules: customRules
+  });
+  assert.equal(customAudit.summaryRows[0].compValues.MEAL, 25000);
+  assert.equal(customAudit.kpis.diffAmount, 0);
+
+  // 4. Per-Employee PDF Slip Component Settings (hides disabled items & empty headers, keeps payable Total exact)
+  const pdfCfg = pureCtx.rhNormalizeIncentivePdfComponents({
+    overrides: {
+      RH12: {
+        meal: true, transport: true, phone: false,
+        area1: false, area2: false, area3: false, area4: false, areaLain: false,
+        familyTrip: false, picket: false, extraTransport: false,
+        reimEntertain: true, reimEntertainOverbudget: false, reimTransport: false, reimTransportOverbudget: false,
+        underpayment: false
+      }
+    }
+  });
+  const resPdf = pureCtx.rhResolveEmployeePdfComponents('RH12', 'PM', pdfCfg);
+  assert.equal(resPdf.customized, true);
+  assert.equal(resPdf.visibilityMap.reimEntertain, true);
+  assert.equal(resPdf.visibilityMap.area1, false);
+
+  const slipCtx = loadSlice(
+    'function incentiveEmployeePrintPages(',
+    'var INCENTIVE_EXCLUSION_COMPONENTS =',
+    {
+      INCENTIVE_EXCLUSION_COMPONENTS: [],
+      INCENTIVE_DEFAULTS: {
+        meal_ob: 15000, meal_other: 25000, transport_daily: 20000, phone_daily: 5000,
+        piket_hourly_rate: 15000, extra_transport_pm_pasuruan: 15000,
+        outside_rates: {
+          'AREA 1': { PM: 10000, HYBRID: 10000, WFA: 10000 },
+          'AREA 2': { PM: 20000, HYBRID: 20000, WFA: 20000 },
+          'AREA 3': { PM: 30000, HYBRID: 30000, WFA: 30000 },
+          'AREA 4': { PM: 40000, HYBRID: 40000, WFA: 40000 },
+          'AREA LAIN': { PM: 50000, HYBRID: 50000, WFA: 50000 }
+        }
+      },
+      incentiveUI: {},
+      escH: (s) => String(s == null ? '' : s),
+      rhComputeIncentiveRowTotals: pureCtx.rhComputeIncentiveRowTotals,
+      rhNormalizeIncentivePdfComponents: pureCtx.rhNormalizeIncentivePdfComponents,
+      rhResolveEmployeePdfComponents: pureCtx.rhResolveEmployeePdfComponents,
+      rhNormalizeAreaDisplay: (v) => String(v || ''),
+      rhResolveStandardAttendanceCode: (d) => String((d && d.attendance_code) || ''),
+      rhFormatSlipShortDate: (iso) => String(iso || ''),
+      rhFormatPeriodRangeDmy: (f, t) => f + ' - ' + t,
+      incentiveLogoHtml: () => '<img alt="logo">',
+      incentiveFitKeteranganTag: (s) => String(s || ''),
+      incentiveLedgerLongDate: (d) => String(d || ''),
+      incentiveLedgerNextDate: (d) => String(d || ''),
+      incentiveSignatureNameTag: (n) => '<b>' + String(n || '') + '</b>'
+    }
+  );
+  const customPmSlip = slipCtx.incentiveEmployeePrintPages(
+    {
+      employee_id: 'RH12', nama: 'Dedi PM', job_code: 'PM',
+      meal_days: 10, transport_days: 10, phone_days: 10,
+      meal_amount: 250000, transport_amount: 200000, phone_amount: 50000,
+      area_1_amount: 10000, area_lain_amount: 50000, extra_transport_amount: 15000,
+      reimbursement_entertain_amount: 125000, total_amount: 700000, details: []
+    },
+    { from: '2026-11-21', to: '2026-12-20' },
+    { component_rules: pureCtx.rhNormalizeIncentiveComponentRules({ REIMBURSEMENT: { mode: 'ONLY_SELECTED', jobCodes: ['HYBRID', 'WFA'], includeEmployees: ['RH12'] } }) },
+    { prepared_by: 'Admin', approved_by: 'Direktur' },
+    pdfCfg
+  ).slip;
+  assert.equal(customPmSlip.includes('Uang makan'), true);
+  assert.equal(customPmSlip.includes('Subsidi Transport'), true);
+  assert.equal(customPmSlip.includes('Subsidi Pulsa'), false);
+  assert.equal(customPmSlip.includes('Insentif dinas luar'), false);
+  assert.equal(customPmSlip.includes('Lain - lain'), false);
+  assert.equal(customPmSlip.includes('Reimbursement'), true);
+  assert.equal(customPmSlip.includes('- Entertain'), true);
+  assert.equal(customPmSlip.includes('- Transport'), false);
+  assert.equal(customPmSlip.includes('700,000'), true);
 });
 

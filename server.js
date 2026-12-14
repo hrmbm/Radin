@@ -857,7 +857,9 @@ app.use(express.static(__dirname, {
   setHeaders(res, filePath) {
     const base = path.basename(filePath);
     if (base === 'sw.js' || base === 'index.html' || base === 'manifest.webmanifest') {
-      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
     }
     if (base === 'manifest.webmanifest') {
       res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
@@ -866,6 +868,9 @@ app.use(express.static(__dirname, {
 }));
 
 app.get('*', (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
