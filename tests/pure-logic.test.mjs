@@ -72,13 +72,13 @@ test('HTML inline scripts and service worker parse without syntax errors', () =>
   }, 'sw.js syntax error');
 });
 
-test('PWA Service Worker & index.html release/cache versions match v14.21.1-flex-incentive / v100', () => {
-  assert.match(swJs, /RH_SW_RELEASE\s*=\s*'v100-flex-incentive-pwa'/);
-  assert.match(swJs, /RH_SHELL_CACHE\s*=\s*'rehholz-app-shell-v100'/);
-  assert.match(swJs, /RH_EXPECTED_HTML_RELEASE\s*=\s*'v14\.21\.1-flex-incentive'/);
-  assert.match(indexHtml, /<meta\s+name="reholz-release"\s+content="v14\.21\.1-flex-incentive">/);
-  assert.match(indexHtml, /<meta\s+name="app-release"\s+content="v14\.21\.1-flex-incentive">/);
-  assert.match(indexHtml, /sw\.js\?v=100/);
+test('PWA Service Worker & index.html release/cache versions match v14.22.0-reim-identity-mobile-superadmin / v101', () => {
+  assert.match(swJs, /RH_SW_RELEASE\s*=\s*'v101-reim-identity-mobile-superadmin-pwa'/);
+  assert.match(swJs, /RH_SHELL_CACHE\s*=\s*'rehholz-app-shell-v101'/);
+  assert.match(swJs, /RH_EXPECTED_HTML_RELEASE\s*=\s*'v14\.22\.0-reim-identity-mobile-superadmin'/);
+  assert.match(indexHtml, /<meta\s+name="reholz-release"\s+content="v14\.22\.0-reim-identity-mobile-superadmin">/);
+  assert.match(indexHtml, /<meta\s+name="app-release"\s+content="v14\.22\.0-reim-identity-mobile-superadmin">/);
+  assert.match(indexHtml, /sw\.js\?v=101/);
 });
 
 test('Legacy client-side 10:00 WIB notification timers and Web Audio chime code are completely removed', () => {
@@ -1708,7 +1708,7 @@ test('Segmen 26: Inline PDF canvas viewer and content-signature PWA auto-update 
     'function rhHashBlockListSignature(',
     'function rhParseAttendanceAdjustmentMeta(',
     {
-      RH_HTML_RELEASE: 'v14.21.1-flex-incentive',
+      RH_HTML_RELEASE: 'v14.22.0-reim-identity-mobile-superadmin',
       document: {
         readyState: 'complete',
         querySelectorAll: () => matchedBlocks.map((textContent) => ({ textContent }))
@@ -1717,10 +1717,10 @@ test('Segmen 26: Inline PDF canvas viewer and content-signature PWA auto-update 
   );
   const remoteSig = sigCtx.rhExtractHtmlAppSignature(indexHtml);
   const liveSig = sigCtx.rhGetCurrentDocumentAppSignature();
-  assert.ok(remoteSig.startsWith('v14.21.1-flex-incentive~'));
+  assert.ok(remoteSig.startsWith('v14.22.0-reim-identity-mobile-superadmin~'));
   assert.equal(liveSig, remoteSig, 'Live document signature must match raw index.html signature byte-for-byte');
   assert.equal(
-    sigCtx.rhShouldAutoReloadUpdate('v14.21.1-flex-incentive', 'v14.21.1-flex-incentive', '', false, liveSig, remoteSig),
+    sigCtx.rhShouldAutoReloadUpdate('v14.22.0-reim-identity-mobile-superadmin', 'v14.22.0-reim-identity-mobile-superadmin', '', false, liveSig, remoteSig),
     false
   );
 
@@ -1728,7 +1728,7 @@ test('Segmen 26: Inline PDF canvas viewer and content-signature PWA auto-update 
   const modifiedSig = sigCtx.rhExtractHtmlAppSignature(modifiedHtml);
   assert.notEqual(modifiedSig, liveSig);
   assert.equal(
-    sigCtx.rhShouldAutoReloadUpdate('v14.21.1-flex-incentive', 'v14.21.1-flex-incentive', '', false, liveSig, modifiedSig),
+    sigCtx.rhShouldAutoReloadUpdate('v14.22.0-reim-identity-mobile-superadmin', 'v14.22.0-reim-identity-mobile-superadmin', '', false, liveSig, modifiedSig),
     true
   );
   // Even a 1-character CSS tweak inside any style block changes the signature & triggers auto-update
@@ -1736,15 +1736,15 @@ test('Segmen 26: Inline PDF canvas viewer and content-signature PWA auto-update 
   const cssTweakedSig = sigCtx.rhExtractHtmlAppSignature(cssTweakedHtml);
   assert.notEqual(cssTweakedSig, liveSig);
   assert.equal(
-    sigCtx.rhShouldAutoReloadUpdate('v14.21.1-flex-incentive', 'v14.21.1-flex-incentive', '', false, liveSig, cssTweakedSig),
+    sigCtx.rhShouldAutoReloadUpdate('v14.22.0-reim-identity-mobile-superadmin', 'v14.22.0-reim-identity-mobile-superadmin', '', false, liveSig, cssTweakedSig),
     true
   );
   assert.equal(
-    sigCtx.rhShouldAutoReloadUpdate('v14.21.1-flex-incentive', 'v14.21.1-flex-incentive', '', true, liveSig, modifiedSig),
+    sigCtx.rhShouldAutoReloadUpdate('v14.22.0-reim-identity-mobile-superadmin', 'v14.22.0-reim-identity-mobile-superadmin', '', true, liveSig, modifiedSig),
     false
   );
   assert.equal(
-    sigCtx.rhShouldAutoReloadUpdate('v14.21.1-flex-incentive', 'v14.21.1-flex-incentive', modifiedSig, false, liveSig, modifiedSig),
+    sigCtx.rhShouldAutoReloadUpdate('v14.22.0-reim-identity-mobile-superadmin', 'v14.22.0-reim-identity-mobile-superadmin', modifiedSig, false, liveSig, modifiedSig),
     false
   );
 
@@ -2598,5 +2598,200 @@ test('Setting Insentif > Formula checkboxes, component eligibility rules, and re
   assert.equal(ctx.formulaComponentRulesState().MEAL.mode, 'ALL_EXCEPT');
   assert.equal(rootEl._walk([]).find((el) => el.id === 'rkFormulaMealOnTime').checked, true);
 });
+
+test('Segmen 30: Reimbursement requester identity/photo consistency, mobile Superadmin /dashboard route, and CSS isolation hold', () => {
+  // 1. Live SQL migration contains all 6 updated RPCs with requester identity & photo versions
+  const sql30 = fs.readFileSync(
+    path.join(ROOT, 'database/migrations/20261220_reimbursement_identity_and_photo_consistency.sql'),
+    'utf8'
+  );
+  [
+    'hr_get_my_reimbursement_requests',
+    'admin_get_reimbursement_records',
+    'hr_get_pending_reimbursement_approvals',
+    'rh_get_pending_cancellation_approvals',
+    'hr_get_reimbursement_recap',
+    'hr_get_pending_reimbursement_tracking',
+    'rh_inc_component_eligible',
+    'face_photo_ver',
+    'facePhotoVer',
+    'approval_line_name',
+    'manager_approver_name',
+    'hr_approver_name',
+    '20261220_reimbursement_identity_and_photo_consistency'
+  ].forEach((token) => {
+    assert.ok(sql30.includes(token), `SQL migration missing expected symbol: ${token}`);
+  });
+
+  // 2. Dashboard entrypoint, Express routing, SW navigation, and viewport preservation
+  const dashHtml = fs.readFileSync(path.join(ROOT, 'dashboard/index.html'), 'utf8');
+  const serverJs = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+  const expectedViewport = 'width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content';
+  assert.ok(indexHtml.includes(expectedViewport), 'index.html viewport meta must stay intact');
+  assert.ok(dashHtml.includes(expectedViewport), 'dashboard/index.html viewport meta must match exactly');
+  assert.match(dashHtml, /rh_dashboard_route/);
+  assert.match(dashHtml, /\.\.\/\?rh_dashboard=1/);
+  assert.match(serverJs, /\/dashboard/);
+  assert.match(serverJs, /no-cache, no-store, must-revalidate/);
+  assert.match(swJs, /function isDashboardNavigation\(/);
+  assert.match(swJs, /isDashboardNavigation\(request\.url\)/);
+
+  // 3. Reimbursement identity/photo enrichment helpers (User + Approver, non-bleeding preferSelf guard)
+  const faceStart = indexHtml.indexOf('function faceVerOf(nik)');
+  const faceEnd = indexHtml.indexOf('function applyUiConfig(', faceStart);
+  assert.ok(faceStart > 0 && faceEnd > faceStart);
+  const faceVerCode = indexHtml.slice(faceStart, faceEnd);
+
+  const enrichStart = indexHtml.indexOf('function rhLookupEmployeeByNik(nik)');
+  const enrichEnd = indexHtml.indexOf('var RH_REIMBURSEMENT_STATE =', enrichStart);
+  assert.ok(enrichStart > 0 && enrichEnd > enrichStart);
+  const enrichCode = indexHtml.slice(enrichStart, enrichEnd);
+
+  const detailStart = indexHtml.indexOf('function reimbursementStatusPresentation(');
+  const detailEnd = indexHtml.indexOf('window.buildReimbursementApprovalDetail=buildReimbursementApprovalDetail;', detailStart);
+  assert.ok(detailStart > 0 && detailEnd > detailStart);
+  const detailCode = indexHtml.slice(detailStart, detailEnd);
+
+  const ctx = {
+    window: null,
+    S: {
+      user: {
+        nik: 'ST 250101',
+        nama: 'SUPERADMIN UTAMA',
+        role: 'SUPERADMIN',
+        employee: { nik: 'ST 250101', job_code: 'SUPERADMIN', branch: 'PUSAT', facePhotoVer: 4 }
+      },
+      myDescriptorVer: 4
+    },
+    DATA: {
+      empList: [
+        { employee_id: 'ST 260803', nama: 'CITRA DEVI AFRINAL', job_code: 'HYBRID', branch: 'PUSAT', approval_line_id: 'SPV01', face_photo_ver: 2 },
+        { employee_id: 'SPV01', nama: 'FLORENCIA IRENA', job_code: 'SUPERVISOR', branch: 'PUSAT', face_photo_ver: 3 }
+      ],
+      karList: [],
+      team: [],
+      faceVer: { 'ST 260803': 2, 'SPV01': 3 }
+    },
+    rhFormatDateTimeDmy: (v, opts) => (v ? String(v) : (opts && opts.fallback) || '—'),
+    rhNormalizeCancelState: () => ({
+      isCancelled: false,
+      isCancelPending: false,
+      isCancelPendingAtasan: false,
+      isCancelPendingHr: false,
+      isCancelRequested: false,
+      cancelStatus: '',
+      cancelReason: '',
+      cancelAtasanNote: '',
+      cancelHrNote: ''
+    }),
+    reimbursementAttachmentPath: () => '',
+    rhCanDirectCancelReimbursement: () => false,
+    rhCanRequestCancelReimbursement: () => false,
+    tlItem: (tone, label, sub) => `<div class="tl-item ${tone}"><b>${label}</b><small>${sub || ''}</small></div>`,
+    esc: (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+    initials: (n) => {
+      const p = String(n || '').trim().split(/\s+/).filter(Boolean);
+      return p.length >= 2 ? (p[0][0] + p[1][0]).toUpperCase() : (p[0] ? p[0].slice(0, 2).toUpperCase() : 'R');
+    },
+    faceWrap: (nik, nama, ver) => ` data-facenik="${nik}" data-facename="${nama}" data-facever="${ver || 0}"`,
+    avaInner: (nik, nama) => String(nama || '').slice(0, 2).toUpperCase(),
+    tglID: (s) => String(s || '—'),
+    reimbursementMoney: (v) => 'Rp ' + Number(v || 0).toLocaleString('id-ID'),
+    console,
+    Math,
+    Number,
+    String,
+    Array,
+    Object
+  };
+  ctx.window = ctx;
+  vm.runInNewContext(faceVerCode + '\n' + enrichCode + '\n' + detailCode, ctx);
+
+  // Case-insensitive faceVer lookup
+  assert.equal(ctx.faceVerOf('st 260803'), 2);
+  assert.equal(ctx.rhResolveFaceVer('st 260803', 0), 2);
+
+  // User own row missing employee metadata (e.g. legacy payload) -> enriched via preferSelf: true
+  ctx.S.user = {
+    nik: 'ST 260803',
+    nama: 'CITRA DEVI AFRINAL',
+    role: 'KARYAWAN',
+    employee: { nik: 'ST 260803', job_code: 'HYBRID', branch: 'PUSAT', facePhotoVer: 2 }
+  };
+  ctx.S.myDescriptorVer = 2;
+  const enrichedOwn = ctx.rhEnrichReimbursementRow(
+    { id: 'RMB-48285CDE1D8B4DF19919', employee_name: 'Karyawan', request_date: '2026-12-11', status: 'DITOLAK_ATASAN' },
+    { preferSelf: true }
+  );
+  assert.equal(enrichedOwn.employee_id, 'ST 260803');
+  assert.equal(enrichedOwn.employee_name, 'CITRA DEVI AFRINAL');
+  assert.equal(enrichedOwn.face_photo_ver, 2);
+
+  // Approver viewing another employee's row with preferSelf: false -> never bleeds S.user!
+  ctx.S.user = {
+    nik: 'ST 250101',
+    nama: 'SUPERADMIN UTAMA',
+    role: 'SUPERADMIN',
+    employee: { nik: 'ST 250101', facePhotoVer: 4 }
+  };
+  ctx.S.myDescriptorVer = 4;
+  const enrichedOther = ctx.rhEnrichReimbursementRow(
+    { id: 'RMB-48285CDE1D8B4DF19919', employee_id: 'st 260803', status: 'PENDING_HR', manager_approval_by: 'spv01', manager_approval_at: '2026-12-11T10:00:00Z' },
+    { preferSelf: false }
+  );
+  assert.equal(enrichedOther.employee_id, 'ST 260803');
+  assert.equal(enrichedOther.employee_name, 'CITRA DEVI AFRINAL');
+  assert.equal(enrichedOther.manager_approver_name, 'FLORENCIA IRENA');
+  assert.equal(enrichedOther.face_photo_ver, 2);
+
+  // Unknown external row with preferSelf: false -> never bleeds S.user!
+  const unknownRow = ctx.rhEnrichReimbursementRow({ id: 'RMB-X', category: 'TRANSPORT', amount: 50000 }, { preferSelf: false });
+  assert.equal(unknownRow.employee_id || '', '');
+  assert.equal(unknownRow.employee_name || '', '');
+
+  // Rendered detail HTML displays real requester identity, NIK, face avatar attrs, and timeline name (no Karyawan / K fallback)
+  const detailHtml = ctx.buildReimbursementApprovalDetail(
+    {
+      id: 'RMB-48285CDE1D8B4DF19919',
+      employee_id: 'ST 260803',
+      employee_name: 'Karyawan',
+      category: 'TRANSPORT',
+      request_date: '2026-12-11',
+      amount: 63600,
+      over_budget_amount: 0,
+      note: 'Meeting dengan client',
+      status: 'DITOLAK_ATASAN',
+      manager_note: 'Rp. 15.700',
+      created_at: '2026-12-11T21:44:00Z'
+    },
+    'RMB-48285CDE1D8B4DF19919',
+    false
+  );
+  assert.ok(detailHtml.includes('CITRA DEVI AFRINAL'));
+  assert.ok(detailHtml.includes('ST 260803'));
+  assert.ok(detailHtml.includes('data-facenik="ST 260803"'));
+  assert.ok(detailHtml.includes('data-facever="2"'));
+  assert.ok(detailHtml.includes('Diajukan oleh CITRA DEVI AFRINAL'));
+  assert.ok(!detailHtml.includes('Diajukan oleh Karyawan'));
+
+  // 4. Mobile Superadmin /dashboard controller, drawer DOM, and strict CSS isolation
+  assert.match(indexHtml, /id="rkSideBackdrop"/);
+  assert.match(indexHtml, /id="rkMenuToggle"/);
+  assert.match(indexHtml, /function rhIsDashboardRouteActive\(/);
+  assert.match(indexHtml, /function setMobileDeskDrawer\(/);
+  assert.match(indexHtml, /Akses dashboard khusus Superadmin\./);
+  assert.match(indexHtml, /id="rh-mobile-superadmin-dashboard-css"/);
+  assert.ok(indexHtml.includes('body:not(.rh-mobile-desk) #rkDashActionShade'));
+  assert.ok(indexHtml.includes('body:not(.rh-mobile-desk) #rkAttPhotoShade'));
+  assert.ok(indexHtml.includes('body:not(.rh-mobile-desk) #rkAttApprovalShade'));
+
+  // No un-scoped .rk-pill / .rk-mini rules left without body.rh-desk-on in the main desktop console block
+  const deskCssIdx = indexHtml.indexOf('/* ---------- Konsol HR/Admin (desktop saja) ---------- */');
+  const deskCssEnd = indexHtml.indexOf('<div id="rhDesk"', deskCssIdx);
+  const deskCssSlice = indexHtml.slice(deskCssIdx, deskCssEnd);
+  assert.ok(!/^\s*\.rk-(?:pill|mini|btn|top|side|main)\b/m.test(deskCssSlice), 'Console CSS rules must remain scoped under body.rh-desk-on');
+});
+
+
 
 

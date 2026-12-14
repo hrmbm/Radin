@@ -1,12 +1,12 @@
-/* ReHolz HRIS Service Worker v100.
- * Backend-driven 10:00 WIB Approver Push + Flexible Incentive/PDF Slip + PWA App Shell caching.
+/* ReHolz HRIS Service Worker v101.
+ * Backend-driven 10:00 WIB Approver Push + Reimbursement Identity & Mobile Superadmin /dashboard + PWA App Shell caching.
  * Release compatibility is checked only with the reholz-release marker inside the HTML.
  */
 'use strict';
 
-const RH_SW_RELEASE = 'v100-flex-incentive-pwa';
-const RH_EXPECTED_HTML_RELEASE = 'v14.21.1-flex-incentive';
-const RH_SHELL_CACHE = 'rehholz-app-shell-v100';
+const RH_SW_RELEASE = 'v101-reim-identity-mobile-superadmin-pwa';
+const RH_EXPECTED_HTML_RELEASE = 'v14.22.0-reim-identity-mobile-superadmin';
+const RH_SHELL_CACHE = 'rehholz-app-shell-v101';
 const RH_ASSET_CACHE = 'reholz-app-assets-v3';
 const RH_CDN_CACHE = 'reholz-cdn-libs-v1';
 const RH_ASSET_URLS = [
@@ -36,12 +36,21 @@ async function applySwAppBadge(count) {
   } catch (_) {}
 }
 
+function isDashboardNavigation(urlValue) {
+  try {
+    const u = new URL(urlValue);
+    if (u.origin !== RH_SCOPE_URL.origin || !u.pathname.startsWith(RH_SCOPE_URL.pathname)) return false;
+    const leaf = u.pathname.slice(RH_SCOPE_URL.pathname.length).replace(/^\//, '').toLowerCase();
+    return leaf === 'dashboard' || leaf === 'dashboard/' || leaf === 'dashboard/index.html';
+  } catch (_) { return false; }
+}
+
 function isAppNavigation(urlValue) {
   try {
     const u = new URL(urlValue);
     if (u.origin !== RH_SCOPE_URL.origin || !u.pathname.startsWith(RH_SCOPE_URL.pathname)) return false;
-    const leaf = u.pathname.slice(RH_SCOPE_URL.pathname.length).replace(/^\//, '');
-    return leaf === '' || leaf.toLowerCase() === 'index.html';
+    const leaf = u.pathname.slice(RH_SCOPE_URL.pathname.length).replace(/^\//, '').toLowerCase();
+    return leaf === '' || leaf === 'index.html' || isDashboardNavigation(urlValue);
   } catch (_) { return false; }
 }
 
@@ -174,6 +183,7 @@ self.addEventListener('activate', event => {
         current.searchParams.forEach((value, key) => {
           if (key !== '__reh_force_update') target.searchParams.set(key, value);
         });
+        if (isDashboardNavigation(client.url)) target.searchParams.set('rh_dashboard', '1');
         target.searchParams.set('__reh_force_update', RH_SW_RELEASE);
         client.navigate(target.href).catch(() => {});
       } catch (_) {}
@@ -303,6 +313,20 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (request.mode !== 'navigate' || !isAppNavigation(request.url)) return;
+  if (isDashboardNavigation(request.url)) {
+    event.respondWith((async () => {
+      const reqUrl = new URL(request.url);
+      const target = new URL(RH_CANONICAL_APP_URL.href);
+      reqUrl.searchParams.forEach((value, key) => {
+        target.searchParams.set(key, value);
+      });
+      target.searchParams.set('rh_dashboard', '1');
+      if (reqUrl.hash) target.hash = reqUrl.hash;
+      const html = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"><title>ReHolz HRIS Dashboard</title><script>try{sessionStorage.setItem("rh_dashboard_route","1")}catch(_){}location.replace(' + JSON.stringify(target.href) + ');</script>';
+      return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }, status: 200 });
+    })());
+    return;
+  }
   event.respondWith((async () => {
     try {
       // Always resolve the app from the scope directory. GitHub Pages maps ./ to index.html.

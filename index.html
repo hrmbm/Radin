@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head>
-<meta name="reholz-release" content="v14.21.1-flex-incentive">
+<meta name="reholz-release" content="v14.22.0-reim-identity-mobile-superadmin">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="preconnect" href="https://unpkg.com" crossorigin="">
@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa-192x192.png">
-<meta name="app-release" content="v14.21.1-flex-incentive">
+<meta name="app-release" content="v14.22.0-reim-identity-mobile-superadmin">
 <title>ReHolz HRIS</title>
 <meta name="description" content="Portal sistem terintegrasi untuk mengelola data karyawan ReHolz.">
 <meta property="og:title" content="ReHolz HRIS">
@@ -2488,7 +2488,7 @@ body.rh-noscroll { overflow: hidden !important; }
 <style id="rh-desk-v6-employee-directory-css" data-rh-app="1">
 /* Employee Directory full-width table, employee profile modal, and editor.
    Desktop-only by design; mobile visual rules are unchanged. */
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-employee-directory-wrap { overflow: auto; max-width: 100%; border-radius: 12px; }
   body.rh-desk-on .rk-employee-directory { min-width: 2320px; width: 100%; border-collapse: separate; border-spacing: 0; }
   body.rh-desk-on .rk-employee-directory th { position: sticky; top: 0; z-index: 2; white-space: nowrap; }
@@ -2553,7 +2553,6 @@ body.rh-noscroll { overflow: hidden !important; }
     body.rh-desk-on .rk-emp-field-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
     body.rh-desk-on .rk-emp-edit-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
   }
-}
 </style>
 
 <style id="rh-v11-grid-styles" data-rh-app="1">
@@ -2564,7 +2563,7 @@ body.rh-noscroll { overflow: hidden !important; }
 #rhDesk .rk-readonly-admin-note{margin:8px 0;padding:10px 12px;border-radius:10px;background:#f3f6f4;color:#516258;font-size:12px;}
 </style>
 <style id="rh-employee-profile-segment2" data-rh-app="1">
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-employee-directory-wrap { overflow:auto; max-width:100%; }
   body.rh-desk-on .rk-employee-directory { min-width:980px; width:100%; table-layout:auto; border-collapse:separate; border-spacing:0; }
   body.rh-desk-on .rk-employee-directory th { white-space:nowrap; position:sticky; top:0; z-index:2; }
@@ -2642,7 +2641,6 @@ body.rh-noscroll { overflow: hidden !important; }
   body.rh-desk-on .rk-mitra-profile-print { max-width:none; width:100%; margin:0; padding:0; border:0; box-shadow:none; }
   body.rh-desk-on .rk-mitra-profile-print .rk-mitra-profile-layout { min-height:680px; height:680px; }
   body.rh-desk-on .rk-mitra-profile-print .rk-mitra-main-top { min-height:66px; padding-top:16px; }
-}
 @media (max-width: 1279px) and (min-width: 1024px) {
   body.rh-desk-on .rk-mitra-profile-layout { grid-template-columns:205px minmax(0,1fr); }
   body.rh-desk-on .rk-mitra-main-top { padding-left:22px; padding-right:22px; }
@@ -2687,7 +2685,7 @@ body.rh-desk-on .rk-att-actions button {
 
 
 <style id="rh-v13-8-3-6-desktop-timeoff-request-form" data-rh-app="1">
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on #rkp-timeoffRequest { max-width:1120px; }
   body.rh-desk-on #rkp-reimbursementRequest { max-width:1120px; }
   body.rh-desk-on #rkp-reimbursementRequest #reimbursementApp { width:100%; max-width:920px; margin:0 auto; }
@@ -2719,7 +2717,6 @@ body.rh-desk-on .rk-att-actions button {
   body.rh-desk-on .rk-cuti-cancel-box label { display:block; font-size:12px; font-weight:700; color:#344C3D; margin-bottom:6px; }
   body.rh-desk-on #rkTorSubmit { min-width:150px; min-height:40px; display:inline-flex; align-items:center; justify-content:center; text-align:center; background:#087A4B; color:#fff; border:1px solid #087A4B; }
   body.rh-desk-on #rkTorSubmit:disabled { opacity:.65; cursor:wait; }
-}
 @media (max-width:1199px) and (min-width:1024px) {
   body.rh-desk-on .rk-tor-card { padding:18px; }
   body.rh-desk-on .rk-tor-form-grid { gap:14px; }
@@ -2728,13 +2725,12 @@ body.rh-desk-on .rk-att-actions button {
 
 
 <style id="rh-incentive-factor-matrix-minor-fix" data-rh-app="1">
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-incentive-factor-table { min-width: 1900px; table-layout: auto; font-size: 11px; }
   body.rh-desk-on .rk-incentive-factor-table thead th { text-align: center; vertical-align: middle; white-space: normal; line-height: 1.25; padding: 8px 7px; }
   body.rh-desk-on .rk-incentive-factor-table tbody td { white-space: nowrap; text-align: right; padding: 8px 7px; }
   body.rh-desk-on .rk-incentive-factor-table tbody td:first-child, body.rh-desk-on .rk-incentive-factor-table tbody td:nth-child(2) { text-align: left; }
   body.rh-desk-on .rk-incentive-factor-table tbody td:first-child { min-width: 190px; white-space: normal; }
-}
 /* Incentive print uses the same A4 portrait print flow as Personal File. */
 body.rk-printing-incentive .rk-incentive-print-page { page: auto !important; }
 body.rk-printing-incentive .rk-incentive-factor-table { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; font-size: 6.2pt !important; }
@@ -2747,7 +2743,7 @@ body.rk-printing-incentive .rk-incentive-print-page h2 { margin: 7px 0 4px; }
 
 <style id="rh-incentive-personalfile-revision-css" data-rh-app="1">
 /* Only desktop HR console styles are touched here. */
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-employee-directory-wrap {
     height: min(calc(100vh - 300px), 680px);
     max-height: min(68vh, 680px);
@@ -2775,7 +2771,6 @@ body.rk-printing-incentive .rk-incentive-print-page h2 { margin: 7px 0 4px; }
   body.rh-desk-on .rk-table-card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
   body.rh-desk-on .rk-table-card-head h3 { margin:0; font-size:15px; font-weight:800; color:#1E2B23; }
   body.rh-desk-on .rk-period-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:#EDF6F0; border:1px solid #C8E0D1; color:#0B5C3F; font-size:11.5px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums; }
-}
 .rk-incentive-print-host { display:none; }
 @media print {
   body.rk-printing-incentive > :not(#rkIncentivePrintHost),
@@ -2857,7 +2852,7 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 
 
 <style id="rh-v13-9-2-attendance-map-link-fix" data-rh-app="1">
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   /* The legacy .rk-att-map-link rule positions approval-modal links absolutely.
      Recap-table controls must remain inside their own address cell. */
   body.rh-desk-on .rk-att-monitor-table td.rk-att-address .rk-att-row-map-button {
@@ -2867,7 +2862,6 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
     background: transparent !important; box-shadow: none !important;
     color: #5268C6; font: inherit; line-height: inherit; cursor: pointer; text-decoration: underline; white-space: nowrap;
   }
-}
 </style>
 
 <style id="rh-mobile-refresh-and-map-label-css" data-rh-app="1">
@@ -3030,7 +3024,7 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 .rk-manage-delete-bulk { background:#B42318; border-color:#B42318; color:#FFFFFF; }
 .rk-manage-delete-bulk:hover:not(:disabled) { background:#912018; border-color:#912018; }
 .rk-manage-delete-bulk:disabled { opacity:.48; cursor:not-allowed; background:#F3F5F4; border-color:#DCE4DF; color:#6E7D74; }
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-emp-view-tabs { display:flex; gap:8px; margin-bottom:14px; border-bottom:1px solid #DCE7DE; padding-bottom:10px; }
   body.rh-desk-on .rk-emp-view-tab { display:inline-flex; align-items:center; gap:8px; border:1px solid #D3E2D8; background:#fff; color:#456052; border-radius:10px; padding:8px 14px; font:inherit; font-size:12.5px; font-weight:750; cursor:pointer; }
   body.rh-desk-on .rk-emp-view-tab.on { background:#007850; color:#fff; border-color:#007850; }
@@ -3124,7 +3118,6 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
   body.rh-desk-on .rk-audit-summary-table { font-size:11.5px; }
   body.rh-desk-on .rk-audit-table { min-width:1080px; font-size:11.5px; }
   @media (max-width:1200px) { body.rh-desk-on .rk-audit-toolbar-grid, body.rh-desk-on .rk-audit-kpis { grid-template-columns: repeat(2, minmax(140px, 1fr)); } }
-}
 </style>
 
 <style id="rh-logo-direct-placement-20261106" data-rh-app="1">
@@ -3221,7 +3214,7 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 
 <style id="rh-rk-desktop-dashboard-logo-white-20261106" data-rh-app="1">
 /* Actual HR console (#rhDesk) uses a Reholz-green sidebar: show supplied white logo directly. */
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on #rhDesk .rk-side .rk-brand .rk-logo {
     display:block !important; flex:0 0 148px !important;
     width:148px !important; min-width:148px !important; max-width:148px !important;
@@ -3239,14 +3232,12 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
     background:transparent !important; border:0 !important; border-radius:0 !important;
     box-shadow:none !important;
   }
-}
 </style>
 
 <style id="rh-v14-1-tenure-uniform-green" data-rh-app="1">
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-tenure-bar,
   body.rh-desk-on .rk-tenure-col .rk-tenure-bar { background:#007850 !important; }
-}
 </style>
 
 <style id="rh-v14-1-reimbursement-styles" data-rh-app="1">
@@ -4455,8 +4446,8 @@ if (typeof window !== 'undefined') {
   window.SUPABASE_ANON_KEY = SUPABASE_ANON_KEY;
 }
 var APP_VERSION = '6.9-REHOLZ-REIMBURSEMENT-REALIZATION-APPROVAL-SDR'; // Kept in sync with existing app-version RPC to avoid forced reload loops.
-var RH_HTML_RELEASE = 'v14.21.1-flex-incentive';
-var RH_DISPLAY_VERSION = 'v14.21.1';
+var RH_HTML_RELEASE = 'v14.22.0-reim-identity-mobile-superadmin';
+var RH_DISPLAY_VERSION = 'v14.22.0';
 var RH_RELEASE_STORAGE_KEY = 'reh_html_release_seen';
 var RH_RELEASE_UPGRADE_ACTIVE = false;
 var MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
@@ -11622,9 +11613,19 @@ function statusPill(st) {
 }
 
 function faceVerOf(nik) {
-  var id = String(nik || '');
-  if (S.user && id === String(S.user.nik) && S.myDescriptorVer != null && Number.isFinite(Number(S.myDescriptorVer))) return Number(S.myDescriptorVer);
-  return Number(DATA.faceVer[id] || 0);
+  var id = String(nik || '').trim();
+  var idUp = id.toUpperCase();
+  var myNik = S && S.user ? String(S.user.nik || '').trim().toUpperCase() : '';
+  if (idUp && myNik && idUp === myNik && S.myDescriptorVer != null && Number.isFinite(Number(S.myDescriptorVer))) return Number(S.myDescriptorVer);
+  var map = (window.DATA && DATA.faceVer) || {};
+  var raw = map[id] != null ? map[id] : map[idUp];
+  if (raw == null && idUp) {
+    var keys = Object.keys(map);
+    for (var i = 0; i < keys.length; i++) {
+      if (String(keys[i] || '').trim().toUpperCase() === idUp) { raw = map[keys[i]]; break; }
+    }
+  }
+  return Number(raw || 0) || 0;
 }
 
 function applyUiConfig() {
@@ -11850,7 +11851,7 @@ function registerAppServiceWorker() {
       }
     });
   }
-  return navigator.serviceWorker.register('./sw.js?v=100', { scope: './', updateViaCache: 'none' }).then(function(registration) {
+  return navigator.serviceWorker.register('./sw.js?v=101', { scope: './', updateViaCache: 'none' }).then(function(registration) {
     if (registration && typeof registration.addEventListener === 'function' && !registration.__rhUpdateBound) {
       registration.__rhUpdateBound = true;
       registration.addEventListener('updatefound', function () {
@@ -12738,16 +12739,24 @@ async function hydrateFaces() {
       if (stale(gen)) return;
       var list = Array.isArray(photoResp) ? photoResp : (photoResp && Array.isArray(photoResp.list) ? photoResp.list : []);
       var got = {};
+      var gotUpper = {};
       for (var j = 0; j < list.length; j++) {
-        var x = list[j], id = String(x.nik || x.employee_id || '');
+        var x = list[j], id = String(x.nik || x.employee_id || '').trim();
         if (!id) continue;
+        var idUp = id.toUpperCase();
         var stable = await rhPhotoStableValue(x.photo || x.face_photo || x.facePhoto || x.url || '');
-        got[id] = { ver: Number(x.ver || x.face_photo_ver || x.facePhotoVer || need[id] || 0), photo: stable };
-        faceCachePut(id, got[id].ver, stable);
+        var entry = { ver: Number(x.ver || x.face_photo_ver || x.facePhotoVer || need[id] || 0), photo: stable };
+        got[id] = entry;
+        gotUpper[idUp] = entry;
+        faceCachePut(id, entry.ver, stable);
       }
-      chunk.forEach(function(nik) { if (!got[nik]) faceCachePut(nik, need[nik], ''); });
+      chunk.forEach(function(nik) {
+        var nikUp = String(nik || '').trim().toUpperCase();
+        if (!got[nik] && !gotUpper[nikUp] && !(Number(need[nik] || 0) > 0)) faceCachePut(nik, need[nik], '');
+      });
       els.forEach(function(el) {
-        var id = el.getAttribute('data-facenik'), row = got[id];
+        var id = String(el.getAttribute('data-facenik') || '').trim();
+        var row = got[id] || gotUpper[id.toUpperCase()];
         if (row && row.photo) {
           el.setAttribute('data-facever', String(row.ver));
           el.innerHTML = '<img src="' + esc(row.photo) + '" alt="">';
@@ -17186,6 +17195,134 @@ function renderCutiOptions() {
 var TIMEOFF_LABEL_ID = { CBA:'Baptisan Anak', CH:'Cuti Haid', CIH:'Ibadah Haji', CIM:'Istri Melahirkan atau Keguguran', CK:'Keguguran', CKA:'Sunat Anak', CKM:'Anggota Keluarga Meninggal Dunia', CKTN:'Tugas Kenegaraan', CL:'Cuti Melahirkan', CM:'Cuti Menikah', CMA:'Pernikahan Anak', CRM:'Anggota Keluarga Serumah Meninggal Dunia', CT:'Cuti Tahunan', CTPDP:'Pendidikan yang Ditugaskan Perusahaan', CTSPB:'Kegiatan Serikat Pekerja', DLKA1:'Perjalanan Dinas Luar Kota, Area 1', DLKA2:'Perjalanan Dinas Luar Kota, Area 2', DLKA3:'Perjalanan Dinas Luar Kota, Area 3', DLKA4:'Perjalanan Dinas Luar Kota, Area 4', ITB:'Izin Tidak Masuk Kerja', OTL:'Cuti Pengganti Lembur', SDR:'Sakit dengan Surat Dokter', STD:'Sakit tanpa Surat Dokter' };
 
 
+function rhLookupEmployeeByNik(nik) {
+  var target = String(nik || '').trim().toUpperCase();
+  if (!target) return null;
+  var pools = []
+    .concat(Array.isArray(window.DATA && DATA.empList) ? DATA.empList : [])
+    .concat(Array.isArray(window.DATA && DATA.karList) ? DATA.karList : [])
+    .concat(Array.isArray(window.DATA && DATA.team) ? DATA.team : []);
+  for (var i = 0; i < pools.length; i++) {
+    var e = pools[i];
+    if (!e || typeof e !== 'object') continue;
+    var cand = String(e.employee_id || e.nik || e.employeeId || '').trim().toUpperCase();
+    if (cand && cand === target) return e;
+  }
+  if (window.S && S.user) {
+    var uNik = String(S.user.nik || S.user.employee_id || S.user.employeeId || '').trim().toUpperCase();
+    if (uNik && uNik === target) {
+      var uEmp = (S.user.employee && typeof S.user.employee === 'object') ? S.user.employee : {};
+      return Object.assign({}, uEmp, {
+        employee_id: String(S.user.nik || uEmp.employee_id || '').trim(),
+        nik: String(S.user.nik || uEmp.nik || '').trim(),
+        nama: String(S.user.nama || uEmp.nama || '').trim(),
+        face_photo_ver: Number(uEmp.facePhotoVer || uEmp.face_photo_ver || S.myDescriptorVer || 0) || 0,
+        facePhotoVer: Number(uEmp.facePhotoVer || uEmp.face_photo_ver || S.myDescriptorVer || 0) || 0
+      });
+    }
+  }
+  return null;
+}
+window.rhLookupEmployeeByNik = rhLookupEmployeeByNik;
+
+function rhResolveFaceVer(nik, fallbackVer) {
+  var best = Math.max(0, Number(fallbackVer || 0) || 0);
+  var id = String(nik || '').trim();
+  if (!id) return best;
+  var idUp = id.toUpperCase();
+  if (typeof faceVerOf === 'function') {
+    best = Math.max(best, Number(faceVerOf(id) || 0) || 0);
+  }
+  var map = (window.DATA && DATA.faceVer) || {};
+  if (map[id] != null) best = Math.max(best, Number(map[id] || 0) || 0);
+  if (map[idUp] != null) best = Math.max(best, Number(map[idUp] || 0) || 0);
+  var emp = rhLookupEmployeeByNik(id);
+  if (emp) {
+    best = Math.max(best, Number(emp.face_photo_ver || emp.facePhotoVer || emp.faceVer || 0) || 0);
+  }
+  return best;
+}
+window.rhResolveFaceVer = rhResolveFaceVer;
+
+function rhEnrichReimbursementRow(row, opts) {
+  row = row && typeof row === 'object' ? Object.assign({}, row) : {};
+  opts = opts || {};
+  var myUser = (window.S && S.user) || null;
+  var myNik = myUser ? String(myUser.nik || myUser.employee_id || myUser.employeeId || '').trim() : '';
+  var rawNik = String(row.employee_id || row.nik || row.employeeId || '').trim();
+  if (!rawNik && opts.preferSelf && myNik) rawNik = myNik;
+  var emp = rawNik ? rhLookupEmployeeByNik(rawNik) : null;
+  var selfMatch = !!(myUser && myNik && rawNik && rawNik.toUpperCase() === myNik.toUpperCase());
+  var useSelf = selfMatch || (!rawNik && !!opts.preferSelf);
+  var myEmpObj = (myUser && myUser.employee && typeof myUser.employee === 'object') ? myUser.employee : {};
+
+  var resolvedNik = String(
+    (emp && (emp.employee_id || emp.nik || emp.employeeId)) ||
+    rawNik ||
+    (useSelf ? myNik : '') ||
+    ''
+  ).trim();
+
+  var rawName = String(row.employee_name || row.nama || row.employeeName || '').trim();
+  if (/^(karyawan|—|-|\?)$/i.test(rawName)) rawName = '';
+  if (resolvedNik && rawName.toUpperCase() === resolvedNik.toUpperCase()) {
+    var lookedUpName = String((emp && (emp.nama || emp.name || emp.employee_name)) || (useSelf && myUser && (myUser.nama || myUser.name)) || '').trim();
+    if (lookedUpName) rawName = lookedUpName;
+  }
+  var resolvedName = String(
+    rawName ||
+    (emp && (emp.nama || emp.name || emp.employee_name)) ||
+    (useSelf && myUser && (myUser.nama || myUser.name)) ||
+    resolvedNik ||
+    ''
+  ).trim();
+
+  var resolvedJobCode = String(row.job_code || row.jobCode || (emp && (emp.job_code || emp.jobCode || emp.kode_jabatan)) || (useSelf && (myEmpObj.job_code || myEmpObj.jobCode || myUser.job_code || myUser.jobCode)) || '').trim();
+  var resolvedBranch = String(row.branch || (emp && emp.branch) || (useSelf && (myEmpObj.branch || myUser.branch)) || '').trim();
+  var resolvedApprovalLineId = String(row.approval_line_id || row.approvalLineId || (emp && (emp.approval_line_id || emp.approvalLineId)) || (useSelf && (myEmpObj.approval_line_id || myEmpObj.approvalLineId || myUser.approval_line_id)) || '').trim();
+  var alEmp = resolvedApprovalLineId ? rhLookupEmployeeByNik(resolvedApprovalLineId) : null;
+  var resolvedApprovalLineName = String(row.approval_line_name || row.approvalLineName || (alEmp && (alEmp.nama || alEmp.name)) || (emp && (emp.approval_line_name || emp.approvalLineName)) || '').trim();
+
+  var mgrBy = String(row.manager_approval_by || '').trim();
+  var mgrEmp = mgrBy ? rhLookupEmployeeByNik(mgrBy) : null;
+  var resolvedManagerName = String(
+    row.manager_approver_name ||
+    (mgrEmp && (mgrEmp.nama || mgrEmp.name)) ||
+    (mgrBy && resolvedApprovalLineId && mgrBy.toUpperCase() === resolvedApprovalLineId.toUpperCase() ? resolvedApprovalLineName : '') ||
+    mgrBy ||
+    ''
+  ).trim();
+
+  var hrBy = String(row.hr_approval_by || '').trim();
+  var hrEmp = hrBy ? rhLookupEmployeeByNik(hrBy) : null;
+  var resolvedHrName = String(row.hr_approver_name || (hrEmp && (hrEmp.nama || hrEmp.name)) || hrBy || '').trim();
+
+  var resolvedFaceVer = rhResolveFaceVer(
+    resolvedNik,
+    row.face_photo_ver || row.facePhotoVer || row.faceVer || (emp && (emp.face_photo_ver || emp.facePhotoVer || emp.faceVer)) || (useSelf && (myEmpObj.facePhotoVer || myEmpObj.face_photo_ver || S.myDescriptorVer)) || 0
+  );
+
+  if (resolvedNik) {
+    row.employee_id = resolvedNik;
+    row.nik = resolvedNik;
+  }
+  if (resolvedName) {
+    row.employee_name = resolvedName;
+    row.nama = resolvedName;
+  }
+  if (resolvedJobCode && !row.job_code) row.job_code = resolvedJobCode;
+  if (resolvedBranch && !row.branch) row.branch = resolvedBranch;
+  if (resolvedApprovalLineId && !row.approval_line_id) row.approval_line_id = resolvedApprovalLineId;
+  if (resolvedApprovalLineName && !row.approval_line_name) row.approval_line_name = resolvedApprovalLineName;
+  if (resolvedManagerName && !row.manager_approver_name) row.manager_approver_name = resolvedManagerName;
+  if (resolvedHrName && !row.hr_approver_name) row.hr_approver_name = resolvedHrName;
+  row.face_photo_ver = resolvedFaceVer;
+  row.facePhotoVer = resolvedFaceVer;
+  row.faceVer = resolvedFaceVer;
+  return row;
+}
+window.rhEnrichReimbursementRow = rhEnrichReimbursementRow;
+
 // HYBRID reimbursement request module. Backend owns the period, balance reservation, and approval rules.
 var RH_REIMBURSEMENT_STATE = { category:'ENTERTAIN', balance:null, requests:[], loading:false };
 function rhIsHybridUser(){
@@ -17237,6 +17374,7 @@ function loadMyReimbursementRequests(){
     if(!history||history.ok===false)throw new Error((history&&history.message)||'Riwayat Reimbursement belum tersedia.');
     var rows=Array.isArray(history)?history:(history.requests||history.records||history.data||[]);
     if(!Array.isArray(rows))rows=[];
+    rows=rows.map(function(row){return rhEnrichReimbursementRow(row,{preferSelf:true});});
     RH_REIMBURSEMENT_STATE.requests=rows;
     return rows;
   }).catch(function(err){
@@ -17244,6 +17382,7 @@ function loadMyReimbursementRequests(){
       return api('adminGetReimbursementRecords',[myNik],25000).then(function(rec){
         var rows=Array.isArray(rec)?rec:(rec&&(rec.records||rec.requests||rec.data)||[]);
         if(!Array.isArray(rows))rows=[];
+        rows=rows.map(function(row){return rhEnrichReimbursementRow(row,{preferSelf:true});});
         RH_REIMBURSEMENT_STATE.requests=rows;
         return rows;
       }).catch(function(){
@@ -17292,7 +17431,7 @@ function loadApprovalQueueCanonical(){
   var flight=Promise.all([corePromise,reimbursementPromise,cancelPromise]).then(function(results){
     if(stale(generation))return {data:DATA.appr||{},errors:{stale:true}};
     var core=results[0],reim=results[1],cancelRes=results[2];
-    var absensi=core.absensi.map(normalizeApprovalAttendanceRow),cuti=core.cuti.map(normalizeApprovalTimeOffRow),reimbursement=reim.rows.slice();
+    var absensi=core.absensi.map(normalizeApprovalAttendanceRow),cuti=core.cuti.map(normalizeApprovalTimeOffRow),reimbursement=reim.rows.map(function(row){return rhEnrichReimbursementRow(row,{preferSelf:false});});
     var checkpoints=[];
     if(cancelRes&&cancelRes.ok!==false){
       var cancelCuti=Array.isArray(cancelRes.cuti)?cancelRes.cuti:[];
@@ -17303,9 +17442,11 @@ function loadApprovalQueueCanonical(){
       });
       var cancelReim=Array.isArray(cancelRes.reimbursement)?cancelRes.reimbursement:[];
       cancelReim.forEach(function(raw){
-        var rid=reimbursementRequestId(raw);if(!rid)return;
+        var nr=rhEnrichReimbursementRow(raw,{preferSelf:false});
+        var rid=reimbursementRequestId(nr);if(!rid)return;
         var idx=reimbursement.findIndex(function(item){return reimbursementRequestId(item)===rid;});
-        if(idx>=0)reimbursement[idx]=Object.assign({},reimbursement[idx],raw);else reimbursement.push(raw);
+        if(idx>=0)reimbursement[idx]=rhEnrichReimbursementRow(Object.assign({},reimbursement[idx],nr),{preferSelf:false});
+        else reimbursement.push(nr);
       });
     }
     var data=Object.assign({},core.base||{},previous,{
@@ -17353,6 +17494,7 @@ function loadReimbursementPage(force){
     if(history && history.ok!==false){
       histRows=Array.isArray(history)?history:(history.requests||history.records||history.data||[]);
       if(!Array.isArray(histRows))histRows=[];
+      histRows=histRows.map(function(row){return rhEnrichReimbursementRow(row,{preferSelf:true});});
       RH_REIMBURSEMENT_STATE.requests=histRows;
     } else if(isSuper && myNik){
       try{
@@ -17360,6 +17502,7 @@ function loadReimbursementPage(force){
         if(adminHist && adminHist.ok!==false){
           histRows=Array.isArray(adminHist)?adminHist:(adminHist.records||adminHist.requests||adminHist.data||[]);
           if(!Array.isArray(histRows))histRows=[];
+          histRows=histRows.map(function(row){return rhEnrichReimbursementRow(row,{preferSelf:true});});
           RH_REIMBURSEMENT_STATE.requests=histRows;
           history={ ok:true, records:histRows };
         }
@@ -19448,10 +19591,12 @@ function reimbursementApprovalTimeline(row,name,created){
   return cancelPrefix+submittedItem;
 }
 function buildReimbursementApprovalDetail(row,id,canAct){
-  row=row||{};
+  row=rhEnrichReimbursementRow(row,{preferSelf:false});
   var c=typeof rhNormalizeCancelState==='function'?rhNormalizeCancelState(row):{isCancelPending:false,cancelReason:''};
-  var status=reimbursementStatusPresentation(row),name=String(row.employee_name||row.nama||row.employee_id||'Karyawan');
-  var nik=String(row.employee_id||row.nik||'—');
+  var status=reimbursementStatusPresentation(row);
+  var reqNik=String(row.employee_id||row.nik||row.employeeId||'').trim();
+  var name=String(row.employee_name||row.nama||reqNik||'—').trim()||'—';
+  var nik=reqNik||'—';
   var created=reimbursementDisplayDateTime(row.created_at||row.submitted_at||row.waktu_pengajuan||row.waktuPengajuan);
   var category=String(row.category||'').toUpperCase();
   var categoryLabel=category==='ENTERTAIN'?'Entertain':category==='TRANSPORT'?'Transport':(row.category||'—');
@@ -19463,7 +19608,7 @@ function buildReimbursementApprovalDetail(row,id,canAct){
   var note=String(row.note||row.catatan||'').trim();
   var proofMessage=attachment?'Memuat lampiran…':'Tidak ada lampiran pada pengajuan ini.';
   var myNik=String(window.S&&S.user&&S.user.nik||'').trim().toUpperCase();
-  var ownerNik=String(row.employee_id||row.nik||row.employeeId||'').trim().toUpperCase();
+  var ownerNik=reqNik.toUpperCase();
   var isOwn=!ownerNik||(!!myNik&&ownerNik===myNik);
   var effectiveCanAct=!!canAct&&!isOwn;
   var canDirectCancel=!effectiveCanAct&&typeof rhCanDirectCancelReimbursement==='function'&&rhCanDirectCancelReimbursement(row,myNik);
@@ -19474,9 +19619,9 @@ function buildReimbursementApprovalDetail(row,id,canAct){
   }else if(canReqCancel){
     ownerControls='<div class="rk-cuti-cancel-box" style="margin-top:14px"><label for="rhReimCancelReason">Ajukan Pembatalan Reimbursement Disetujui</label><textarea id="rhReimCancelReason" maxlength="300" rows="2" placeholder="Alasan pembatalan (minimal 3 karakter)"></textarea><div class="rh-reim-actions rk-cuti-detail-actions" style="margin-top:10px"><button type="button" class="rk-btn" data-reim-owner-req-cancel="1">Ajukan Pembatalan</button></div></div>';
   }
-  var reqNik=String(row.employee_id||row.nik||row.employeeId||'').trim();
-  var faceVer=Number(row.faceVer||row.face_photo_ver||row.facePhotoVer||(reqNik&&(typeof faceVerOf==='function'?faceVerOf(reqNik):(window.DATA&&DATA.faceVer&&DATA.faceVer[reqNik])))||0)||0;
-  var requesterAva='<span class="req-ava rh-reim-requester-ava"'+(reqNik?faceWrap(reqNik,name,faceVer):'')+' data-fallback="'+esc(initials(name)||'K')+'" aria-label="Foto karyawan: '+esc(name)+'">'+(reqNik?avaInner(reqNik,name,faceVer):esc(initials(name)||'K'))+'</span>';
+  var faceVer=rhResolveFaceVer(reqNik,row.faceVer||row.face_photo_ver||row.facePhotoVer||0);
+  var avaFallback=esc(initials(name)||'R');
+  var requesterAva='<span class="req-ava rh-reim-requester-ava"'+(reqNik?faceWrap(reqNik,name,faceVer):'')+' data-fallback="'+avaFallback+'" aria-label="Foto karyawan: '+esc(name)+'">'+(reqNik?avaInner(reqNik,name,faceVer):avaFallback)+'</span>';
   return '<div class="rh-reim-approval-detail" data-reimbursement-id="'+esc(id)+'">'+
     '<div class="rh-reim-evidence-hero'+(attachment?' has-attachment':' is-compact')+'">'+
       '<div class="rh-reim-evidence" id="rhReimProof" data-request-id="'+esc(id)+'"><div class="rh-reim-proof-state">'+proofMessage+'</div></div>'+
@@ -19541,7 +19686,7 @@ async function paintReimbursementAttachmentPreview(row,requestId,box){
 }
 window.paintReimbursementAttachmentPreview=paintReimbursementAttachmentPreview;
 function openMobileReimbursementDetail(row,fromAppr,backScreen,replaceHistory,focusCancel){
-  row=row||{};var id=reimbursementRequestId(row);if(!id){toast('ID pengajuan Reimbursement tidak tersedia.');return;}
+  row=rhEnrichReimbursementRow(row,{preferSelf:!fromAppr});var id=reimbursementRequestId(row);if(!id){toast('ID pengajuan Reimbursement tidak tersedia.');return;}
   _backTo=backScreen||(fromAppr?'s-appr':'s-inbox');
   var canAct=!!fromAppr&&reimbursementCanActApprovalRow(row,S.user);
   var body=$('rdetBody');
@@ -19589,12 +19734,14 @@ async function rhResyncReimbursementApproval(id){
     var res=await reimbursementRpc('hr_get_pending_reimbursement_approvals',{},30000);
     var rows=res&&(Array.isArray(res)?res:(res.requests||res.records||[]));
     if(!Array.isArray(rows))return null;
+    rows=rows.map(function(row){return rhEnrichReimbursementRow(row,{preferSelf:false});});
     var cancelRes=await rpc('rh_get_pending_cancellation_approvals',{p_token:getToken()},15000).catch(function(){return null;});
     if(cancelRes&&cancelRes.ok!==false&&Array.isArray(cancelRes.reimbursement)){
       cancelRes.reimbursement.forEach(function(raw){
-        var rid=reimbursementRequestId(raw);if(!rid)return;
+        var nr=rhEnrichReimbursementRow(raw,{preferSelf:false});
+        var rid=reimbursementRequestId(nr);if(!rid)return;
         var idx=rows.findIndex(function(item){return reimbursementRequestId(item)===rid;});
-        if(idx>=0)rows[idx]=Object.assign({},rows[idx],raw);else rows.push(raw);
+        if(idx>=0)rows[idx]=rhEnrichReimbursementRow(Object.assign({},rows[idx],nr),{preferSelf:false});else rows.push(nr);
       });
     }
     var found=null;
@@ -19766,10 +19913,10 @@ function openApprList(kind, opts) {
     else html = r.absensi.map(function(a) { return absenItemHtml(a, true); }).join('');
   } else if(kind==='reimbursement') {
     if (!(r.reimbursement || []).length) html = '<div class="empty">Tidak ada pengajuan Reimbursement.</div>';
-    else html = r.reimbursement.map(function(x) {
-      var id=reimbursementRequestId(x),name=x.employee_name||x.nama||x.employee_id||'Karyawan';
-      var empNik=String(x.employee_id||x.nik||x.employeeId||'').trim();
-      var ver=Number(x.faceVer||x.face_photo_ver||x.facePhotoVer||(empNik?faceVerOf(empNik):0))||0;
+    else html = r.reimbursement.map(function(raw) {
+      var x=rhEnrichReimbursementRow(raw,{preferSelf:false});
+      var id=reimbursementRequestId(x),empNik=String(x.employee_id||x.nik||x.employeeId||'').trim(),name=String(x.employee_name||x.nama||empNik||'—');
+      var ver=rhResolveFaceVer(empNik,x.faceVer||x.face_photo_ver||x.facePhotoVer||0);
       var status=String(x.status||'PENDING_ATASAN').toUpperCase(),stage=String(x.pending_stage||'ATASAN').toUpperCase();
       var cs=typeof rhNormalizeCancelState==='function'?rhNormalizeCancelState(x):{isCancelPending:false,isCancelPendingHr:false};
       var stageLabel=cs.isCancelPending
@@ -20587,13 +20734,13 @@ function downloadAppHtml() {
 
 /* ---------- Konsol HR/Admin (desktop saja) ---------- */
 #rhDesk { display: none; }
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on #rhDesk { display: block; }
   body.rh-desk-on .scr,
   body.rh-desk-on #tabbar { display: none !important; }
   body.rh-desk-on { background: #F2F7F4; }
 
-  #rhDesk {
+  body.rh-desk-on #rhDesk {
     --rk-green: #007850;
     --rk-green-dark: #00553A;
     --rk-ink: #14352A;
@@ -20612,7 +20759,7 @@ function downloadAppHtml() {
   body.rh-desk-on #rhDesk { display: grid; grid-template-columns: 244px 1fr; grid-template-rows: 60px 1fr; }
 
   /* Sidebar */
-  .rk-side {
+  body.rh-desk-on .rk-side {
     grid-row: 1 / 3;
     background: #FFFFFF;
     border-right: 1px solid var(--rk-line);
@@ -20620,25 +20767,25 @@ function downloadAppHtml() {
     padding: 0 14px 16px;
     overflow-y: auto;
   }
-  .rk-brand {
+  body.rh-desk-on .rk-brand {
     display: flex; align-items: center; gap: 10px;
     padding: 16px 8px 16px;
     border-bottom: 1px solid var(--rk-line);
     margin-bottom: 12px;
   }
-  .rk-brand .rk-logo {
+  body.rh-desk-on .rk-brand .rk-logo {
     width: 118px; background: #007850; border-radius: 10px; padding: 6px 8px;
     border: 1px solid rgba(255,255,255,.18);
   }
-  .rk-brand .rk-logo img { display: block; width: 100%; height: auto; }
-  .rk-brand .rk-tag {
+  body.rh-desk-on .rk-brand .rk-logo img { display: block; width: 100%; height: auto; }
+  body.rh-desk-on .rk-brand .rk-tag {
     font-size: 10px; font-weight: 800; letter-spacing: 0.6px;
     background: #E4F2E8; color: var(--rk-green);
     padding: 3px 7px; border-radius: 6px;
   }
-  .rk-nav-label { font-size: 10.5px; font-weight: 700; letter-spacing: 1px; color: #8AA093; padding: 10px 10px 6px; }
-  .rk-nav { display: flex; flex-direction: column; gap: 2px; }
-  .rk-nav button {
+  body.rh-desk-on .rk-nav-label { font-size: 10.5px; font-weight: 700; letter-spacing: 1px; color: #8AA093; padding: 10px 10px 6px; }
+  body.rh-desk-on .rk-nav { display: flex; flex-direction: column; gap: 2px; }
+  body.rh-desk-on .rk-nav button {
     display: flex; align-items: center; gap: 11px;
     padding: 9px 12px; border: none; background: transparent;
     border-radius: 9px; font-size: 13.5px; font-weight: 600;
@@ -20646,219 +20793,218 @@ function downloadAppHtml() {
     transition: background 0.15s ease, color 0.15s ease;
     width: 100%; font-family: inherit;
   }
-  .rk-nav button svg { flex: 0 0 auto; }
-  .rk-nav button:hover { background: #EDF5EF; color: var(--rk-green); }
-  .rk-nav button.on { background: var(--rk-green); color: #fff; box-shadow: 0 4px 12px rgba(0, 120, 80, 0.25); }
-  .rk-nav button.on svg * { stroke: #fff; }
-  .rk-nav button .rk-badge {
+  body.rh-desk-on .rk-nav button svg { flex: 0 0 auto; }
+  body.rh-desk-on .rk-nav button:hover { background: #EDF5EF; color: var(--rk-green); }
+  body.rh-desk-on .rk-nav button.on { background: var(--rk-green); color: #fff; box-shadow: 0 4px 12px rgba(0, 120, 80, 0.25); }
+  body.rh-desk-on .rk-nav button.on svg * { stroke: #fff; }
+  body.rh-desk-on .rk-nav button .rk-badge {
     margin-left: auto; background: #B77932; color: #fff;
     font-size: 10px; font-weight: 700; border-radius: 10px; padding: 1px 7px;
   }
-  .rk-side-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--rk-line); }
-  .rk-side-foot button {
+  body.rh-desk-on .rk-side-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--rk-line); }
+  body.rh-desk-on .rk-side-foot button {
     display: flex; align-items: center; gap: 10px; width: 100%;
     background: transparent; border: none; color: #8F4232;
     font-size: 13px; font-weight: 600; padding: 9px 12px; border-radius: 9px; cursor: pointer;
     font-family: inherit;
   }
-  .rk-side-foot button:hover { background: #FBEFEC; }
+  body.rh-desk-on .rk-side-foot button:hover { background: #FBEFEC; }
 
   /* Topbar */
-  .rk-top {
+  body.rh-desk-on .rk-top {
     grid-column: 2;
     display: flex; align-items: center; gap: 16px;
     background: #FFFFFF; border-bottom: 1px solid var(--rk-line);
     padding: 0 26px;
   }
-  .rk-top h1 { font-size: 17px; font-weight: 800; margin: 0; letter-spacing: 0.2px; }
-  .rk-top .rk-sub { font-size: 11.5px; color: var(--rk-muted); margin-top: 1px; }
-  .rk-top-search {
+  body.rh-desk-on .rk-top h1 { font-size: 17px; font-weight: 800; margin: 0; letter-spacing: 0.2px; }
+  body.rh-desk-on .rk-top .rk-sub { font-size: 11.5px; color: var(--rk-muted); margin-top: 1px; }
+  body.rh-desk-on .rk-top-search {
     margin-left: auto; position: relative; width: 320px;
   }
-  .rk-top-search input {
+  body.rh-desk-on .rk-top-search input {
     width: 100%; padding: 8px 14px 8px 36px; font-size: 13px;
     border: 1.5px solid var(--rk-line); border-radius: 10px; background: #F6FAF7;
     font-family: inherit; color: var(--rk-ink);
   }
-  .rk-top-search input:focus { outline: none; border-color: var(--rk-green); background: #fff; }
-  .rk-top-search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); }
-  .rk-iconbtn {
+  body.rh-desk-on .rk-top-search input:focus { outline: none; border-color: var(--rk-green); background: #fff; }
+  body.rh-desk-on .rk-top-search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); }
+  body.rh-desk-on .rk-iconbtn {
     width: 36px; height: 36px; border-radius: 10px; border: 1.5px solid var(--rk-line);
     background: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
     transition: all .15s ease; position: relative;
   }
-  .rk-iconbtn:hover { border-color: var(--rk-green); background: #F0F7F2; }
-  .rk-user {
+  body.rh-desk-on .rk-iconbtn:hover { border-color: var(--rk-green); background: #F0F7F2; }
+  body.rh-desk-on .rk-user {
     display: flex; align-items: center; gap: 10px; cursor: pointer;
     padding: 5px 10px 5px 5px; border-radius: 12px; border: 1.5px solid var(--rk-line); background: #fff;
   }
-  .rk-user-ava {
+  body.rh-desk-on .rk-user-ava {
     width: 34px; height: 34px; border-radius: 50%;
     background: linear-gradient(140deg, #0E7A50, #004C33);
     color: #fff; font-size: 12.5px; font-weight: 800;
     display: flex; align-items: center; justify-content: center;
     overflow: hidden; flex: 0 0 auto;
   }
-  .rk-user-ava img { width: 100%; height: 100%; object-fit: cover; }
-  .rk-user-name { font-size: 12.5px; font-weight: 700; line-height: 1.2; }
-  .rk-user-role { font-size: 10.5px; color: var(--rk-muted); font-weight: 600; }
+  body.rh-desk-on .rk-user-ava img { width: 100%; height: 100%; object-fit: cover; }
+  body.rh-desk-on .rk-user-name { font-size: 12.5px; font-weight: 700; line-height: 1.2; }
+  body.rh-desk-on .rk-user-role { font-size: 10.5px; color: var(--rk-muted); font-weight: 600; }
 
   /* Main */
-  .rk-main { grid-column: 2; overflow-y: auto; padding: 24px 28px 60px; }
-  .rk-page { display: none; animation: rkFade .22s ease; }
-  .rk-page.on { display: block; }
+  body.rh-desk-on .rk-main { grid-column: 2; overflow-y: auto; padding: 24px 28px 60px; }
+  body.rh-desk-on .rk-page { display: none; animation: rkFade .22s ease; }
+  body.rh-desk-on .rk-page.on { display: block; }
   @keyframes rkFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-  .rk-grid { display: grid; gap: 16px; }
-  .rk-g4 { grid-template-columns: repeat(4, 1fr); }
-  .rk-g3 { grid-template-columns: repeat(3, 1fr); }
-  .rk-g2 { grid-template-columns: repeat(2, 1fr); }
+  body.rh-desk-on .rk-grid { display: grid; gap: 16px; }
+  body.rh-desk-on .rk-g4 { grid-template-columns: repeat(4, 1fr); }
+  body.rh-desk-on .rk-g3 { grid-template-columns: repeat(3, 1fr); }
+  body.rh-desk-on .rk-g2 { grid-template-columns: repeat(2, 1fr); }
 
-  .rk-card {
+  body.rh-desk-on .rk-card {
     background: var(--rk-card); border: 1px solid var(--rk-line);
     border-radius: 16px; padding: 18px 20px;
     box-shadow: 0 2px 10px rgba(0, 64, 42, 0.04);
   }
-  .rk-card h3 { font-size: 13.5px; font-weight: 800; margin: 0 0 4px; display:flex; align-items:center; gap:8px; }
-  .rk-card .rk-card-sub { font-size: 11.5px; color: var(--rk-muted); margin-bottom: 12px; }
+  body.rh-desk-on .rk-card h3 { font-size: 13.5px; font-weight: 800; margin: 0 0 4px; display:flex; align-items:center; gap:8px; }
+  body.rh-desk-on .rk-card .rk-card-sub { font-size: 11.5px; color: var(--rk-muted); margin-bottom: 12px; }
 
-  .rk-stat { display: flex; align-items: center; gap: 14px; }
-  .rk-stat-ic {
+  body.rh-desk-on .rk-stat { display: flex; align-items: center; gap: 14px; }
+  body.rh-desk-on .rk-stat-ic {
     width: 46px; height: 46px; border-radius: 13px; flex: 0 0 auto;
     display: flex; align-items: center; justify-content: center;
   }
-  .rk-stat-ic.g { background: #E4F2E8; }
-  .rk-stat-ic.a { background: #FBF1E3; }
-  .rk-stat-ic.b { background: #E7F0FA; }
-  .rk-stat-ic.r { background: #FBEAE6; }
-  .rk-stat-num { font-size: 26px; font-weight: 800; line-height: 1.1; }
-  .rk-stat-lbl { font-size: 11.5px; color: var(--rk-muted); font-weight: 600; margin-top: 2px; }
-  .rk-stat-delta { font-size: 11px; font-weight: 700; margin-top: 3px; }
+  body.rh-desk-on .rk-stat-ic.g { background: #E4F2E8; }
+  body.rh-desk-on .rk-stat-ic.a { background: #FBF1E3; }
+  body.rh-desk-on .rk-stat-ic.b { background: #E7F0FA; }
+  body.rh-desk-on .rk-stat-ic.r { background: #FBEAE6; }
+  body.rh-desk-on .rk-stat-num { font-size: 26px; font-weight: 800; line-height: 1.1; }
+  body.rh-desk-on .rk-stat-lbl { font-size: 11.5px; color: var(--rk-muted); font-weight: 600; margin-top: 2px; }
+  body.rh-desk-on .rk-stat-delta { font-size: 11px; font-weight: 700; margin-top: 3px; }
 
   /* Tabel */
-  .rk-table-wrap { overflow-x: auto; border: 1px solid var(--rk-line); border-radius: 14px; background: #fff; }
-  table.rk-table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
-  .rk-table th {
+  body.rh-desk-on .rk-table-wrap { overflow-x: auto; border: 1px solid var(--rk-line); border-radius: 14px; background: #fff; }
+  body.rh-desk-on table.rk-table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+  body.rh-desk-on .rk-table th {
     text-align: left; padding: 11px 14px; font-size: 11px; letter-spacing: 0.6px;
     text-transform: uppercase; color: var(--rk-muted); font-weight: 700;
     background: #F6FAF7; border-bottom: 1px solid var(--rk-line); white-space: nowrap;
   }
-  .rk-table td { padding: 10px 14px; border-bottom: 1px solid #EFF5F0; vertical-align: middle; }
-  .rk-table tr:last-child td { border-bottom: none; }
-  .rk-table tbody tr:hover { background: #F6FAF7; }
-  .rk-ava {
+  body.rh-desk-on .rk-table td { padding: 10px 14px; border-bottom: 1px solid #EFF5F0; vertical-align: middle; }
+  body.rh-desk-on .rk-table tr:last-child td { border-bottom: none; }
+  body.rh-desk-on .rk-table tbody tr:hover { background: #F6FAF7; }
+  body.rh-desk-on .rk-ava {
     width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex: 0 0 auto;
     background: linear-gradient(140deg, #0E7A50, #004C33); color: #fff;
     font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
   }
-  .rk-ava img { width: 100%; height: 100%; object-fit: cover; }
-  .rk-pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
-  .rk-pill.ok { background: #E4F2E8; color: #0B6B45; }
-  .rk-pill.no { background: #FBEAE6; color: #9C4A38; }
-  .rk-pill.warn { background: #FBF1E3; color: #96621F; }
-  .rk-pill.info { background: #E7F0FA; color: #2C5C8F; }
-  .rk-mini {
+  body.rh-desk-on .rk-ava img { width: 100%; height: 100%; object-fit: cover; }
+  body.rh-desk-on .rk-pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  body.rh-desk-on .rk-pill.ok { background: #E4F2E8; color: #0B6B45; }
+  body.rh-desk-on .rk-pill.no { background: #FBEAE6; color: #9C4A38; }
+  body.rh-desk-on .rk-pill.warn { background: #FBF1E3; color: #96621F; }
+  body.rh-desk-on .rk-pill.info { background: #E7F0FA; color: #2C5C8F; }
+  body.rh-desk-on .rk-mini {
     border: 1.5px solid var(--rk-line); background: #fff; border-radius: 8px;
     font-size: 11.5px; font-weight: 700; padding: 5px 10px; cursor: pointer; color: #33503F;
     font-family: inherit; transition: all .14s ease; white-space: nowrap;
   }
-  .rk-mini:hover { border-color: var(--rk-green); color: var(--rk-green); background: #F0F7F2; }
-  .rk-mini.primary { background: var(--rk-green); border-color: var(--rk-green); color: #fff; }
-  .rk-mini.primary:hover { background: var(--rk-green-dark); }
-  .rk-mini.danger { color: #9C4A38; border-color: #F0D4CC; }
-  .rk-mini.danger:hover { background: #FBEFEC; border-color: #9C4A38; }
+  body.rh-desk-on .rk-mini:hover { border-color: var(--rk-green); color: var(--rk-green); background: #F0F7F2; }
+  body.rh-desk-on .rk-mini.primary { background: var(--rk-green); border-color: var(--rk-green); color: #fff; }
+  body.rh-desk-on .rk-mini.primary:hover { background: var(--rk-green-dark); }
+  body.rh-desk-on .rk-mini.danger { color: #9C4A38; border-color: #F0D4CC; }
+  body.rh-desk-on .rk-mini.danger:hover { background: #FBEFEC; border-color: #9C4A38; }
 
-  .rk-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
-  .rk-toolbar .rk-in, .rk-toolbar select.rk-in {
+  body.rh-desk-on .rk-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  body.rh-desk-on .rk-toolbar .rk-in, body.rh-desk-on .rk-toolbar select.rk-in {
     padding: 8px 13px; font-size: 12.8px; border: 1.5px solid var(--rk-line);
     border-radius: 10px; background: #fff; font-family: inherit; color: var(--rk-ink);
   }
-  .rk-toolbar .rk-in:focus { outline: none; border-color: var(--rk-green); }
-  .rk-btn {
+  body.rh-desk-on .rk-toolbar .rk-in:focus { outline: none; border-color: var(--rk-green); }
+  body.rh-desk-on .rk-btn {
     display: inline-flex; align-items: center; gap: 7px;
     background: var(--rk-green); color: #fff; border: none; border-radius: 10px;
     font-size: 12.8px; font-weight: 700; padding: 9px 16px; cursor: pointer; font-family: inherit;
     box-shadow: 0 3px 10px rgba(0, 120, 80, 0.22); transition: background .15s ease;
   }
-  .rk-btn:hover { background: var(--rk-green-dark); }
-  .rk-btn.ghost { background: #fff; color: #33503F; border: 1.5px solid var(--rk-line); box-shadow: none; }
-  .rk-btn.ghost:hover { border-color: var(--rk-green); color: var(--rk-green); }
+  body.rh-desk-on .rk-btn:hover { background: var(--rk-green-dark); }
+  body.rh-desk-on .rk-btn.ghost { background: #fff; color: #33503F; border: 1.5px solid var(--rk-line); box-shadow: none; }
+  body.rh-desk-on .rk-btn.ghost:hover { border-color: var(--rk-green); color: var(--rk-green); }
 
-  .rk-empty { text-align: center; color: var(--rk-muted); font-size: 12.5px; padding: 34px 10px; }
-  .rk-note {
+  body.rh-desk-on .rk-empty { text-align: center; color: var(--rk-muted); font-size: 12.5px; padding: 34px 10px; }
+  body.rh-desk-on .rk-note {
     background: #FBF7EE; border: 1px dashed #D9C79A; color: #7A6435;
     font-size: 11.8px; border-radius: 10px; padding: 10px 14px; line-height: 1.6;
   }
-  .rk-loading { text-align: center; padding: 40px; color: var(--rk-muted); font-size: 13px; }
+  body.rh-desk-on .rk-loading { text-align: center; padding: 40px; color: var(--rk-muted); font-size: 13px; }
 
-  .rk-chart-legend { display: flex; flex-direction: column; gap: 7px; font-size: 12px; }
-  .rk-chart-legend .li { display: flex; align-items: center; gap: 8px; }
-  .rk-chart-legend .dot { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
-  .rk-chart-legend .val { margin-left: auto; font-weight: 800; }
-  .rk-chart-flex { display: flex; align-items: center; gap: 22px; }
-  .rk-chart-center { position: relative; }
-  .rk-chart-center .cc {
+  body.rh-desk-on .rk-chart-legend { display: flex; flex-direction: column; gap: 7px; font-size: 12px; }
+  body.rh-desk-on .rk-chart-legend .li { display: flex; align-items: center; gap: 8px; }
+  body.rh-desk-on .rk-chart-legend .dot { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+  body.rh-desk-on .rk-chart-legend .val { margin-left: auto; font-weight: 800; }
+  body.rh-desk-on .rk-chart-flex { display: flex; align-items: center; gap: 22px; }
+  body.rh-desk-on .rk-chart-center { position: relative; }
+  body.rh-desk-on .rk-chart-center .cc {
     position: absolute; inset: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; pointer-events: none;
   }
-  .rk-chart-center .cc b { font-size: 22px; }
-  .rk-chart-center .cc span { font-size: 10.5px; color: var(--rk-muted); font-weight: 600; }
+  body.rh-desk-on .rk-chart-center .cc b { font-size: 22px; }
+  body.rh-desk-on .rk-chart-center .cc span { font-size: 10.5px; color: var(--rk-muted); font-weight: 600; }
 
-  .rk-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 12px; }
-  .rk-bar-row .lbl { width: 150px; text-align: right; color: #33503F; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rk-bar-row .trk { flex: 1; height: 22px; background: #EFF5F0; border-radius: 6px; overflow: hidden; display: block; }
-  .rk-bar-row .fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, #2E9E6B, #007850); transition: width .5s ease; min-width: 2px; display: block; }
-  .rk-bar-row .n { width: 30px; font-weight: 800; }
+  body.rh-desk-on .rk-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 12px; }
+  body.rh-desk-on .rk-bar-row .lbl { width: 150px; text-align: right; color: #33503F; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.rh-desk-on .rk-bar-row .trk { flex: 1; height: 22px; background: #EFF5F0; border-radius: 6px; overflow: hidden; display: block; }
+  body.rh-desk-on .rk-bar-row .fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, #2E9E6B, #007850); transition: width .5s ease; min-width: 2px; display: block; }
+  body.rh-desk-on .rk-bar-row .n { width: 30px; font-weight: 800; }
 
-  .rk-pager { display: flex; gap: 6px; align-items: center; justify-content: flex-end; padding: 12px 4px 0; font-size: 12px; color: var(--rk-muted); }
-  .rk-pager button { min-width: 30px; height: 30px; border-radius: 8px; border: 1.5px solid var(--rk-line); background: #fff; cursor: pointer; font-weight: 700; font-size: 12px; color: #33503F; }
-  .rk-pager button.on { background: var(--rk-green); border-color: var(--rk-green); color: #fff; }
-  .rk-pager button:disabled { opacity: .4; cursor: default; }
+  body.rh-desk-on .rk-pager { display: flex; gap: 6px; align-items: center; justify-content: flex-end; padding: 12px 4px 0; font-size: 12px; color: var(--rk-muted); }
+  body.rh-desk-on .rk-pager button { min-width: 30px; height: 30px; border-radius: 8px; border: 1.5px solid var(--rk-line); background: #fff; cursor: pointer; font-weight: 700; font-size: 12px; color: #33503F; }
+  body.rh-desk-on .rk-pager button.on { background: var(--rk-green); border-color: var(--rk-green); color: #fff; }
+  body.rh-desk-on .rk-pager button:disabled { opacity: .4; cursor: default; }
 
-  .rk-appr-item {
+  body.rh-desk-on .rk-appr-item {
     display: flex; align-items: center; gap: 14px; padding: 13px 16px;
     border: 1px solid var(--rk-line); border-radius: 13px; background: #fff; margin-bottom: 10px;
   }
-  .rk-appr-item .b { flex: 1; min-width: 0; }
-  .rk-appr-item .b b { font-size: 13.5px; }
-  .rk-appr-item .b .s { font-size: 12px; color: var(--rk-muted); margin-top: 2px; }
+  body.rh-desk-on .rk-appr-item .b { flex: 1; min-width: 0; }
+  body.rh-desk-on .rk-appr-item .b b { font-size: 13.5px; }
+  body.rh-desk-on .rk-appr-item .b .s { font-size: 12px; color: var(--rk-muted); margin-top: 2px; }
 
-  .rk-face-prog { height: 10px; background: #EFF5F0; border-radius: 6px; overflow: hidden; margin: 10px 0 6px; }
-  .rk-face-prog i { display: block; height: 100%; background: linear-gradient(90deg, #2E9E6B, #007850); border-radius: 6px; transition: width .5s ease; }
+  body.rh-desk-on .rk-face-prog { height: 10px; background: #EFF5F0; border-radius: 6px; overflow: hidden; margin: 10px 0 6px; }
+  body.rh-desk-on .rk-face-prog i { display: block; height: 100%; background: linear-gradient(90deg, #2E9E6B, #007850); border-radius: 6px; transition: width .5s ease; }
 
-  .rk-modal-shade {
+  body.rh-desk-on .rk-modal-shade {
     position: fixed; inset: 0; background: rgba(10, 30, 20, 0.45); z-index: 900;
     display: flex; align-items: center; justify-content: center; padding: 24px;
   }
-  .rk-modal {
+  body.rh-desk-on .rk-modal {
     background: #fff; border-radius: 18px; width: 100%; max-width: 480px;
     padding: 22px 24px; box-shadow: 0 30px 80px rgba(0, 40, 26, 0.35);
     max-height: 88vh; overflow-y: auto;
   }
-  .rk-modal h3 { margin: 0 0 14px; font-size: 15px; }
-  .rk-modal .f { margin-bottom: 11px; }
-  .rk-modal .f label { display: block; font-size: 11.5px; font-weight: 700; color: var(--rk-muted); margin-bottom: 5px; }
-  .rk-modal .f input, .rk-modal .f select {
+  body.rh-desk-on .rk-modal h3 { margin: 0 0 14px; font-size: 15px; }
+  body.rh-desk-on .rk-modal .f { margin-bottom: 11px; }
+  body.rh-desk-on .rk-modal .f label { display: block; font-size: 11.5px; font-weight: 700; color: var(--rk-muted); margin-bottom: 5px; }
+  body.rh-desk-on .rk-modal .f input, body.rh-desk-on .rk-modal .f select {
     width: 100%; padding: 9px 12px; border: 1.5px solid var(--rk-line); border-radius: 10px;
     font-size: 13px; font-family: inherit; color: var(--rk-ink); background: #fff;
   }
-  .rk-modal .f input:focus, .rk-modal .f select:focus { outline: none; border-color: var(--rk-green); }
-  .rk-modal .row { display: flex; gap: 10px; }
-  .rk-modal .row .f { flex: 1; }
-  .rk-modal .acts { display: flex; gap: 10px; margin-top: 16px; }
+  body.rh-desk-on .rk-modal .f input:focus, body.rh-desk-on .rk-modal .f select:focus { outline: none; border-color: var(--rk-green); }
+  body.rh-desk-on .rk-modal .row { display: flex; gap: 10px; }
+  body.rh-desk-on .rk-modal .row .f { flex: 1; }
+  body.rh-desk-on .rk-modal .acts { display: flex; gap: 10px; margin-top: 16px; }
 
-  .rk-toast {
+  body.rh-desk-on .rk-toast {
     position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(20px);
     background: #14352A; color: #fff; padding: 11px 20px; border-radius: 12px;
     font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none;
     transition: all .25s ease; z-index: 10120; box-shadow: 0 12px 30px rgba(0,0,0,.25);
   }
-  .rk-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  body.rh-desk-on .rk-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   /* Overlay sheet bawaan (Tambah/Edit karyawan) tampil sebagai modal di desktop */
   body.rh-desk-on #ov.on { z-index: 950; }
   body.rh-desk-on .sheet { max-width: 560px; margin: 0 auto; border-radius: 18px 18px 0 0; }
-}
 </style>
 
 
@@ -20869,52 +21015,52 @@ function downloadAppHtml() {
    dengan palet hijau ReHolz. Semua aturan di-scope ke >=1024px agar tampilan
    mobile tidak berubah sama sekali.
    ========================================================================== */
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on #rhDesk { grid-template-columns: 252px 1fr; grid-template-rows: 60px 1fr; }
 
   /* Grup menu lipat (pola HRMSMBM) */
-  .rk-group { margin: 1px 0; }
-  .rk-parent {
+  body.rh-desk-on .rk-group { margin: 1px 0; }
+  body.rh-desk-on .rk-parent {
     display: flex; align-items: center; gap: 11px; width: 100%;
     padding: 9px 12px; border: none; background: transparent; border-radius: 9px;
     font-size: 13px; font-weight: 800; letter-spacing: 0.2px; color: #2E4A3A;
     cursor: pointer; font-family: inherit; text-align: left;
     transition: background 0.15s ease, color 0.15s ease;
   }
-  .rk-parent svg { flex: 0 0 auto; }
-  .rk-parent:hover { background: #EDF5EF; color: #007850; }
-  .rk-chev { margin-left: auto; font-size: 10px; color: #8AA093; transition: transform 0.18s ease; }
-  .rk-group.closed .rk-chev { transform: rotate(-90deg); }
-  .rk-sub {
+  body.rh-desk-on .rk-parent svg { flex: 0 0 auto; }
+  body.rh-desk-on .rk-parent:hover { background: #EDF5EF; color: #007850; }
+  body.rh-desk-on .rk-chev { margin-left: auto; font-size: 10px; color: #8AA093; transition: transform 0.18s ease; }
+  body.rh-desk-on .rk-group.closed .rk-chev { transform: rotate(-90deg); }
+  body.rh-desk-on .rk-sub {
     display: flex; flex-direction: column; gap: 2px;
     margin: 2px 0 8px 18px; padding-left: 12px; border-left: 2px solid #E4F0E8;
   }
-  .rk-group.closed .rk-sub { display: none; }
-  .rk-sub button {
+  body.rh-desk-on .rk-group.closed .rk-sub { display: none; }
+  body.rh-desk-on .rk-sub button {
     display: flex; align-items: center; gap: 9px; width: 100%;
     padding: 7px 12px; border: none; background: transparent; border-radius: 8px;
     font-size: 12.8px; font-weight: 600; color: #4A6355; cursor: pointer;
     text-align: left; font-family: inherit;
     transition: background 0.15s ease, color 0.15s ease;
   }
-  .rk-sub button:hover { background: #EDF5EF; color: #007850; }
-  .rk-sub button.on { background: var(--rk-green); color: #fff; box-shadow: 0 4px 12px rgba(0, 120, 80, 0.22); }
-  .rk-sub button .rk-badge { margin-left: auto; background: #B77932; color: #fff; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 1px 7px; }
-  .rk-sub button.on .rk-badge { background: rgba(255, 255, 255, 0.25); }
+  body.rh-desk-on .rk-sub button:hover { background: #EDF5EF; color: #007850; }
+  body.rh-desk-on .rk-sub button.on { background: var(--rk-green); color: #fff; box-shadow: 0 4px 12px rgba(0, 120, 80, 0.22); }
+  body.rh-desk-on .rk-sub button .rk-badge { margin-left: auto; background: #B77932; color: #fff; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 1px 7px; }
+  body.rh-desk-on .rk-sub button.on .rk-badge { background: rgba(255, 255, 255, 0.25); }
 
   /* Komponen halaman baru */
-  .rk-profile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 18px; }
-  .rk-profile-grid .pf { background: #F8FBF9; border: 1px solid var(--rk-line); border-radius: 10px; padding: 9px 12px; }
-  .rk-profile-grid .pf label { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.5px; color: var(--rk-muted); text-transform: uppercase; }
-  .rk-profile-grid .pf b { font-size: 13px; color: var(--rk-ink); word-break: break-word; }
-  .rk-chipbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-  .rk-chip { padding: 5px 12px; border-radius: 20px; border: 1.5px solid var(--rk-line); background: #fff; font-size: 11.5px; font-weight: 700; color: #33503F; }
-  .rk-chip b { color: var(--rk-green); }
-  select.rk-role { padding: 5px 8px; border: 1.5px solid var(--rk-line); border-radius: 8px; font-size: 12px; font-family: inherit; background: #fff; color: var(--rk-ink); }
-  .rk-pct { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--rk-green); }
-  .rk-table-search-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; flex-wrap: wrap; }
-  .rk-table-search-in { width: 260px; max-width: 100%; }
-  .rk-table-search-count { font-size: 11.5px; color: var(--rk-muted); font-weight: 700; }
+  body.rh-desk-on .rk-profile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 18px; }
+  body.rh-desk-on .rk-profile-grid .pf { background: #F8FBF9; border: 1px solid var(--rk-line); border-radius: 10px; padding: 9px 12px; }
+  body.rh-desk-on .rk-profile-grid .pf label { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.5px; color: var(--rk-muted); text-transform: uppercase; }
+  body.rh-desk-on .rk-profile-grid .pf b { font-size: 13px; color: var(--rk-ink); word-break: break-word; }
+  body.rh-desk-on .rk-chipbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  body.rh-desk-on .rk-chip { padding: 5px 12px; border-radius: 20px; border: 1.5px solid var(--rk-line); background: #fff; font-size: 11.5px; font-weight: 700; color: #33503F; }
+  body.rh-desk-on .rk-chip b { color: var(--rk-green); }
+  body.rh-desk-on select.rk-role { padding: 5px 8px; border: 1.5px solid var(--rk-line); border-radius: 8px; font-size: 12px; font-family: inherit; background: #fff; color: var(--rk-ink); }
+  body.rh-desk-on .rk-pct { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--rk-green); }
+  body.rh-desk-on .rk-table-search-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; flex-wrap: wrap; }
+  body.rh-desk-on .rk-table-search-in { width: 260px; max-width: 100%; }
+  body.rh-desk-on .rk-table-search-count { font-size: 11.5px; color: var(--rk-muted); font-weight: 700; }
 
   /* Cetak Laporan HR: hanya halaman aktif yang tercetak */
   @media print {
@@ -20925,13 +21071,12 @@ function downloadAppHtml() {
     body.rh-desk-on .rk-main { overflow: visible; padding: 0; }
     body.rh-desk-on .rk-card { box-shadow: none; }
   }
-}
 </style>
 
 <style id="rh-desk-v3-sidebar-spacing-css" data-rh-app="1">
 /* Perbaikan sidebar & jarak konten — khusus konsol HR/Admin desktop.
    Semua aturan dibatasi ke >=1024px agar layout mobile tetap identik. */
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on #rhDesk {
     grid-template-columns: 232px minmax(0, 1fr);
   }
@@ -21023,13 +21168,12 @@ function downloadAppHtml() {
   body.rh-desk-on .rk-main {
     padding: 24px 24px 60px 16px;
   }
-}
 </style>
 
 
 <style id="rh-desk-v4-workforce-charts-css" data-rh-app="1">
 /* Dashboard workforce charts — khusus HR/Admin desktop; CSS mobile tetap tidak disentuh. */
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-workforce-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -21296,7 +21440,6 @@ function downloadAppHtml() {
   body.rh-desk-on .rk-dash-month-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   body.rh-desk-on .rk-dash-month-list div { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 6px 8px; background: #F5F9F6; border-radius: 6px; font-size: 10.5px; color: #5F6D63; }
   body.rh-desk-on .rk-dash-month-list b { color: #007850; font-size: 11px; }
-}
 @media (min-width: 1024px) and (max-width: 1439.98px) {
   body.rh-desk-on .rk-workforce-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body.rh-desk-on .rk-workforce-card { min-height: 280px; }
@@ -21310,19 +21453,18 @@ function downloadAppHtml() {
 <style id="rh-desk-v5-fix-main-gap-css" data-rh-app="1">
 /* FIX v5: netralkan margin-left dari CSS desktop lama yang ikut mengenai
    elemen <main> konsol HR/Admin. Hanya aktif di desktop; layout mobile tidak disentuh. */
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on #rhDesk > .rk-main {
     margin-left: 0 !important;
     margin-inline-start: 0 !important;
     min-width: 0;
   }
-}
 </style>
 
 <style id="rh-desk-v6-toolbar-notifications-profile-css" data-rh-app="1">
 /* Desktop toolbar: ReHolz header, desktop notifications and desktop profile page.
    All visual changes are limited to the HR/Admin desktop console (>=1024px). */
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-top {
     position: relative;
     justify-content: flex-end;
@@ -21552,10 +21694,10 @@ function downloadAppHtml() {
   body.rh-desk-on .rk-pin-actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
   body.rh-desk-on .rk-pin-error { min-height: 17px; color: #9C382A; font-size: 12px; line-height: 1.45; }
   body.rh-desk-on .rk-pin-help { margin-top: 16px; padding: 11px 12px; border-radius: 9px; background: #F2F8F4; color: #64776B; font-size: 11.5px; line-height: 1.55; }
-}
 </style>
 
 <div id="rhDesk" aria-hidden="true">
+  <div class="rk-side-backdrop" id="rkSideBackdrop" aria-hidden="true"></div>
   <aside class="rk-side">
     <div class="rk-brand">
       <span class="rk-logo" id="rkLogo"></span>
@@ -21625,7 +21767,10 @@ function downloadAppHtml() {
     </nav>
   </aside>
 
-  <header class="rk-top" aria-label="Bilah alat desktop">
+  <header class="rk-top" aria-label="Bilah alat konsol">
+    <button class="rk-iconbtn rk-menu-toggle" id="rkMenuToggle" type="button" title="Buka menu navigasi" aria-label="Buka menu navigasi" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
     <div class="rk-top-dash-decor" id="rkTopDashDecor" style="display:none">
       <div class="rk-top-dash-emblem" aria-hidden="true">
         <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
@@ -21932,7 +22077,52 @@ function downloadAppHtml() {
     var ro=!!(window.isAdminReadOnly&&window.isAdminReadOnly());
     adminNotice.style.display=(isAdm&&ro)?'block':'none';
   }
+  var _rhDashDeniedToastKey = '';
+  function rhIsDashboardRouteActive() {
+    try {
+      var search = String(window.location.search || '');
+      var path = String(window.location.pathname || '');
+      var hasQuery = /(?:^|[?&])rh_dashboard=1(?:&|$)/.test(search);
+      var hasPath = /(?:^|\/)dashboard(?:\/(?:index\.html)?)?$/i.test(path);
+      if (hasQuery || hasPath) {
+        try { sessionStorage.setItem('rh_dashboard_route', '1'); } catch (e) {}
+        return true;
+      }
+      return sessionStorage.getItem('rh_dashboard_route') === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+  function rhClearDashboardRouteFlag() {
+    try { sessionStorage.removeItem('rh_dashboard_route'); } catch (e) {}
+    try {
+      if (window.location && /(?:^|[?&])rh_dashboard=1(?:&|$)/.test(String(window.location.search || '')) && window.history && typeof window.history.replaceState === 'function') {
+        var u = new URL(window.location.href);
+        u.searchParams.delete('rh_dashboard');
+        window.history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + (u.hash || ''));
+      }
+    } catch (e) {}
+  }
+  function isMobileDeskMode() {
+    return !MQ.matches && !!(window.S && S.user) && desktopRole() === 'SUPERADMIN' && rhIsDashboardRouteActive();
+  }
+  function setMobileDeskDrawer(open) {
+    var shouldOpen = !!open && !MQ.matches && document.body.classList.contains('rh-mobile-desk');
+    document.body.classList.toggle('rh-desk-drawer-open', shouldOpen);
+    var toggle = document.getElementById('rkMenuToggle');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+      toggle.setAttribute('aria-label', shouldOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi');
+    }
+    var backdrop = document.getElementById('rkSideBackdrop');
+    if (backdrop) backdrop.setAttribute('aria-hidden', shouldOpen ? 'false' : 'true');
+  }
+  window.rhIsDashboardRouteActive = rhIsDashboardRouteActive;
+  window.rhSetMobileDeskDrawer = setMobileDeskDrawer;
   function activate() {
+    var mobileSuperadmin = isMobileDeskMode();
+    document.body.classList.toggle('rh-mobile-desk', mobileSuperadmin);
+    if (!mobileSuperadmin) setMobileDeskDrawer(false);
     if (document.body.classList.contains('rh-desk-on')) {
       document.body.classList.toggle('rh-role-staff',isDesktopLimited());
       document.body.classList.toggle('rh-role-approver',isDesktopApprover());
@@ -21944,6 +22134,7 @@ function downloadAppHtml() {
       return;
     }
     document.body.classList.add('rh-desk-on');
+    setMobileDeskDrawer(false);
     document.body.classList.toggle('rh-role-staff',isDesktopLimited());
     document.body.classList.toggle('rh-role-approver',isDesktopApprover());
     document.body.classList.toggle('rh-reim-limited',!isDesktopHybrid());
@@ -21962,6 +22153,8 @@ function downloadAppHtml() {
     }
   }
   function deactivate() {
+    setMobileDeskDrawer(false);
+    document.body.classList.remove('rh-mobile-desk');
     document.body.classList.remove('rh-desk-on');
     document.body.classList.remove('rh-role-approver');
     document.body.classList.remove('rh-reim-limited');
@@ -21972,9 +22165,36 @@ function downloadAppHtml() {
     if (d) d.setAttribute('aria-hidden', 'true');
   }
   function evaluate() {
-    if (!MQ.matches) { deactivate(); document.body.classList.remove('rh-role-staff'); return; }
-    if (!window.S || !S.user) { deactivate(); document.body.classList.remove('rh-role-staff'); return; }
-    activate();
+    var dashRoute = rhIsDashboardRouteActive();
+    if (!window.S || !S.user) {
+      _rhDashDeniedToastKey = '';
+      deactivate();
+      document.body.classList.remove('rh-role-staff');
+      return;
+    }
+    if (MQ.matches) {
+      document.body.classList.remove('rh-mobile-desk');
+      setMobileDeskDrawer(false);
+      activate();
+      return;
+    }
+    if (dashRoute && desktopRole() === 'SUPERADMIN') {
+      activate();
+      return;
+    }
+    if (dashRoute && desktopRole() !== 'SUPERADMIN') {
+      rhClearDashboardRouteFlag();
+      var denyKey = String(S.user.nik || '') + '|' + desktopRole();
+      if (_rhDashDeniedToastKey !== denyKey) {
+        _rhDashDeniedToastKey = denyKey;
+        try {
+          if (typeof window.toast === 'function') window.toast('Akses dashboard khusus Superadmin.');
+          else rkToast('Akses dashboard khusus Superadmin.');
+        } catch (e) {}
+      }
+    }
+    deactivate();
+    document.body.classList.remove('rh-role-staff');
   }
   window.refreshDesktopShellRoles = function () {
     if (typeof evaluate === 'function') evaluate();
@@ -22139,6 +22359,7 @@ function downloadAppHtml() {
     if (p === 'reimbursementRecap') renderReimbursementRecapPage();
     if (p === 'timeoffRequest') renderTimeOffRequestPage(timeOffRequestGroup);
     updateDesktopLimitedOverlay();
+    if (!MQ.matches && document.body.classList.contains('rh-mobile-desk')) setMobileDeskDrawer(false);
     /* Buka otomatis grup sidebar yang memuat halaman aktif (pola HRMSMBM) */
     var actBtn = document.querySelector('#rkNav button[data-p="' + navHighlightPage + '"]');
     if (actBtn) { var grp = actBtn.closest('.rk-group'); if (grp) grp.classList.remove('closed'); }
@@ -25806,7 +26027,7 @@ function downloadAppHtml() {
   }
   function dashOpenAction(type) {
     if (type === 'pending') { goPage('pending'); return; }
-    if (!MQ.matches || !document.body.classList.contains('rh-desk-on')) return;
+    if (!document.body.classList.contains('rh-desk-on')) return;
     var shade = dashEnsureModal(), body = document.getElementById('rkDashModalBody');
     shade.dataset.type = type;
     if (type === 'inout') {
@@ -25909,7 +26130,7 @@ function downloadAppHtml() {
     var tip=document.getElementById('rkChartTooltip');
     if(!tip){tip=document.createElement('div');tip.id='rkChartTooltip';tip.className='rk-chart-tooltip';tip.setAttribute('role','tooltip');document.body.appendChild(tip);}
     function showTip(el,ev){
-      if(!MQ.matches||!document.body.classList.contains('rh-desk-on')||!el) return;
+      if(!document.body.classList.contains('rh-desk-on')||!el) return;
       var title=el.getAttribute('data-rk-tip-title')||'', value=el.getAttribute('data-rk-tip-value')||'0', detail=el.getAttribute('data-rk-tip-detail')||'';
       tip.innerHTML='<b>'+escH(title)+'</b><strong>'+escH(value)+'</strong>'+(detail?'<span>'+escH(detail)+'</span>':'');tip.classList.add('on');moveTip(ev);
     }
@@ -28522,10 +28743,13 @@ function renderMyApprovalsPage(){
   }
 
   function aprItem(x, kind) {
+    if (kind === 'reimbursement' && typeof window.rhEnrichReimbursementRow === 'function') {
+      x = window.rhEnrichReimbursementRow(x, { preferSelf: false });
+    }
     var id = x.id || x.absensiId || x.cutiId || x.requestId || x.request_id || '';
     var anchorId = 'rkApproval_' + String(kind + '_' + id).replace(/[^A-Za-z0-9_-]/g, '_');
-    var nama = kind==='reimbursement' ? (x.employee_name||x.nama||'-') : (x.nama || x.employeeName || '-');
-    var nik = kind==='reimbursement' ? (x.employee_id||x.nik||'') : (x.nik || x.employeeId || '');
+    var nik = kind==='reimbursement' ? (x.employee_id||x.nik||x.employeeId||'') : (x.nik || x.employeeId || '');
+    var nama = kind==='reimbursement' ? (x.employee_name||x.nama||nik||'—') : (x.nama || x.employeeName || '-');
     var reimCategory = String(x.category||'').toUpperCase()==='ENTERTAIN'?'Entertain':'Transport';
     var sub1 = kind === 'absen'
       ? [x.tanggal ? rhFormatDateDmy(x.tanggal, x.tanggal) : '', x.tipe, x.jam].filter(Boolean).join(' • ')
@@ -28533,7 +28757,9 @@ function renderMyApprovalsPage(){
     var rowStatus = String(kind === 'absen' ? (x.statusApproval || x.status_approval || '') : (kind==='reimbursement' ? (x.status||'PENDING') : ((x.statusAtasan || x.status_atasan || 'PENDING') + '/' + (x.statusHR || x.status_hr || 'PENDING')))).toUpperCase();
     var isRejected = /DITOLAK|REJECTED/.test(rowStatus);
     var alasan = isRejected ? (kind === 'absen' ? (x.alasanApprovalHR || x.alasanApprovalAtasan || x.alasanApproval || '') : (x.alasanAtasan || x.alasanHR || '')) : '';
-    var _av = Number(x.faceVer || x.face_photo_ver || x.facePhotoVer || (DATA.faceVer || {})[nik] || 0) || 0;
+    var _av = typeof window.rhResolveFaceVer === 'function'
+      ? window.rhResolveFaceVer(nik, x.faceVer || x.face_photo_ver || x.facePhotoVer || 0)
+      : (Number(x.faceVer || x.face_photo_ver || x.facePhotoVer || (DATA.faceVer || {})[nik] || 0) || 0);
     var ava = nik ? '<span class="rk-ava"' + faceWrap(nik, nama, _av) + '>' + avaHtml(nik, nama, _av) + '</span>' : '';
     var canAct = kind==='reimbursement' ? reimbursementCanActApprovalRow(x,S.user) : desktopCanActApprovalRow(kind, x);
     var cancelStateItem = typeof window.rhNormalizeCancelState === 'function' ? window.rhNormalizeCancelState(x) : { isCancelPending: false, isCancelPendingHr: false };
@@ -28562,6 +28788,7 @@ function renderMyApprovalsPage(){
       row=RH_REIMBURSEMENT_STATE.requests.find(function(x){return reimbursementRequestId(x)===String(id);});
     }
     if(!row){rkToast('Pengajuan Reimbursement tidak ditemukan. Muat ulang antrean.');return;}
+    if(typeof window.rhEnrichReimbursementRow==='function')row=window.rhEnrichReimbursementRow(row,{preferSelf:false});
     if(window.isAdminApprovalBlocked && window.isAdminApprovalBlocked() && !viewOnly){rkToast('Akses persetujuan tidak diizinkan untuk peran Anda.');return;}
     var shade=document.getElementById('rkReimbursementDetailShade');
     if(!shade){
@@ -28641,6 +28868,9 @@ function renderMyApprovalsPage(){
       if(!res||res.ok===false)throw new Error((res&&res.message)||'Antrean Reimbursement tidak dapat disinkronkan.');
       var rows=res&&(res.requests||res.records||[]);
       if(!Array.isArray(rows))return null;
+      if(typeof window.rhEnrichReimbursementRow==='function'){
+        rows=rows.map(function(row){return window.rhEnrichReimbursementRow(row,{preferSelf:false});});
+      }
       var found=false;
       for(var i=0;i<rows.length;i++){if(reimbursementRequestId(rows[i])===String(id)){found=true;break;}}
       if(typeof myApprovalUI!=='undefined'&&myApprovalUI){
@@ -33251,6 +33481,9 @@ function renderIncentiveFormulaPage(){
       }
       var list = Array.isArray(res) ? res : (res.requests || res.records || res.data || []);
       if (!Array.isArray(list)) list = [];
+      if (typeof window.rhEnrichReimbursementRow === 'function') {
+        list = list.map(function (row) { return window.rhEnrichReimbursementRow(row, { preferSelf: false }); });
+      }
       reimRecapUI.rows = list;
       reimRecapUI._loadedPeriod = periodKey;
       reimRecapUI._loadedAllStatuses = statusParam === null;
@@ -33986,6 +34219,9 @@ function renderIncentiveFormulaPage(){
   function deskBuildApprovalItems(approvals) {
     approvals = approvals || {};
     var reimApprovalRows = Array.isArray(approvals.reimbursement) ? approvals.reimbursement : [];
+    if (typeof window.rhEnrichReimbursementRow === 'function') {
+      reimApprovalRows = reimApprovalRows.map(function (x) { return window.rhEnrichReimbursementRow(x, { preferSelf: false }); });
+    }
     deskNotifApprovalReimbursementRows = Object.create(null);
     aprCache.absensi = Array.isArray(approvals.absensi) ? approvals.absensi.slice() : [];
     aprCache.cuti = Array.isArray(approvals.cuti) ? approvals.cuti.slice() : [];
@@ -34034,8 +34270,10 @@ function renderIncentiveFormulaPage(){
         ? (cs.isCancelPendingHr ? 'Pembatalan · Menunggu Superadmin' : 'Pembatalan · Menunggu atasan langsung')
         : (String(x.status || '').toUpperCase() === 'PENDING_HR' || String(x.pending_stage || '').toUpperCase() === 'HR' ? 'Menunggu Superadmin' : 'Menunggu atasan langsung');
       var rNik = String(x.employee_id || x.nik || x.employeeId || '').trim();
-      var rNama = x.employee_name || x.nama || rNik || 'Karyawan';
-      var rVer = Number(x.facePhotoVer || x.face_photo_ver || x.faceVer || (rNik && window.DATA && DATA.faceVer && (DATA.faceVer[rNik] || DATA.faceVer[rNik.toUpperCase()])) || 0) || 0;
+      var rNama = x.employee_name || x.nama || rNik || '—';
+      var rVer = typeof window.rhResolveFaceVer === 'function'
+        ? window.rhResolveFaceVer(rNik, x.facePhotoVer || x.face_photo_ver || x.faceVer || 0)
+        : (Number(x.facePhotoVer || x.face_photo_ver || x.faceVer || (rNik && window.DATA && DATA.faceVer && (DATA.faceVer[rNik] || DATA.faceVer[rNik.toUpperCase()])) || 0) || 0);
       approvalItems.push({
         icon: '◈', tone: 'amber', title: cs.isCancelPending ? 'Pembatalan Reimbursement menunggu' : 'Persetujuan Reimbursement menunggu',
         detail: rNama + ' · ' + rhFormatDateDmy(x.request_date, '') + ' · ' + incentiveMoney(x.amount || 0) + ' · ' + stage,
@@ -34188,6 +34426,7 @@ function renderIncentiveFormulaPage(){
       });
       var isReimPending = typeof window.reimbursementRequestIsPending === 'function' ? window.reimbursementRequestIsPending : function () { return false; };
       reimbursementRows.filter(isReimPending).forEach(function (x) {
+        if (typeof window.rhEnrichReimbursementRow === 'function') x = window.rhEnrichReimbursementRow(x, { preferSelf: true });
         var id = reimbursementRequestId(x); if (!id) return; deskNotifReimbursementRows[id] = x;
         var cat = String(x.category || '').toUpperCase() === 'ENTERTAIN' ? 'Entertain' : 'Transport';
         var stage = String(x.status || '').toUpperCase() === 'PENDING_HR' || String(x.pending_stage || '').toUpperCase() === 'HR' ? 'Menunggu Superadmin' : 'Menunggu atasan';
@@ -34972,7 +35211,18 @@ function renderIncentiveFormulaPage(){
       document.body.appendChild(tst);
     }
 
-    // Navigasi sidebar konsol
+    // Navigasi sidebar konsol & drawer mobile Superadmin
+    var menuToggle = document.getElementById('rkMenuToggle');
+    var sideBackdrop = document.getElementById('rkSideBackdrop');
+    if (menuToggle) {
+      menuToggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setMobileDeskDrawer(!document.body.classList.contains('rh-desk-drawer-open'));
+      });
+    }
+    if (sideBackdrop) {
+      sideBackdrop.addEventListener('click', function () { setMobileDeskDrawer(false); });
+    }
     var nav = document.getElementById('rkNav');
     if (nav) {
       nav.addEventListener('click', function (e) {
@@ -34984,6 +35234,7 @@ function renderIncentiveFormulaPage(){
             timeOffRequestUI.status = ''; timeOffRequestUI.q = '';
           }
           goPage(b.getAttribute('data-p'));
+          if (!MQ.matches && document.body.classList.contains('rh-mobile-desk')) setMobileDeskDrawer(false);
         }
       });
     }
@@ -35028,6 +35279,7 @@ function renderIncentiveFormulaPage(){
           var userMenuWasOpen = !!document.querySelector('#rkUserMenu.on');
           setDeskNotifPanel(false);
           setDeskUserMenu(false);
+          setMobileDeskDrawer(false);
           if (userMenuWasOpen) {
             var userTrigger = document.getElementById('rkUser');
             if (userTrigger) userTrigger.focus();
@@ -35949,7 +36201,7 @@ function renderIncentiveFormulaPage(){
   // Hook status aplikasi: polling ringan (aman karena script utama berada dalam IIFE)
   var _lastEvalKey = '';
   function evaluateThrottled() {
-    var key = (window.S && S.user ? (S.user.nik + '|' + S.user.role) : 'anon') + '|approver:' + !!(window.S && S.approver) + '|' + MQ.matches;
+    var key = (window.S && S.user ? (S.user.nik + '|' + S.user.role) : 'anon') + '|approver:' + !!(window.S && S.approver) + '|' + MQ.matches + '|' + rhIsDashboardRouteActive();
     if (key === _lastEvalKey) return;
     _lastEvalKey = key;
     evaluate();
@@ -35959,6 +36211,7 @@ function renderIncentiveFormulaPage(){
     if (typeof window.doLogout === 'function' && !window.doLogout.__rhWrapped) {
       var _lo = window.doLogout;
       var wrappedLo = function () {
+        rhClearDashboardRouteFlag();
         deactivate();
         document.body.classList.remove('rh-role-staff');
         return _lo.apply(this, arguments);
@@ -36051,7 +36304,7 @@ function renderIncentiveFormulaPage(){
 
 
 <style id="rh-dashboard-records-cache-refinement-v2" data-rh-app="1">
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   @keyframes rkDashRevealV2 { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes rkDashValueV2 { from { opacity: .2; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes rkDashBarV2 { from { transform: scaleY(.03); opacity: .45; } to { transform: scaleY(1); opacity: 1; } }
@@ -36117,7 +36370,6 @@ function renderIncentiveFormulaPage(){
   body.rh-desk-on .rk-pfile-history p, body.rh-desk-on .rk-pfile-history li { font-size: 10px; color: #536B5D; padding-top: 7px; }
   body.rh-desk-on .rk-pfile-history ul { margin: 0; padding-left: 16px; }
   body.rh-desk-on .rk-pfile-foot { display: flex; justify-content: space-between; gap: 12px; padding-top: 9px; font-size: 8px; color: #839589; }
-}
 @media (prefers-reduced-motion: reduce) {
   body.rh-desk-on .rk-dash-animate, body.rh-desk-on .rk-stat-num, body.rh-desk-on .rk-workforce-seg, body.rh-desk-on .rk-tenure-bar, body.rh-desk-on .rk-timeoff-bar-fill, body.rh-desk-on #rkDashToday, body.rh-desk-on #rkDashCuti, body.rh-desk-on #rkDashKontrak { animation: none !important; }
 }
@@ -36160,7 +36412,7 @@ function renderIncentiveFormulaPage(){
 </style>
 
 <style id="rh-employee-record-ui-polish-v4" data-rh-app="1">
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-emp-related-avatar { width: 38px; height: 38px; overflow: hidden; border-radius: 50%; }
   body.rh-desk-on .rk-emp-related-avatar.large { width: 48px; height: 48px; }
   body.rh-desk-on .rk-emp-related-avatar img { display: block; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; border-radius: 50%; }
@@ -36175,7 +36427,6 @@ function renderIncentiveFormulaPage(){
   body.rh-desk-on .rk-gender-arc { opacity: .08; animation: rkGenderArcIntroV4 .65s ease var(--rk-gender-delay,0s) both; }
   @keyframes rkGenderChartIntroV4 { from { opacity: .25; transform: scale(.86) rotate(-8deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
   @keyframes rkGenderArcIntroV4 { from { opacity: .08; } to { opacity: 1; } }
-}
 @media (prefers-reduced-motion: reduce) { body.rh-desk-on .rk-gender-svg, body.rh-desk-on .rk-gender-arc { animation: none !important; } }
 </style>
 <style id="rh-employee-record-print-fix-v4" data-rh-app="1">
@@ -36232,7 +36483,7 @@ function renderIncentiveFormulaPage(){
 
 
 <style id="rh-desk-corrections-v6-final" data-rh-app="1">
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-gender-svg { transform-origin: 50% 50%; }
   body.rh-desk-on .rk-gender-arc { stroke-dasharray: 0 100; animation: rkGenderSweepV5 1.05s cubic-bezier(.22,.72,.24,1) var(--rk-gender-delay,0s) forwards; }
   @keyframes rkGenderSweepV5 { from { stroke-dasharray: 0 100; opacity: .45; } to { stroke-dasharray: var(--rk-gender-len,0) 100; opacity: 1; } }
@@ -36251,7 +36502,6 @@ function renderIncentiveFormulaPage(){
   body.rh-desk-on .rk-emp-created-result { border:1px solid #CFE3D5; border-radius:10px; padding:12px 14px; margin-top:10px; background:#F4FAF6; color:#234433; font-size:12px; line-height:1.5; }
   body.rh-desk-on .rk-emp-created-result p { margin:7px 0 0; }
   body.rh-desk-on .rk-emp-created-result strong { color:#007850; font-size:15px; letter-spacing:.6px; }
-}
 @media (prefers-reduced-motion: reduce) {
   body.rh-desk-on .rk-gender-arc { animation:none!important; stroke-dasharray:var(--rk-gender-len,0) 100!important; opacity:1!important; }
 }
@@ -36259,7 +36509,7 @@ function renderIncentiveFormulaPage(){
 
 
 <style id="rh-desktop-dashboard-timeoff-interactions-v7" data-rh-app="1">
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-g5 { grid-template-columns:repeat(5,minmax(0,1fr)); }
   body.rh-desk-on .rk-stat-clickable { cursor:pointer; transition:border-color .15s ease, background-color .15s ease; }
   body.rh-desk-on .rk-stat-clickable:hover, body.rh-desk-on .rk-stat-clickable:focus-visible { border-color:#8ABCA0; outline:none; }
@@ -36325,16 +36575,15 @@ function renderIncentiveFormulaPage(){
   body.rh-desk-on .rk-cuti-detail-actions .rk-btn { background:#007850; color:#fff; }
   body.rh-desk-on .rk-cuti-detail-actions .rk-btn.danger { background:#9C4434; color:#fff; }
   body.rh-desk-on .rk-cuti-detail-wait { margin-top:16px; padding:12px; border-radius:10px; background:#F6F8F6; color:#61776A; font-size:12px; }
-}
 @keyframes rkTooltipIn { from { opacity:0; transform:translateY(3px); } to { opacity:1; transform:none; } }
 @keyframes rkModalShadeIn { from { opacity:0; } to { opacity:1; } }
 @keyframes rkModalPanelIn { from { opacity:0; transform:translateY(7px) scale(.99); } to { opacity:1; transform:none; } }
-@media (max-width:1023px) { #rkDashActionShade, #rkCutiDetailShade, #rkChartTooltip { display:none !important; } }
+@media (max-width:1023px) { body:not(.rh-mobile-desk) #rkDashActionShade, body:not(.rh-mobile-desk) #rkCutiDetailShade, body:not(.rh-mobile-desk) #rkChartTooltip { display:none !important; } }
 </style>
 
 
 <style id="rh-desktop-notification-cache-timeoff-v8" data-rh-app="1">
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on #rkNotifToggle {
     position:relative; width:42px; height:42px; border-radius:12px;
     color:#006442; background:linear-gradient(180deg,#F1F8F3 0%,#E3F1E7 100%);
@@ -36350,14 +36599,13 @@ function renderIncentiveFormulaPage(){
   body.rh-desk-on #rkNotifToggle.has-notifications > svg { animation:rkBellNudge 2.8s ease-in-out infinite; transform-origin:50% 10%; }
   body.rh-desk-on #rkNotifBadge { background:#C65A35; border-color:#FFFFFF; box-shadow:0 2px 7px rgba(156,56,42,.28); min-width:20px; height:20px; border-radius:10px; }
   body.rh-desk-on #rkNotifBadge[style*="display: none"] { display:none!important; }
-}
 @keyframes rkBellNudge { 0%,84%,100% { transform:rotate(0); } 87% { transform:rotate(10deg); } 90% { transform:rotate(-9deg); } 93% { transform:rotate(5deg); } 96% { transform:rotate(-3deg); } }
 @media (prefers-reduced-motion:reduce) { body.rh-desk-on #rkNotifToggle.has-notifications > svg { animation:none!important; } }
 </style>
 
 
 <style id="rh-attendance-dashboard-v9-css" data-rh-app="1">
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on [data-rk-dash-action="inout"],
   body.rh-desk-on [data-rk-dash-action="attention"] {
     position:relative; cursor:pointer; padding-bottom:29px!important;
@@ -36419,13 +36667,12 @@ function renderIncentiveFormulaPage(){
   body.rh-desk-on .rk-att-photo-modal { position:relative; width:min(640px,calc(100vw - 44px)); max-height:88vh; overflow:auto; padding:24px; border:1px solid #D9E7DE; border-radius:16px; background:#FFFFFF; box-shadow:0 22px 60px rgba(0,43,29,.22); }
   body.rh-desk-on .rk-att-photo-modal h3 { margin:0 40px 14px 0; color:#007850; }
   body.rh-desk-on .rk-att-photo-modal img { display:block; max-width:100%; max-height:72vh; margin:0 auto; object-fit:contain; border-radius:8px; }
-}
-@media (max-width:1023.98px) { #rkAttPhotoShade { display:none!important; } }
+@media (max-width:1023.98px) { body:not(.rh-mobile-desk) #rkAttPhotoShade { display:none!important; } }
 </style>
 
 
 <style id="rh-attendance-v10-desktop-css" data-rh-app="1">
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
  body.rh-desk-on .rk-att-summary-table { min-width: 1450px; }
  body.rh-desk-on .rk-att-summary-table td, body.rh-desk-on .rk-att-summary-table th { white-space: nowrap; }
  body.rh-desk-on .rk-attendance-code { display:inline-flex; align-items:center; justify-content:center; min-width:30px; padding:3px 8px; border-radius:7px; background:#E8F4EC; color:#006442; font-size:11px; font-weight:850; }
@@ -36445,7 +36692,6 @@ function renderIncentiveFormulaPage(){
  body.rh-desk-on .rk-attset-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:end; }
  body.rh-desk-on #rkRuleBody td, body.rh-desk-on #rkCalBody td { vertical-align:middle; }
  body.rh-desk-on #rkRuleBody button { white-space:nowrap; }
-}
 @media (min-width:1024px) and (max-width:1250px) { body.rh-desk-on .rk-attset-form { grid-template-columns:repeat(3,minmax(130px,1fr)); } }
 </style>
 
@@ -36453,7 +36699,7 @@ function renderIncentiveFormulaPage(){
 <style id="rh-dashboard-chart-height-tune-v13-3-2" data-rh-app="1">
 /* Segmen 1 minor refinement: slightly extend dashboard chart cards and chart plotting area, while matching chart labels to the leadership reference.
    CSS-only override; avoids touching data, chart logic, navigation, or other modules. */
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-workforce-card { min-height: 310px; }
   body.rh-desk-on .rk-tenure-chart { height: 202px; }
   body.rh-desk-on .rk-tenure-gridlines { height: 168px; }
@@ -36465,7 +36711,6 @@ function renderIncentiveFormulaPage(){
   body.rh-desk-on .rk-empty-ring { width: 112px; height: 112px; border-width: 18px; }
   body.rh-desk-on .rk-timeoff-chart { height: 162px; }
   body.rh-desk-on .rk-timeoff-chart-grid { bottom: 26px; }
-}
 @media (min-width: 1024px) and (max-width: 1439.98px) {
   body.rh-desk-on .rk-workforce-card { min-height: 318px; }
 }
@@ -36483,7 +36728,7 @@ function renderIncentiveFormulaPage(){
 
 <style id="rh-v13-4-1-profile-reference-colors" data-rh-app="1">
 /* Segment 2: align employee profile and directory colors with the supplied HRMS Mitra reference. */
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-employee-directory th {
     background: #F8FAFC !important;
     color: #687381 !important;
@@ -36529,7 +36774,6 @@ function renderIncentiveFormulaPage(){
     box-shadow: none !important;
   }
   body.rh-desk-on .rk-mitra-close { border-color: #E0E5E9 !important; color: #6E7782 !important; }
-}
 @media print {
   body.rk-printing-pfile #rkPfPrintSheet .rk-mitra-profile-sidebar { background: #F0F4F8 !important; }
 }
@@ -36538,7 +36782,7 @@ function renderIncentiveFormulaPage(){
 
 <style id="rh-reholz-profile-palette-and-pfile-print-v1" data-rh-app="1">
 /* Keep the approved profile layout and typography; restore ReHolz's green palette. */
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-mitra-profile-sidebar { background:#F4F8F5!important; border-right-color:#DCE7DE!important; }
   body.rh-desk-on .rk-mitra-photo { background:#E8F1EB!important; }
   body.rh-desk-on .rk-mitra-profile-sidebar h2 { color:#1E2B23!important; }
@@ -36577,7 +36821,6 @@ function renderIncentiveFormulaPage(){
   body.rh-desk-on .rk-mitra-history-row { border-bottom-color:#DCE7DE!important; }
   body.rh-desk-on .rk-mitra-history-row b { color:#174B36!important; }
   body.rh-desk-on .rk-mitra-history-row span, body.rh-desk-on .rk-mitra-history-row small { color:#5E6E63!important; }
-}
 .rk-pfile-print-host { display:none!important; }
 @media print {
   body.rk-printing-pfile #rkPfScreenSheet { display:none!important; }
@@ -36614,7 +36857,7 @@ function renderIncentiveFormulaPage(){
 </style>
 
 <style id="rh-segment4-timeoff-recap" data-rh-app="1">
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-timeoff-toolbar { margin-bottom:14px; }
   body.rh-desk-on .rk-timeoff-toolbar select { min-width:130px; }
   body.rh-desk-on .rk-cuti-recap-card { padding-top:12px; }
@@ -36667,7 +36910,6 @@ function renderIncentiveFormulaPage(){
   body.rh-desk-on .rk-cuti-approval-box > label { display:block; margin-bottom:6px; color:#456252; font-size:11px; font-weight:800; }
   body.rh-desk-on .rk-cuti-approval-box .rk-cuti-note { background:#fff; border-color:#CBDBD0; min-height:74px; }
   body.rh-desk-on .rk-cuti-approval-box .rk-cuti-detail-actions .rk-btn { min-width:95px; }
-}
 @media (max-width:1199px) and (min-width:1024px) {
   body.rh-desk-on .rk-cuti-detail-layout { grid-template-columns:minmax(260px,.85fr) minmax(0,1.15fr); gap:14px; }
   body.rh-desk-on .rk-cuti-inline-preview { min-height:280px; }
@@ -36708,7 +36950,7 @@ body.rh-desk-on .rk-cuti-inline-preview.rk-cuti-preview-loaded { background:#F4F
 
 
 <style id="rh-timeoff-reference-clean-layout-v13-6-3" data-rh-app="1">
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-cuti-detail-modal {
     font-family: Calibri, Arial, sans-serif;
     width: min(1320px, calc(100vw - 44px));
@@ -37029,7 +37271,6 @@ body.rh-desk-on .rk-cuti-inline-preview.rk-cuti-preview-loaded { background:#F4F
     font-size: 12px;
     line-height: 1.45;
   }
-}
 @media (max-width:1199px) and (min-width:1024px) {
   body.rh-desk-on .rk-cuti-detail-layout { grid-template-columns:minmax(0, 1fr) minmax(340px, .95fr); gap:14px; }
   body.rh-desk-on .rk-cuti-request-fields .rk-emp-field { grid-template-columns:minmax(112px, 36%) minmax(0, 1fr); gap:8px; }
@@ -37098,7 +37339,7 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
 
 
 <style id="rh-v13-8-2-desktop-attendance-approval" data-rh-app="1">
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-att-approval-shade { position:fixed; inset:0; z-index:1500; display:none; align-items:center; justify-content:center; padding:22px; background:rgba(19,35,27,.48); backdrop-filter:blur(3px); }
   body.rh-desk-on .rk-att-approval-shade.on { display:flex; animation:rkModalShadeIn .16s ease-out; }
   body.rh-desk-on .rk-att-approval-panel { width:min(1220px,calc(100vw - 44px)); max-height:calc(100vh - 44px); overflow:hidden; background:#fff; border:1px solid #D8E3DB; border-radius:14px; box-shadow:0 22px 70px rgba(10,40,25,.24); }
@@ -37142,8 +37383,7 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
   body.rh-desk-on .rk-att-actions button.reject { background:#B43C35; border-color:#B43C35; color:#fff; }
   body.rh-desk-on .rk-att-actions button:disabled { opacity:.6; cursor:not-allowed; }
   body.rh-desk-on .rk-appr-stage { display:inline-block; margin-top:4px; color:#7B8A81; font-size:10px; }
-}
-@media (max-width:1023px) { #rkAttApprovalShade { display:none!important; } }
+@media (max-width:1023px) { body:not(.rh-mobile-desk) #rkAttApprovalShade { display:none!important; } }
 </style>
 
 
@@ -37155,14 +37395,13 @@ body.rh-desk-on .rk-cuti-detail-actions button:disabled {
 
 
 <style id="rh-hris-complaint-fixes-v1" data-rh-app="1">
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-emp-photo-editor { display:flex; align-items:center; gap:16px; padding:12px; border:1px solid #DCE7DE; border-radius:12px; background:#F8FBF9; }
   body.rh-desk-on .rk-emp-photo-editor .rk-emp-related-avatar.large { width:72px; height:72px; flex:0 0 72px; }
   body.rh-desk-on .rk-emp-photo-editor > div { min-width:0; }
   body.rh-desk-on .rk-emp-photo-editor p { margin:0 0 10px; color:#5E6E63; font-size:12px; line-height:1.5; }
   body.rh-desk-on .rk-emp-photo-note { margin-top:6px; color:#73857B; font-size:11px; }
   body.rh-desk-on .rk-user-pin-value { display:inline-block; padding:4px 7px; border-radius:6px; background:#F1F6F2; color:#173D2A; font-weight:700; letter-spacing:1px; }
-}
 @media (max-width:1023px) {
   #karList [data-managed-photo-nik] { flex:1 1 100%; }
 }
@@ -37392,7 +37631,7 @@ body:not(.rh-desk-on) .rh-reim-evidence-hero.is-compact{display:none!important;}
 <style id="rh-stage2-desktop-approval-layout-v59" data-rh-app="1">
 /* Stage 2 visual consistency: the desktop approval dialogs share the established
    attachment-left / request-details-right layout. Mobile detail flows are untouched. */
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   /* Attendance: let the right-hand information column determine the dialog height.
      The map and evidence photo share that height instead of forcing the media column
      to grow beyond the decision buttons. */
@@ -37522,7 +37761,6 @@ body:not(.rh-desk-on) .rh-reim-evidence-hero.is-compact{display:none!important;}
     padding:0 8px 2px 0;
     overscroll-behavior:contain;
   }
-}
 
 @media (min-width:1024px) and (max-width:1199px) {
   body.rh-desk-on .rh-reim-detail-modal .rh-reim-approval-detail {
@@ -37542,7 +37780,7 @@ body:not(.rh-desk-on) .rh-reim-evidence-hero.is-compact{display:none!important;}
 <style id="rh-stage2-approval-consistency-v62" data-rh-app="1">
 /* Final Stage 2 corrections: common timeline direction, common decision controls,
    and a stable two-part attendance evidence column. */
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-att-approval-panel { display:flex; flex-direction:column; }
   body.rh-desk-on #rkAttApprovalContent { min-height:0; overflow:hidden; }
   body.rh-desk-on .rk-att-approval-layout {
@@ -37682,7 +37920,6 @@ body:not(.rh-desk-on) .rh-reim-evidence-hero.is-compact{display:none!important;}
     cursor:not-allowed !important;
   }
   body.rh-desk-on .rh-reim-actions.rk-cuti-detail-actions { margin:0; padding:0; }
-}
 @media (max-width:1023px) {
   /* One mobile action pattern across Presensi, Time Off and Reimbursement. */
   .det-actions,
@@ -37737,7 +37974,7 @@ body:not(.rh-desk-on) .rh-reim-evidence-hero.is-compact{display:none!important;}
 /* Attendance approval now uses the same desktop popup footprint as Reimbursement.
    The two-part map/photo column is preserved; only the outer dialog and internal
    spacing are normalized so neither column stretches the popup out of proportion. */
-@media (min-width:1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rk-att-approval-panel {
     display:flex;
     flex-direction:column;
@@ -37889,7 +38126,6 @@ body:not(.rh-desk-on) .rh-reim-evidence-hero.is-compact{display:none!important;}
     padding:8px 0 0;
     background:#fff;
   }
-}
 @media (min-width:1024px) and (max-width:1199px) {
   body.rh-desk-on .rk-att-approval-layout {
     grid-template-columns:minmax(0,1fr) minmax(0,.98fr);
@@ -38234,7 +38470,7 @@ body:not(.rh-desk-on) .rh-reim-evidence-hero.is-compact{display:none!important;}
   background: #8B3120 !important;
 }
 
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   /* Flat Minimalist ReHolz Dashboard & Topbar */
   body.rh-desk-on .rk-top.is-dash-mode {
     background: #FFFFFF;
@@ -38798,7 +39034,6 @@ body:not(.rh-desk-on) .rh-reim-evidence-hero.is-compact{display:none!important;}
   body.rh-desk-on .rk-adjustment-actions {
     grid-column: 1 / -1;
   }
-}
 
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   body.rh-desk-on .rk-settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -39273,12 +39508,11 @@ body.rh-desk-on .rk-cuti-inline-preview.is-pdf { display: flex; flex-direction: 
 body.rh-desk-on .rk-cuti-inline-preview.is-pdf .rh-pdf-viewer { height: 100%; border-radius: 0; }
 body.rh-desk-on .rk-cuti-inline-preview.is-pdf .rh-pdf-pages { max-height: none; flex: 1 1 auto; }
 body.rh-desk-on .rk-cuti-inline-preview.is-pdf .rh-pdf-fallback-frame { height: 100%; flex: 1 1 auto; }
-@media (min-width: 1024px) {
+/* rh-desk unwrapped from min-width:1024px */
   body.rh-desk-on .rh-reim-detail-modal .rh-reim-evidence-hero.is-pdf,
   body.rh-desk-on .rh-reim-detail-modal .rh-reim-evidence-hero.is-pdf .rh-reim-evidence { height: 100% !important; min-height: 420px; max-height: calc(88vh - 54px) !important; }
   body.rh-desk-on .rh-reim-detail-modal .rh-reim-evidence-hero.is-pdf .rh-pdf-pages { max-height: none; flex: 1 1 auto; }
   body.rh-desk-on .rh-reim-detail-modal .rh-reim-evidence-hero.is-pdf .rh-pdf-fallback-frame { height: 100%; flex: 1 1 auto; }
-}
 .rh-manage-att-preview { margin-bottom: 12px; border: 1px solid #DDE8E0; border-radius: 12px; background: #F7FAF8; overflow: hidden; }
 .rh-manage-att-preview.is-pdf .rh-pdf-pages { max-height: 360px; }
 .rh-manage-att-img { display: block; max-width: 100%; max-height: 320px; margin: 10px auto; border-radius: 8px; object-fit: contain; }
@@ -39329,6 +39563,243 @@ body.rh-desk-on .rk-cuti-inline-preview.is-pdf .rh-pdf-fallback-frame { height: 
 .rk-pdf-comp-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #1E2B23; cursor: pointer; }
 @media (max-width: 980px) {
   .rk-flex-comp-grid, .rk-flex-emp-grid, .rk-pdf-comp-grid { grid-template-columns: 1fr; }
+}
+</style>
+<style id="rh-mobile-superadmin-dashboard-css" data-rh-app="1">
+.rk-menu-toggle,
+.rk-side-backdrop {
+  display: none;
+}
+@media (max-width: 1023.98px) {
+  body.rh-desk-on.rh-mobile-desk .scr,
+  body.rh-desk-on.rh-mobile-desk #tabbar,
+  body.rh-desk-on.rh-mobile-desk .topbar {
+    display: none !important;
+  }
+  body.rh-desk-on.rh-mobile-desk {
+    overflow: hidden;
+    background: #F2F7F4;
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk {
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    overflow: hidden;
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-side {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(296px, 84vw);
+    max-width: 100vw;
+    height: 100dvh;
+    z-index: 520;
+    padding: max(12px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-106%);
+    transition: transform .22s cubic-bezier(.16, 1, .3, 1);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    box-shadow: none;
+  }
+  body.rh-desk-on.rh-mobile-desk.rh-desk-drawer-open #rhDesk .rk-side {
+    transform: translateX(0);
+    box-shadow: 12px 0 36px rgba(0, 40, 26, .28);
+  }
+  body.rh-desk-on.rh-mobile-desk.rh-desk-drawer-open #rhDesk .rk-side-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 510;
+    background: rgba(10, 30, 20, .45);
+    backdrop-filter: blur(2px);
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-top {
+    grid-column: 1;
+    flex: 0 0 auto;
+    min-height: 54px;
+    height: auto;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+    gap: 8px;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-menu-toggle {
+    display: inline-flex !important;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-page-heading {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-right: 0;
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-page-heading h1,
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-top h1 {
+    font-size: 15px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-page-heading .rk-sub {
+    display: none;
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-top-dash-decor {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 8px;
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-top-dash-title {
+    font-size: 14.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-top-dash-date {
+    display: none;
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-pwa-top-btn span {
+    display: none;
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-user {
+    padding: 4px;
+    gap: 0;
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-user > div:last-child {
+    display: none;
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-notif-panel {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    top: calc(58px + env(safe-area-inset-top));
+    width: auto;
+    max-width: calc(100vw - 20px);
+    max-height: 75dvh;
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk .rk-user-menu {
+    right: 0;
+    max-width: calc(100vw - 20px);
+  }
+  body.rh-desk-on.rh-mobile-desk #rhDesk > .rk-main {
+    grid-column: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.rh-desk-on.rh-mobile-desk .rk-g2,
+  body.rh-desk-on.rh-mobile-desk .rk-g3,
+  body.rh-desk-on.rh-mobile-desk .rk-g4,
+  body.rh-desk-on.rh-mobile-desk .rk-g5,
+  body.rh-desk-on.rh-mobile-desk #rkp-dash .rk-dashboard-panels,
+  body.rh-desk-on.rh-mobile-desk .rk-dashboard-panels,
+  body.rh-desk-on.rh-mobile-desk .rk-workforce-grid,
+  body.rh-desk-on.rh-mobile-desk .rk-settings-grid,
+  body.rh-desk-on.rh-mobile-desk .rk-rules-grid,
+  body.rh-desk-on.rh-mobile-desk .rk-tor-form-grid,
+  body.rh-desk-on.rh-mobile-desk .rk-incentive-grid,
+  body.rh-desk-on.rh-mobile-desk .rk-emp-form-grid,
+  body.rh-desk-on.rh-mobile-desk .rk-emp-field-grid,
+  body.rh-desk-on.rh-mobile-desk .rk-emp-related-list,
+  body.rh-desk-on.rh-mobile-desk .rk-profile-grid,
+  body.rh-desk-on.rh-mobile-desk .rk-att-monitor-summary,
+  body.rh-desk-on.rh-mobile-desk .rk-attset-form,
+  body.rh-desk-on.rh-mobile-desk .rk-audit-toolbar-grid,
+  body.rh-desk-on.rh-mobile-desk .rk-audit-kpis,
+  body.rh-desk-on.rh-mobile-desk .rk-manage-toolbar,
+  body.rh-desk-on.rh-mobile-desk .rk-roleperm-grid,
+  body.rh-desk-on.rh-mobile-desk .rk-dash-att-summary,
+  body.rh-desk-on.rh-mobile-desk .rk-dash-movement-grid,
+  body.rh-desk-on.rh-mobile-desk .rk-cuti-detail-grid,
+  body.rh-desk-on.rh-mobile-desk .rk-cuti-detail-layout,
+  body.rh-desk-on.rh-mobile-desk .rk-cuti-request-fields,
+  body.rh-desk-on.rh-mobile-desk .rk-att-approval-layout,
+  body.rh-desk-on.rh-mobile-desk .rk-att-fields,
+  body.rh-desk-on.rh-mobile-desk .rk-mitra-profile-layout,
+  body.rh-desk-on.rh-mobile-desk .rk-mig-grid,
+  body.rh-desk-on.rh-mobile-desk #reimbursementApp .reimbursement-workspace,
+  body.rh-desk-on.rh-mobile-desk .rk-pfile-head,
+  body.rh-desk-on.rh-mobile-desk .rk-pfile-personal,
+  body.rh-desk-on.rh-mobile-desk .rk-pfile-two-col,
+  body.rh-desk-on.rh-mobile-desk .rk-pfile-contract-cards,
+  body.rh-desk-on.rh-mobile-desk .rk-adjustment-form,
+  body.rh-desk-on.rh-mobile-desk .rk-reim-recap-filters,
+  body.rh-desk-on.rh-mobile-desk .rk-reim-recap-kpis {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  body.rh-desk-on.rh-mobile-desk .rk-dash-attention-item {
+    grid-template-columns: 34px minmax(0, 1fr) !important;
+  }
+  body.rh-desk-on.rh-mobile-desk .rk-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  body.rh-desk-on.rh-mobile-desk .rk-bar .rk-in {
+    max-width: 100%;
+    min-width: 0;
+  }
+  body.rh-desk-on.rh-mobile-desk .rk-table-wrap,
+  body.rh-desk-on.rh-mobile-desk .rk-employee-directory-wrap,
+  body.rh-desk-on.rh-mobile-desk .rk-rules-matrix-wrap,
+  body.rh-desk-on.rh-mobile-desk .rk-pfile-preview-card {
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.rh-desk-on.rh-mobile-desk .rk-pfile-photo {
+    margin: 14px auto;
+  }
+  body.rh-desk-on.rh-mobile-desk .rk-pfile-personal-info {
+    border-left: 0;
+    border-top: 1px solid #D6E4DB;
+    padding: 12px 10px;
+  }
+  body.rh-desk-on.rh-mobile-desk .rk-pfile-heading,
+  body.rh-desk-on.rh-mobile-desk .rk-pfile-nik {
+    text-align: left;
+  }
+  body.rh-desk-on.rh-mobile-desk .rk-modal-shade,
+  body.rh-desk-on.rh-mobile-desk .rk-cuti-detail-shade,
+  body.rh-desk-on.rh-mobile-desk .rk-att-approval-shade,
+  body.rh-desk-on.rh-mobile-desk .rk-emp-modal-shade,
+  body.rh-desk-on.rh-mobile-desk .rk-dash-modal-shade,
+  body.rh-desk-on.rh-mobile-desk .rk-manage-modal-shade {
+    padding: 10px !important;
+    align-items: center;
+  }
+  body.rh-desk-on.rh-mobile-desk .rk-modal,
+  body.rh-desk-on.rh-mobile-desk .rk-cuti-detail-modal,
+  body.rh-desk-on.rh-mobile-desk .rk-att-approval-panel,
+  body.rh-desk-on.rh-mobile-desk .rh-reim-detail-modal,
+  body.rh-desk-on.rh-mobile-desk .rk-emp-modal,
+  body.rh-desk-on.rh-mobile-desk .rk-dash-modal,
+  body.rh-desk-on.rh-mobile-desk .rk-manage-modal {
+    width: calc(100vw - 20px) !important;
+    max-width: 100% !important;
+    max-height: calc(100dvh - 20px) !important;
+    border-radius: 16px !important;
+    overflow-y: auto !important;
+  }
+  body.rh-desk-on.rh-mobile-desk .rh-reim-detail-modal .rh-reim-approval-detail,
+  body.rh-desk-on.rh-mobile-desk .rk-cuti-detail-modal .rk-cuti-detail-layout,
+  body.rh-desk-on.rh-mobile-desk .rk-att-approval-panel .rk-att-approval-layout {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  body.rh-desk-on.rh-mobile-desk .rk-toast {
+    left: 12px;
+    right: 12px;
+    max-width: calc(100vw - 24px);
+    text-align: center;
+  }
 }
 </style>
 </body></html>

@@ -853,6 +853,13 @@ app.use((err, req, res, next) => {
   return next(err);
 });
 
+app.get(['/dashboard', '/dashboard/', '/dashboard/index.html'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  res.sendFile(path.join(__dirname, 'dashboard', 'index.html'));
+});
+
 app.use(express.static(__dirname, {
   setHeaders(res, filePath) {
     const base = path.basename(filePath);
