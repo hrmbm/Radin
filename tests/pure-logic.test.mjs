@@ -2792,6 +2792,142 @@ test('Segmen 30: Reimbursement requester identity/photo consistency, mobile Supe
   assert.ok(!/^\s*\.rk-(?:pill|mini|btn|top|side|main)\b/m.test(deskCssSlice), 'Console CSS rules must remain scoped under body.rh-desk-on');
 });
 
+test('Segmen 31: Cetak Reimbursement per-person 6-5 calendar table & flexible System Settings rules hold', () => {
+  // 1. Default & flexible reimbursement print rules + work-rules normalization
+  const printRulesCtx = loadSlice(
+    'function rhNormTextTokenList(',
+    'var RH_PDF_SLIP_COMPONENTS ='
+  );
+  const reimPrintSliceStart = indexHtml.indexOf('function rhDefaultReimbursementPrintRules(');
+  const reimPrintSliceEnd = indexHtml.indexOf('function rhDefaultWorkRules(', reimPrintSliceStart);
+  assert.ok(reimPrintSliceStart > 0 && reimPrintSliceEnd > reimPrintSliceStart);
+  const rulesCoreStart = indexHtml.indexOf('function rhIsActiveEmployee(');
+  const rulesCoreCode = indexHtml.slice(rulesCoreStart, reimPrintSliceEnd);
 
+  const wrCtx = {
+    window: null,
+    console,
+    Math,
+    Number,
+    String,
+    Array,
+    Object,
+    Set,
+    Map,
+    JSON,
+    Date,
+    rhNormTextTokenList: printRulesCtx.rhNormTextTokenList
+  };
+  wrCtx.window = wrCtx;
+  vm.runInNewContext(rulesCoreCode, wrCtx);
 
+  const defRules = wrCtx.rhDefaultReimbursementPrintRules();
+  assert.deepEqual(JSON.parse(JSON.stringify(defRules)), {
+    jobCodes: ['HYBRID', 'WFA'],
+    includeEmployees: [],
+    excludeEmployees: []
+  });
 
+  // Explicitly clearing jobCodes must remain empty rather than reverting to default
+  const emptyJobsNorm = wrCtx.rhNormalizeReimbursementPrintRules({ jobCodes: [], includeEmployees: ['pm01'], excludeEmployees: [] });
+  assert.deepEqual(JSON.parse(JSON.stringify(emptyJobsNorm)), {
+    jobCodes: [],
+    includeEmployees: ['PM01'],
+    excludeEmployees: []
+  });
+
+  const sampleEmployees = [
+    { nik: 'HY01', nama: 'Budi Hybrid', job_code: 'HYBRID', branch: 'SURABAYA', status_akun: 'AKTIF' },
+    { nik: 'WF01', nama: 'Sari WFA', job_code: 'WFA', branch: 'JAKARTA', status_akun: 'AKTIF' },
+    { nik: 'PM01', nama: 'Andi PM', job_code: 'PM', branch: 'PASURUAN', status_akun: 'AKTIF' },
+    { nik: 'ST01', nama: 'Dina Staff', job_code: 'STAFF', branch: 'SURABAYA', status_akun: 'AKTIF' },
+    { nik: 'HY99', nama: 'Eks Hybrid', job_code: 'HYBRID', branch: 'SURABAYA', status_akun: 'NONAKTIF', deactivated_at: '2026-10-01' }
+  ];
+
+  // Default selects only active HYBRID & WFA
+  const selectedDefault = wrCtx.rhSelectReimbursementPrintEmployees(sampleEmployees, defRules, [], 'ALL');
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(selectedDefault.map((e) => e.nik))),
+    ['HY01', 'WF01']
+  );
+
+  // Flexible add/remove: exclude WF01, include PM01, and also support adding job code PM
+  const customRules = wrCtx.rhNormalizeReimbursementPrintRules({
+    jobCodes: ['HYBRID', 'WFA'],
+    includeEmployees: ['pm01'],
+    excludeEmployees: ['wf01']
+  });
+  const selectedCustom = wrCtx.rhSelectReimbursementPrintEmployees(sampleEmployees, customRules, [], 'ALL');
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(selectedCustom.map((e) => e.nik))),
+    ['PM01', 'HY01']
+  );
+
+  // Single-employee override still returns the chosen employee
+  const selectedSingle = wrCtx.rhSelectReimbursementPrintEmployees(sampleEmployees, customRules, [], 'ST01');
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(selectedSingle.map((e) => e.nik))),
+    ['ST01']
+  );
+
+  // 2. Per-person 6th-to-5th calendar model fills every day & separates per person
+  const reimbCtx = loadSlice(
+    'function rhBuildReimbursementPrintModel(',
+    'function saveIncentiveUnderpayment('
+  );
+  const sampleReqs = [
+    { employee_id: 'HY01', employee_name: 'Budi Hybrid', status: 'DISETUJUI', category: 'ENTERTAIN', request_date: '2026-11-10', note: 'Lunch Klien 1', amount: 300000, over_budget_amount: 0 },
+    { employee_id: 'HY01', employee_name: 'Budi Hybrid', status: 'DISETUJUI', category: 'ENTERTAIN', request_date: '2026-11-10', note: 'Coffee Klien 2', amount: 150000, over_budget_amount: 50000 },
+    { employee_id: 'HY01', employee_name: 'Budi Hybrid', status: 'DISETUJUI', category: 'TRANSPORT', request_date: '2026-11-10', note: 'Tol', amount: 80000, over_budget_amount: 0 },
+    { employee_id: 'HY01', employee_name: 'Budi Hybrid', status: 'DITOLAK', category: 'TRANSPORT', request_date: '2026-11-12', note: 'Ignored', amount: 50000, over_budget_amount: 0 }
+  ];
+  const perPersonModel = reimbCtx.rhBuildReimbursementPrintModel(sampleReqs, {
+    perPerson: true,
+    periodStart: '2026-11-06',
+    periodEnd: '2026-12-05',
+    employees: selectedDefault
+  });
+  assert.equal(perPersonModel.mode, 'PER_PERSON');
+  assert.equal(perPersonModel.dates.length, 30);
+  assert.equal(perPersonModel.dates[0], '2026-11-06');
+  assert.equal(perPersonModel.dates[29], '2026-12-05');
+  assert.equal(perPersonModel.persons.length, 2);
+
+  // Person 1 (HY01): 29 single days + 1 double-item day (2026-11-10) = 31 rows
+  const p1 = perPersonModel.persons[0];
+  assert.equal(p1.nik, 'HY01');
+  assert.equal(p1.rowSpan, 31);
+  assert.equal(p1.rows[0].dateIso, '2026-11-06');
+  assert.equal(p1.rows[0].entertain, null);
+  assert.equal(p1.rows[0].transport, null);
+  const nov10Rows = p1.rows.filter((r) => r.dateIso === '2026-11-10');
+  assert.equal(nov10Rows.length, 2);
+  assert.equal(nov10Rows[0].isDayFirst, true);
+  assert.equal(nov10Rows[0].entertain.note, 'Coffee Klien 2');
+  assert.equal(nov10Rows[0].transport.note, 'Tol');
+  assert.equal(nov10Rows[1].isDayFirst, false);
+  assert.equal(nov10Rows[1].entertain.note, 'Lunch Klien 1');
+  assert.equal(nov10Rows[1].transport, null);
+  assert.deepEqual(JSON.parse(JSON.stringify(p1.totals)), {
+    entWithin: 400000,
+    entOver: 50000,
+    trWithin: 80000,
+    trOver: 0,
+    withinGrand: 480000,
+    overGrand: 50000,
+    totalGrand: 530000
+  });
+
+  // Person 2 (WF01): 0 approved requests, still gets full 30-day calendar table with null items
+  const p2 = perPersonModel.persons[1];
+  assert.equal(p2.nik, 'WF01');
+  assert.equal(p2.rowSpan, 30);
+  assert.equal(p2.totals.totalGrand, 0);
+
+  // 3. System Settings & print page integration markers
+  assert.match(indexHtml, /id="rkp-reimbursementprint"/);
+  assert.match(indexHtml, /SETTINGS_SUBPAGES[\s\S]*'reimbursementprint'/);
+  assert.match(indexHtml, /title:\s*'Cetak Reimbursement'/);
+  assert.match(indexHtml, /\.rh-reimburse\+\.rh-reimburse\{page-break-before:always;break-before:page\}/);
+  assert.match(indexHtml, /<td class="note is-empty">-<\/td><td class="money is-empty">-<\/td><td class="money is-empty">-<\/td>/);
+});

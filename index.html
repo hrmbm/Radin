@@ -5049,6 +5049,122 @@ function rhFilterSearchSelectOptions(options, query) {
   });
 }
 
+function rhDefaultReimbursementPrintRules() {
+  return {
+    jobCodes: ['HYBRID', 'WFA'],
+    includeEmployees: [],
+    excludeEmployees: []
+  };
+}
+
+function rhNormalizeReimbursementPrintRules(raw) {
+  var def = rhDefaultReimbursementPrintRules();
+  if (!raw || typeof raw !== 'object') return def;
+  return {
+    jobCodes: Array.isArray(raw.jobCodes) ? rhNormTextTokenList(raw.jobCodes, { upper: true }) : def.jobCodes.slice(),
+    includeEmployees: Array.isArray(raw.includeEmployees) ? rhNormTextTokenList(raw.includeEmployees, { upper: true }) : [],
+    excludeEmployees: Array.isArray(raw.excludeEmployees) ? rhNormTextTokenList(raw.excludeEmployees, { upper: true }) : []
+  };
+}
+
+function rhResolveEmployeeReimbursementPrintEligible(emp, rulesOrPrintRules) {
+  var e = emp && typeof emp === 'object' ? emp : {};
+  var rawCfg = null;
+  if (rulesOrPrintRules && typeof rulesOrPrintRules === 'object') {
+    if (rulesOrPrintRules.reimbursementPrintRules && typeof rulesOrPrintRules.reimbursementPrintRules === 'object') {
+      rawCfg = rulesOrPrintRules.reimbursementPrintRules;
+    } else if (
+      Array.isArray(rulesOrPrintRules.jobCodes) ||
+      Array.isArray(rulesOrPrintRules.includeEmployees) ||
+      Array.isArray(rulesOrPrintRules.excludeEmployees)
+    ) {
+      rawCfg = rulesOrPrintRules;
+    }
+  }
+  if (!rawCfg && typeof RH_WORK_RULES !== 'undefined' && RH_WORK_RULES && RH_WORK_RULES.reimbursementPrintRules) {
+    rawCfg = RH_WORK_RULES.reimbursementPrintRules;
+  }
+  var cfg = rhNormalizeReimbursementPrintRules(rawCfg);
+  var nik = String(e.nik || e.employee_id || e.employeeId || '').trim().toUpperCase();
+  var job = String(e.jobCode || e.job_code || e.kode_jabatan || '').trim().toUpperCase();
+  if (nik && cfg.excludeEmployees.indexOf(nik) >= 0) {
+    return { eligible: false, source: 'exclude', cfg: cfg };
+  }
+  if (nik && cfg.includeEmployees.indexOf(nik) >= 0) {
+    return { eligible: true, source: 'include', cfg: cfg };
+  }
+  if (job && cfg.jobCodes.indexOf(job) >= 0) {
+    return { eligible: true, source: 'job_code', cfg: cfg };
+  }
+  return { eligible: false, source: 'not_selected', cfg: cfg };
+}
+
+function rhSelectReimbursementPrintEmployees(employees, rulesOrPrintRules, requests, selectedNik) {
+  var dir = Array.isArray(employees) ? employees : [];
+  var reqs = Array.isArray(requests) ? requests : [];
+  var byNikAll = Object.create(null);
+  var byNikActive = Object.create(null);
+  function upsert(targetMap, raw) {
+    if (!raw || typeof raw !== 'object') return;
+    var rawNik = String(raw.nik || raw.employee_id || raw.employeeId || '').trim();
+    if (!rawNik) return;
+    var key = rawNik.toUpperCase();
+    var existing = targetMap[key] || { nik: rawNik, nama: rawNik, jobCode: '', branch: '' };
+    var nextName = String(raw.nama || raw.employee_name || raw.name || existing.nama || rawNik).trim() || rawNik;
+    var nextJob = String(raw.jobCode || raw.job_code || raw.kode_jabatan || existing.jobCode || '').trim().toUpperCase();
+    var nextBranch = String(raw.branch || raw.cabang || raw.home_branch || existing.branch || '').trim();
+    targetMap[key] = {
+      nik: existing.nik || rawNik,
+      nama: nextName,
+      jobCode: nextJob,
+      branch: nextBranch
+    };
+  }
+  dir.forEach(function (emp) {
+    upsert(byNikAll, emp);
+    if (rhIsActiveEmployee(emp)) upsert(byNikActive, emp);
+  });
+  var reqEmpMap = Object.create(null);
+  reqs.forEach(function (r) {
+    if (!r || typeof r !== 'object') return;
+    var st = String(r.status || r.final_status || r.approval_status || '').trim().toUpperCase();
+    if (st && !/^(?:DISETUJUI|APPROVED)$/.test(st)) return;
+    upsert(reqEmpMap, {
+      nik: r.employee_id || r.nik,
+      nama: r.employee_name || r.nama,
+      job_code: r.job_code || r.jobCode || '',
+      branch: r.branch || r.cabang || ''
+    });
+  });
+
+  var selRaw = String(selectedNik == null ? '' : selectedNik).trim();
+  var selKey = selRaw.toUpperCase();
+  if (selKey && selKey !== 'ALL') {
+    var single = byNikAll[selKey] || reqEmpMap[selKey] || { nik: selRaw, nama: selRaw, jobCode: '', branch: '' };
+    return [single];
+  }
+
+  var chosenMap = Object.create(null);
+  Object.keys(byNikActive).forEach(function (k) {
+    var emp = byNikActive[k];
+    if (rhResolveEmployeeReimbursementPrintEligible(emp, rulesOrPrintRules).eligible) {
+      chosenMap[k] = emp;
+    }
+  });
+  Object.keys(reqEmpMap).forEach(function (k) {
+    if (chosenMap[k]) return;
+    var merged = byNikAll[k] || reqEmpMap[k];
+    if (byNikAll[k] && !byNikActive[k]) return;
+    if (rhResolveEmployeeReimbursementPrintEligible(merged, rulesOrPrintRules).eligible) {
+      chosenMap[k] = merged;
+    }
+  });
+  return Object.keys(chosenMap).map(function (k) { return chosenMap[k]; }).sort(function (a, b) {
+    return String(a.nama || '').localeCompare(String(b.nama || ''), 'id', { sensitivity: 'base' }) ||
+      String(a.nik || '').localeCompare(String(b.nik || ''));
+  });
+}
+
 function rhDefaultWorkRules() {
   var areas = {};
   RH_STANDARD_AREAS.forEach(function (a) {
@@ -5074,6 +5190,7 @@ function rhDefaultWorkRules() {
     announcement: rhNormalizeAnnouncement(null),
     rolePermissions: rhDefaultRolePermissions(),
     timeoffAttachmentRules: rhDefaultTimeOffAttachmentRules(),
+    reimbursementPrintRules: rhDefaultReimbursementPrintRules(),
     incentiveComponentRules: rhDefaultIncentiveComponentRules(),
     incentivePdfComponents: rhDefaultIncentivePdfComponents(),
     migrationVault: null,
@@ -5168,6 +5285,7 @@ function rhNormalizeWorkRules(raw) {
   base.announcement = rhNormalizeAnnouncement(raw.announcement);
   base.rolePermissions = rhNormalizeRolePermissions(raw.rolePermissions);
   base.timeoffAttachmentRules = rhNormalizeTimeOffAttachmentRules(raw.timeoffAttachmentRules);
+  base.reimbursementPrintRules = rhNormalizeReimbursementPrintRules(raw.reimbursementPrintRules);
   base.incentiveComponentRules = rhNormalizeIncentiveComponentRules(raw.incentiveComponentRules);
   base.incentivePdfComponents = rhNormalizeIncentivePdfComponents(raw.incentivePdfComponents);
   if (raw.attendancePolicy && typeof raw.attendancePolicy === 'object') {
@@ -10880,8 +10998,16 @@ window.rhWorkRules = {
   effectiveAppRole: function (user, todayIso) { return rhGetEffectiveAppRole(user, RH_WORK_RULES, [], todayIso); },
   canRoleDo: function (roleKey, section, key) { return rhCanRoleDo(RH_WORK_RULES, roleKey, section, key); },
   resolveTimeOffAttachmentRequired: function (kode, masterRows) { return rhResolveTimeOffAttachmentRequired(RH_WORK_RULES, kode, masterRows); },
+  defaultReimbursementPrintRules: rhDefaultReimbursementPrintRules,
+  normalizeReimbursementPrintRules: rhNormalizeReimbursementPrintRules,
+  resolveEmployeeReimbursementPrintEligible: function (emp, cfg) { return rhResolveEmployeeReimbursementPrintEligible(emp, cfg || RH_WORK_RULES); },
+  selectReimbursementPrintEmployees: rhSelectReimbursementPrintEmployees,
   applyRowMutation: rhApplyWorkRuleRowMutation
 };
+window.rhDefaultReimbursementPrintRules = rhDefaultReimbursementPrintRules;
+window.rhNormalizeReimbursementPrintRules = rhNormalizeReimbursementPrintRules;
+window.rhResolveEmployeeReimbursementPrintEligible = rhResolveEmployeeReimbursementPrintEligible;
+window.rhSelectReimbursementPrintEmployees = rhSelectReimbursementPrintEmployees;
 
 /* Log error lokal: hanya tersimpan di browser/perangkat ini, maksimal 100 entri. */
 var RH_ERROR_LOG_KEY = 'rh_error_log_v1';
@@ -21858,6 +21984,7 @@ function downloadAppHtml() {
     <section class="rk-page" id="rkp-announcement"></section>
     <section class="rk-page" id="rkp-roleaccess"></section>
     <section class="rk-page" id="rkp-timeoffattach"></section>
+    <section class="rk-page" id="rkp-reimbursementprint"></section>
     <section class="rk-page" id="rkp-attset"></section>
     <section class="rk-page" id="rkp-calendar"></section>
     <section class="rk-page" id="rkp-pfile"></section>
@@ -21949,6 +22076,7 @@ function downloadAppHtml() {
     announcement: ['Pengumuman', ''],
     roleaccess: ['Hak Akses & Menu Role', ''],
     timeoffattach: ['Lampiran Time Off', ''],
+    reimbursementprint: ['Cetak Reimbursement', ''],
     cuti: ['Rekap Time Off', 'Rekapitulasi Ketidak Hadiran Karyawan'],
     timeoffRequest: ['Cuti Karyawan', 'Daftar pengajuan cuti karyawan'],
     reimbursementRequest: ['Pengajuan Reimbursement', ''],
@@ -22216,7 +22344,7 @@ function downloadAppHtml() {
     }
   }
 
-  var SETTINGS_SUBPAGES = ['rules', 'delegation', 'announcement', 'roleaccess', 'timeoffattach', 'attset', 'calendar', 'manage', 'users', 'lap', 'incentive-settings', 'dbmigration'];
+  var SETTINGS_SUBPAGES = ['rules', 'delegation', 'announcement', 'roleaccess', 'timeoffattach', 'reimbursementprint', 'attset', 'calendar', 'manage', 'users', 'lap', 'incentive-settings', 'dbmigration'];
   function updateTopDashDecor(isDashActive) {
     var topBar = document.querySelector('#rhDesk .rk-top');
     var decor = document.getElementById('rkTopDashDecor');
@@ -22308,6 +22436,7 @@ function downloadAppHtml() {
       announcement: ['Pengumuman', ''],
       roleaccess: ['Hak Akses & Menu Role', ''],
       timeoffattach: ['Lampiran Time Off', ''],
+      reimbursementprint: ['Cetak Reimbursement', ''],
       attset: ['Aturan Kehadiran', ''],
       calendar: ['Kalender Kerja', ''],
       users: ['Manajemen User', ''],
@@ -22341,6 +22470,7 @@ function downloadAppHtml() {
       if (p === 'announcement') renderAnnouncementSettingsPage();
       if (p === 'roleaccess') renderRoleAccessSettingsPage();
       if (p === 'timeoffattach') renderTimeOffAttachmentSettingsPage();
+      if (p === 'reimbursementprint') renderReimbursementPrintSettingsPage();
       if (p === 'loc') renderLocPage();
       if (p === 'attset') renderAttendanceRulesPage();
       if (p === 'calendar') renderWorkingCalendarPage();
@@ -22452,6 +22582,24 @@ function downloadAppHtml() {
         })(),
         tone: 'emerald',
         icon: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>'
+      },
+      {
+        p: 'reimbursementprint',
+        title: 'Cetak Reimbursement',
+        badge: (function () {
+          var cfg = typeof window.rhNormalizeReimbursementPrintRules === 'function'
+            ? window.rhNormalizeReimbursementPrintRules(rules && rules.reimbursementPrintRules)
+            : ((rules && rules.reimbursementPrintRules) || { jobCodes: ['HYBRID', 'WFA'], includeEmployees: [], excludeEmployees: [] });
+          var jobs = Array.isArray(cfg.jobCodes) ? cfg.jobCodes : [];
+          var inc = Array.isArray(cfg.includeEmployees) ? cfg.includeEmployees.length : 0;
+          var exc = Array.isArray(cfg.excludeEmployees) ? cfg.excludeEmployees.length : 0;
+          var lbl = jobs.length ? jobs.join(', ') : (inc ? 'Karyawan Terpilih' : 'Kosong');
+          if (inc) lbl += ' +' + inc;
+          if (exc) lbl += ' -' + exc;
+          return lbl;
+        })(),
+        tone: 'emerald',
+        icon: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>'
       },
       {
         p: 'attset',
@@ -24047,6 +24195,240 @@ function downloadAppHtml() {
           } finally {
             timeOffAttachUI.saving = false;
             paintTimeOffAttachmentSettingsPage();
+          }
+        }
+      });
+    }
+  }
+
+  var reimPrintSettingsUI = { draft: null, q: '', saving: false };
+  function getReimbursementPrintAvailableJobCodes(cfg, activeList) {
+    var seen = Object.create(null);
+    var out = [];
+    function push(raw) {
+      var jc = String(raw || '').trim().toUpperCase();
+      if (!jc || seen[jc]) return;
+      seen[jc] = true;
+      out.push(jc);
+    }
+    if (typeof RH_INCENTIVE_JOB_CODES !== 'undefined' && Array.isArray(RH_INCENTIVE_JOB_CODES)) {
+      RH_INCENTIVE_JOB_CODES.forEach(push);
+    } else {
+      ['STAFF', 'MGR', 'SS', 'SM', 'PM', 'OB', 'HYBRID', 'WFA'].forEach(push);
+    }
+    (activeList || []).forEach(function (e) {
+      push(e.jobCode || e.job_code || e.kode_jabatan);
+    });
+    ((cfg && cfg.jobCodes) || []).forEach(push);
+    return out;
+  }
+  function paintReimbursementPrintSettingsPage() {
+    var root = document.getElementById('rkp-reimbursementprint');
+    if (!root || !window.rhWorkRules) return;
+    var activeInput = document.activeElement && document.activeElement.id === 'rkRpSearch' ? document.activeElement : null;
+    var selStart = activeInput && typeof activeInput.selectionStart === 'number' ? activeInput.selectionStart : null;
+    var canWrite = canEditMasterData();
+    var dis = canWrite ? '' : ' disabled';
+    var baseRules = window.rhWorkRules.get ? window.rhWorkRules.get() : {};
+    var cfg = window.rhNormalizeReimbursementPrintRules(reimPrintSettingsUI.draft || baseRules.reimbursementPrintRules);
+    var employees = getActiveWorkRulesEmployees().slice().sort(function (a, b) {
+      return String(a.nama || '').localeCompare(String(b.nama || ''), 'id', { sensitivity: 'base' }) ||
+        String(a.nik || '').localeCompare(String(b.nik || ''));
+    });
+    var empMap = Object.create(null);
+    employees.forEach(function (e) { empMap[String(e.nik || '').toUpperCase()] = e; });
+    var jobCodes = getReimbursementPrintAvailableJobCodes(cfg, employees);
+
+    var jobChecks = jobCodes.map(function (jc) {
+      var checked = cfg.jobCodes.indexOf(jc) >= 0;
+      return '<label class="rk-flex-check"><input type="checkbox" data-rp-job="' + escH(jc) + '" value="' + escH(jc) + '"' + (checked ? ' checked' : '') + dis + '> <span>' + escH(jc) + '</span></label>';
+    }).join('');
+
+    var incSet = Object.create(null);
+    cfg.includeEmployees.forEach(function (k) { incSet[k] = 1; });
+    var excSet = Object.create(null);
+    cfg.excludeEmployees.forEach(function (k) { excSet[k] = 1; });
+
+    function empOptHtml(excludedSet) {
+      return '<option value="">Pilih karyawan…</option>' + employees.map(function (e) {
+        var nk = String(e.nik || '').toUpperCase();
+        if (!nk || (excludedSet && excludedSet[nk])) return '';
+        return '<option value="' + escH(nk) + '">' + escH((e.nama || nk) + ' (' + e.nik + (e.jobCode ? ' · ' + e.jobCode : '') + ')') + '</option>';
+      }).join('');
+    }
+    function chipListHtml(nikList, kind) {
+      if (!nikList.length) return '<span class="rk-flex-chip-empty">—</span>';
+      return nikList.map(function (nk) {
+        var emp = empMap[nk] || {};
+        var lbl = emp.nama ? (emp.nama + ' (' + nk + ')') : nk;
+        return '<span class="rk-flex-chip">' + escH(lbl) + (canWrite ? '<button type="button" class="rk-flex-chip-del" data-rp-emp-remove="' + escH(kind) + '" data-nik="' + escH(nk) + '" aria-label="Hapus">×</button>' : '') + '</span>';
+      }).join('');
+    }
+
+    var selectedList = window.rhSelectReimbursementPrintEmployees(employees, cfg, [], 'ALL');
+    var q = String(reimPrintSettingsUI.q || '').trim().toLowerCase();
+    var filteredList = q ? selectedList.filter(function (e) {
+      var hay = [e.nama, e.nik, e.jobCode, e.branch].join(' ').toLowerCase();
+      return hay.indexOf(q) >= 0;
+    }) : selectedList;
+    var previewRows = filteredList.length
+      ? filteredList.map(function (e) {
+          return '<tr>' +
+            '<td><b>' + escH(e.nama || e.nik) + '</b></td>' +
+            '<td>' + escH(e.nik || '—') + '</td>' +
+            '<td>' + escH(e.jobCode || '—') + '</td>' +
+            '<td>' + escH(e.branch || '—') + '</td>' +
+          '</tr>';
+        }).join('')
+      : '<tr><td colspan="4"><div class="rk-empty">Tidak ada karyawan tercetak.</div></td></tr>';
+
+    root.innerHTML =
+      '<div class="rk-toa-wrap">' +
+        '<div class="rk-card rk-formula-card">' +
+          '<div class="rk-formula-card-head"><div><h3>Kode Jabatan</h3></div><span class="rk-pill info">' + escH(cfg.jobCodes.length ? cfg.jobCodes.join(', ') : '0 dipilih') + '</span></div>' +
+          '<div class="rk-flex-check-wrap">' + jobChecks + '</div>' +
+        '</div>' +
+        '<div class="rk-card rk-formula-card">' +
+          '<div class="rk-formula-card-head"><div><h3>Karyawan Khusus</h3></div></div>' +
+          '<div class="rk-flex-emp-grid" style="border-top:0;padding-top:0">' +
+            '<div class="rk-flex-emp-col">' +
+              '<div class="rk-flex-sublabel">Tambahkan Karyawan</div>' +
+              '<div class="rk-flex-emp-pick"><select class="rk-in" data-rh-searchable-select="1" data-rp-add-emp="include"' + dis + '>' + empOptHtml(incSet) + '</select></div>' +
+              '<div class="rk-flex-chips">' + chipListHtml(cfg.includeEmployees, 'include') + '</div>' +
+            '</div>' +
+            '<div class="rk-flex-emp-col">' +
+              '<div class="rk-flex-sublabel">Kecualikan Karyawan</div>' +
+              '<div class="rk-flex-emp-pick"><select class="rk-in" data-rh-searchable-select="1" data-rp-add-emp="exclude"' + dis + '>' + empOptHtml(excSet) + '</select></div>' +
+              '<div class="rk-flex-chips">' + chipListHtml(cfg.excludeEmployees, 'exclude') + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="rk-card rk-formula-card">' +
+          '<div class="rk-formula-card-head"><div><h3>Karyawan Tercetak</h3></div><span class="rk-pill info">' + selectedList.length + ' karyawan</span></div>' +
+          '<div class="rk-table-search-bar"><input id="rkRpSearch" class="rk-in rk-table-search-in" type="search" placeholder="Cari nama, NIK, kode jabatan, cabang…" value="' + escH(reimPrintSettingsUI.q) + '"></div>' +
+          '<div class="rk-table-wrap"><table class="rk-table"><thead><tr><th>Nama</th><th>NIK</th><th>Kode Jabatan</th><th>Cabang</th></tr></thead><tbody>' + previewRows + '</tbody></table></div>' +
+          '<div class="rk-toa-actions" style="margin-top:14px">' +
+            '<button type="button" class="rk-btn ghost" id="rkRpReloadBtn">Muat Ulang</button>' +
+            (canWrite ? '<button type="button" class="rk-btn ghost" id="rkRpResetBtn">Reset Default</button>' : '') +
+            '<span style="flex:1"></span>' +
+            (canWrite ? '<button type="button" class="rk-btn" id="rkRpSaveBtn"' + (reimPrintSettingsUI.saving ? ' disabled' : '') + '>' + (reimPrintSettingsUI.saving ? 'Menyimpan…' : 'Simpan Pengaturan') + '</button>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    if (typeof window.rhRefreshAllSearchableSelects === 'function') window.rhRefreshAllSearchableSelects(root);
+    if (activeInput) {
+      var nextInput = document.getElementById('rkRpSearch');
+      if (nextInput) {
+        nextInput.focus();
+        if (selStart !== null) { try { nextInput.setSelectionRange(selStart, selStart); } catch (e) {} }
+      }
+    }
+  }
+  function renderReimbursementPrintSettingsPage() {
+    var root = document.getElementById('rkp-reimbursementprint');
+    if (!root || !window.rhWorkRules) return;
+    if (!isDesktopAdmin()) {
+      root.innerHTML = '<section class="rk-card"><div class="rk-empty">Halaman ini hanya tersedia untuk HR, Admin, dan Superadmin.</div></section>';
+      return;
+    }
+    if (!reimPrintSettingsUI.draft) {
+      reimPrintSettingsUI.draft = cloneRules((window.rhWorkRules.get().reimbursementPrintRules) || window.rhDefaultReimbursementPrintRules());
+    }
+    if (!empUI.fullList || !empUI.fullList.length) {
+      syncEmpDirectory(false).then(function () {
+        if (cur === 'reimbursementprint') paintReimbursementPrintSettingsPage();
+      }).catch(function () {});
+    }
+    window.rhWorkRules.load(false).then(function (fresh) {
+      if (!reimPrintSettingsUI.saving && fresh) {
+        reimPrintSettingsUI.draft = cloneRules(fresh.reimbursementPrintRules || window.rhDefaultReimbursementPrintRules());
+      }
+      if (cur === 'reimbursementprint') paintReimbursementPrintSettingsPage();
+    }).catch(function () {});
+    paintReimbursementPrintSettingsPage();
+    if (!root.__rhReimPrintBound) {
+      root.__rhReimPrintBound = true;
+      root.addEventListener('input', function (ev) {
+        if (ev.target && ev.target.id === 'rkRpSearch') {
+          reimPrintSettingsUI.q = String(ev.target.value || '');
+          paintReimbursementPrintSettingsPage();
+        }
+      });
+      root.addEventListener('change', function (ev) {
+        var tEl = ev.target;
+        if (!tEl || !canEditMasterData()) return;
+        var cfg = window.rhNormalizeReimbursementPrintRules(reimPrintSettingsUI.draft || window.rhDefaultReimbursementPrintRules());
+        if (tEl.hasAttribute && tEl.hasAttribute('data-rp-job')) {
+          var jc = String(tEl.getAttribute('data-rp-job') || '').trim().toUpperCase();
+          if (!jc) return;
+          if (tEl.checked) {
+            if (cfg.jobCodes.indexOf(jc) < 0) cfg.jobCodes.push(jc);
+          } else {
+            cfg.jobCodes = cfg.jobCodes.filter(function (x) { return x !== jc; });
+          }
+          reimPrintSettingsUI.draft = cfg;
+          paintReimbursementPrintSettingsPage();
+          return;
+        }
+        if (tEl.hasAttribute && tEl.hasAttribute('data-rp-add-emp')) {
+          var kind = tEl.getAttribute('data-rp-add-emp');
+          var nik = String(tEl.value || '').trim().toUpperCase();
+          if (!nik) return;
+          if (kind === 'include') {
+            if (cfg.includeEmployees.indexOf(nik) < 0) cfg.includeEmployees.push(nik);
+            cfg.excludeEmployees = cfg.excludeEmployees.filter(function (x) { return x !== nik; });
+          } else {
+            if (cfg.excludeEmployees.indexOf(nik) < 0) cfg.excludeEmployees.push(nik);
+            cfg.includeEmployees = cfg.includeEmployees.filter(function (x) { return x !== nik; });
+          }
+          reimPrintSettingsUI.draft = cfg;
+          paintReimbursementPrintSettingsPage();
+        }
+      });
+      root.addEventListener('click', async function (ev) {
+        var tEl = ev.target;
+        if (!tEl) return;
+        var rm = tEl.closest ? tEl.closest('[data-rp-emp-remove]') : null;
+        if (rm) {
+          if (!canEditMasterData()) return;
+          var rmKind = rm.getAttribute('data-rp-emp-remove');
+          var rmNik = String(rm.getAttribute('data-nik') || '').trim().toUpperCase();
+          var curCfg = window.rhNormalizeReimbursementPrintRules(reimPrintSettingsUI.draft || window.rhDefaultReimbursementPrintRules());
+          if (rmKind === 'include') curCfg.includeEmployees = curCfg.includeEmployees.filter(function (x) { return x !== rmNik; });
+          else curCfg.excludeEmployees = curCfg.excludeEmployees.filter(function (x) { return x !== rmNik; });
+          reimPrintSettingsUI.draft = curCfg;
+          paintReimbursementPrintSettingsPage();
+          return;
+        }
+        if (tEl.id === 'rkRpReloadBtn') {
+          var loaded = await window.rhWorkRules.load(true);
+          reimPrintSettingsUI.draft = cloneRules((loaded && loaded.reimbursementPrintRules) || window.rhDefaultReimbursementPrintRules());
+          paintReimbursementPrintSettingsPage();
+          rkToast('Pengaturan cetak reimbursement dimuat ulang.');
+          return;
+        }
+        if (tEl.id === 'rkRpResetBtn') {
+          if (!canEditMasterData()) return;
+          reimPrintSettingsUI.draft = window.rhDefaultReimbursementPrintRules();
+          paintReimbursementPrintSettingsPage();
+          return;
+        }
+        if (tEl.id === 'rkRpSaveBtn') {
+          if (!canEditMasterData()) { rkToast('Akun ini tidak memiliki izin.'); return; }
+          reimPrintSettingsUI.saving = true;
+          paintReimbursementPrintSettingsPage();
+          try {
+            var baseRules = cloneRules(window.rhWorkRules.get());
+            baseRules.reimbursementPrintRules = window.rhNormalizeReimbursementPrintRules(reimPrintSettingsUI.draft);
+            var res = await window.rhWorkRules.save(baseRules);
+            reimPrintSettingsUI.draft = cloneRules(res.rules && res.rules.reimbursementPrintRules);
+            rkToast(res.remoteSynced ? 'Pengaturan cetak reimbursement tersimpan.' : 'Tersimpan lokal — gagal sinkron ke server.');
+          } catch (e) {
+            rkToast('Gagal menyimpan: ' + (e && e.message || e));
+          } finally {
+            reimPrintSettingsUI.saving = false;
+            paintReimbursementPrintSettingsPage();
           }
         }
       });
@@ -32766,7 +33148,7 @@ function renderIncentiveFormulaPage(){
   var css='@page{size:210mm 148.5mm;margin:0}html,body{width:210mm!important;height:148.5mm!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important}body.rh-print-standalone>*:not(#rhStandalonePrintHost){display:none!important}#rhStandalonePrintHost{display:block!important;margin:0!important;padding:0!important;width:210mm!important;height:148.5mm!important}.rh-bkk-page{width:210mm;height:148.5mm;margin:0;padding:0;overflow:hidden;page-break-after:auto;break-after:auto;font-family:Arial,Helvetica,sans-serif;color:#111}.bkk-frame{position:relative;box-sizing:border-box;width:180mm;height:126.5mm;margin:8mm 15mm 14mm;border:.55pt solid #111;font-size:8.5pt}.bkk-top{height:10.7mm;display:grid;grid-template-columns:60.4% 39.6%;border-bottom:.55pt solid #111}.bkk-title{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:13pt;letter-spacing:.1pt}.bkk-admin{display:grid;grid-template-rows:repeat(3,1fr);border-left:.55pt solid #111;font-size:9pt}.bkk-admin div{display:flex;align-items:center;padding-left:2.5mm;border-bottom:.45pt solid #111}.bkk-admin div:last-child{border-bottom:0;position:relative}.bkk-admin div:last-child:after{content:"";position:absolute;left:40.5%;top:0;bottom:0;border-left:.5pt solid #111}.bkk-payee{height:5mm;box-sizing:border-box;border-bottom:.55pt solid #111;padding:1mm 1mm 0;font-size:9.2pt;font-style:italic}.bkk-lines{width:100%;height:78.6mm;border-collapse:collapse;table-layout:fixed;font-size:8.6pt}.bkk-lines th,.bkk-lines td{border:.5pt solid #111;padding:0 1.1mm;line-height:1.05;vertical-align:middle}.bkk-lines thead th{height:5.1mm;font-weight:400;text-align:center;font-size:9pt;border-top:.5pt solid #111;border-bottom:.75pt solid #111}.bkk-lines tbody tr{height:5.25mm}.bkk-lines td:first-child{text-align:left}.bkk-lines td:nth-child(2){text-align:left}.bkk-lines td:last-child{text-align:right;padding-right:2mm;white-space:nowrap}.bkk-chgb{height:5.3mm;display:grid;grid-template-columns:17.5% 55.1% 27.4%;border-top:.55pt solid #111;border-bottom:.55pt solid #111;font-size:9pt}.bkk-chgb div{display:flex;align-items:center;justify-content:center;border-right:.5pt solid #111}.bkk-chgb div:last-child{border-right:0}.bkk-chgb .bkk-chgb-total{justify-content:flex-end;padding-right:2mm;font-weight:700;white-space:nowrap}.bkk-chgb .bkk-chgb-main{position:relative;justify-content:center}.bkk-chgb-label{position:absolute;left:2mm;top:50%;transform:translateY(-50%)}.bkk-chgb-amount{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}.bkk-words{height:9.7mm;box-sizing:border-box;display:flex;align-items:center;gap:2mm;padding:0 2mm;border-bottom:.75pt solid #111}.bkk-words b{width:20mm;white-space:nowrap;font-size:9pt;font-weight:400}.bkk-words div{flex:1;height:6.5mm;border: .5pt solid #111;transform:skewX(-22deg);display:flex;align-items:center;padding:0 2mm;font-size:7pt;font-style:italic;font-weight:700;white-space:nowrap;overflow:hidden}.bkk-sign-head{height:5.6mm;display:grid;grid-template-columns:24% 16.9% 16.8% 16.1% 26.2%;border-bottom:.5pt solid #111;font-size:9pt;text-align:center}.bkk-sign-head div{display:flex;align-items:center;justify-content:center;border-right:.5pt solid #111;white-space:nowrap}.bkk-sign-head div:last-child{border-right:0}.bkk-sign-body{height:11.6mm;display:grid;grid-template-columns:24% 16.9% 16.8% 16.1% 26.2%}.bkk-sign-body div{border-right:.5pt solid #111}.bkk-sign-body div:last-child{border-right:0}';
   rhPrintInIsolatedFrame('BKK_'+p.from+'_'+p.to,'<div id="rhStandalonePrintHost">'+html+'</div>',css,{bodyClass:'rh-print-standalone'});
 }
-  function rhBuildReimbursementPrintModel(requests){
+  function rhBuildReimbursementPrintModel(requests, options){
     function numPick(row,keys){
       for(var i=0;i<keys.length;i++){
         var val=row&&row[keys[i]];
@@ -32776,10 +33158,155 @@ function renderIncentiveFormulaPage(){
       }
       return 0;
     }
+    function buildDateRange(startIso,endIso){
+      var sm=String(startIso||'').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      var em=String(endIso||'').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if(!sm||!em)return [];
+      var curMs=Date.UTC(Number(sm[1]),Number(sm[2])-1,Number(sm[3]));
+      var endMs=Date.UTC(Number(em[1]),Number(em[2])-1,Number(em[3]));
+      if(curMs>endMs)return [];
+      var out=[];
+      for(var guard=0;guard<62&&curMs<=endMs;guard++){
+        var dt=new Date(curMs);
+        out.push(dt.getUTCFullYear()+'-'+String(dt.getUTCMonth()+1).padStart(2,'0')+'-'+String(dt.getUTCDate()).padStart(2,'0'));
+        curMs+=86400000;
+      }
+      return out;
+    }
+    function normIsoDate(raw){
+      var m=String(raw==null?'':raw).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m?(m[1]+'-'+m[2]+'-'+m[3]):String(raw||'').slice(0,10);
+    }
+    function sortItems(arr){
+      arr.sort(function(a,b){
+        return String(a.dateIso||'').localeCompare(String(b.dateIso||'')) || String(a.note||'').localeCompare(String(b.note||''),'id',{sensitivity:'base'});
+      });
+    }
     var list=Array.isArray(requests)?requests:[];
     var approved=list.filter(function(row){
       return /^(?:DISETUJUI|APPROVED)$/i.test(String(row&&(row.status||row.final_status||row.approval_status)||''));
     });
+
+    if(options&&typeof options==='object'&&(options.perPerson||options.periodStart||options.periodEnd)){
+      var dates=buildDateRange(options.periodStart,options.periodEnd);
+      var reqByEmp=Object.create(null);
+      approved.forEach(function(row){
+        var rawNik=String(row.employee_id||row.nik||'').trim();
+        var rawName=String(row.employee_name||row.nama||rawNik||'—').trim()||'—';
+        var key=(rawNik||rawName).toUpperCase();
+        var bucketEmp=reqByEmp[key];
+        if(!bucketEmp){
+          bucketEmp={key:key,nik:rawNik||'—',name:rawName,byDate:Object.create(null)};
+          reqByEmp[key]=bucketEmp;
+        }
+        var amount=numPick(row,['amount','nominal','total_amount']);
+        var over=Math.min(amount,numPick(row,['over_budget_amount','over_budget_at_submission','over_budget']));
+        var within=Math.max(0,amount-over);
+        var rawDate=row.request_date||row.tanggal||'';
+        var dIso=normIsoDate(rawDate);
+        var item={
+          rawDate:rawDate,
+          dateIso:dIso,
+          note:String(row.note||row.catatan||row.description||'').trim()||'—',
+          within:within,
+          over:over,
+          amount:amount
+        };
+        if(!bucketEmp.byDate[dIso])bucketEmp.byDate[dIso]={entertain:[],transport:[]};
+        var cat=String(row.category||'').trim().toUpperCase();
+        if(cat==='ENTERTAIN')bucketEmp.byDate[dIso].entertain.push(item);
+        else if(cat==='TRANSPORT')bucketEmp.byDate[dIso].transport.push(item);
+      });
+
+      var personList=[];
+      var seenPerson=Object.create(null);
+      if(Array.isArray(options.employees)&&options.employees.length){
+        options.employees.forEach(function(emp){
+          if(!emp||typeof emp!=='object')return;
+          var rawNik=String(emp.nik||emp.employee_id||emp.employeeId||'').trim();
+          var rawName=String(emp.nama||emp.employee_name||emp.name||rawNik||'—').trim()||'—';
+          var key=(rawNik||rawName).toUpperCase();
+          if(!key||seenPerson[key])return;
+          seenPerson[key]=true;
+          personList.push({
+            key:key,
+            nik:rawNik||'—',
+            name:rawName,
+            jobCode:String(emp.jobCode||emp.job_code||emp.kode_jabatan||'').trim().toUpperCase(),
+            branch:String(emp.branch||emp.cabang||emp.home_branch||'').trim()
+          });
+        });
+      } else {
+        Object.keys(reqByEmp).map(function(k){return reqByEmp[k];}).sort(function(a,b){
+          return String(a.name||'').localeCompare(String(b.name||''),'id',{sensitivity:'base'}) || String(a.nik||'').localeCompare(String(b.nik||''));
+        }).forEach(function(e){
+          personList.push({key:e.key,nik:e.nik,name:e.name,jobCode:'',branch:''});
+        });
+      }
+
+      var gEntWithin=0,gEntOver=0,gTrWithin=0,gTrOver=0;
+      var persons=personList.map(function(person){
+        var empReq=reqByEmp[person.key];
+        var pEntWithin=0,pEntOver=0,pTrWithin=0,pTrOver=0;
+        var rows=[];
+        var iterDates=dates.length?dates:Object.keys(empReq?empReq.byDate:{}).sort();
+        iterDates.forEach(function(dIso){
+          var dayBucket=(empReq&&empReq.byDate[dIso])||{entertain:[],transport:[]};
+          var entArr=dayBucket.entertain.slice();
+          var trArr=dayBucket.transport.slice();
+          sortItems(entArr);
+          sortItems(trArr);
+          entArr.forEach(function(it){pEntWithin+=it.within;pEntOver+=it.over;});
+          trArr.forEach(function(it){pTrWithin+=it.within;pTrOver+=it.over;});
+          var subCount=Math.max(1,entArr.length,trArr.length);
+          for(var idx=0;idx<subCount;idx++){
+            rows.push({
+              dateIso:dIso,
+              isDayFirst:idx===0,
+              isDayLast:idx===subCount-1,
+              entertain:entArr[idx]||null,
+              transport:trArr[idx]||null
+            });
+          }
+        });
+        gEntWithin+=pEntWithin;gEntOver+=pEntOver;gTrWithin+=pTrWithin;gTrOver+=pTrOver;
+        var pWithin=pEntWithin+pTrWithin,pOver=pEntOver+pTrOver;
+        return {
+          key:person.key,
+          nik:person.nik,
+          name:person.name,
+          jobCode:person.jobCode,
+          branch:person.branch,
+          rowSpan:Math.max(1,rows.length),
+          rows:rows,
+          totals:{
+            entWithin:pEntWithin,
+            entOver:pEntOver,
+            trWithin:pTrWithin,
+            trOver:pTrOver,
+            withinGrand:pWithin,
+            overGrand:pOver,
+            totalGrand:pWithin+pOver
+          }
+        };
+      });
+      var gWithin=gEntWithin+gTrWithin,gOver=gEntOver+gTrOver;
+      return {
+        mode:'PER_PERSON',
+        dates:dates,
+        persons:persons,
+        totals:{
+          entWithin:gEntWithin,
+          entOver:gEntOver,
+          trWithin:gTrWithin,
+          trOver:gTrOver,
+          withinGrand:gWithin,
+          overGrand:gOver,
+          totalGrand:gWithin+gOver
+        }
+      };
+    }
+
     var groupsByKey=Object.create(null);
     var groups=[];
     approved.forEach(function(row){
@@ -32808,11 +33335,6 @@ function renderIncentiveFormulaPage(){
       if(cat==='ENTERTAIN')g.entertain.push(item);
       else if(cat==='TRANSPORT')g.transport.push(item);
     });
-    function sortItems(arr){
-      arr.sort(function(a,b){
-        return String(a.dateIso||'').localeCompare(String(b.dateIso||'')) || String(a.note||'').localeCompare(String(b.note||''),'id',{sensitivity:'base'});
-      });
-    }
     groups.sort(function(a,b){
       return String(a.name||'').localeCompare(String(b.name||''),'id',{sensitivity:'base'}) || String(a.nik||'').localeCompare(String(b.nik||''));
     });
@@ -32843,13 +33365,16 @@ function renderIncentiveFormulaPage(){
   window.rhBuildReimbursementPrintModel=rhBuildReimbursementPrintModel;
   function printIncentiveReimbursement(){
     function reimbursementMoney(value){return incentiveMoney(value);}
-    function dateValue(value){return rhFormatDateDmy(value,'—');}
-    function escapeCell(value){return escH(value===null||value===undefined||value===''?'—':String(value));}
-    function sideCellsHtml(item){
+    function dateValue(value){return rhFormatDateDmy(value,'-');}
+    function escapeCell(value){return escH(value===null||value===undefined||value===''?'-':String(value));}
+    function sideCellsHtml(item,dateIso,isDayFirst){
       if(!item){
-        return '<td class="date is-empty"></td><td class="note is-empty"></td><td class="money is-empty"></td><td class="money is-empty"></td>';
+        var dateCell=isDayFirst
+          ? '<td class="date">'+escapeCell(dateValue(dateIso))+'</td>'
+          : '<td class="date is-empty">-</td>';
+        return dateCell+'<td class="note is-empty">-</td><td class="money is-empty">-</td><td class="money is-empty">-</td>';
       }
-      return '<td class="date">'+escapeCell(dateValue(item.rawDate))+'</td>'+
+      return '<td class="date">'+escapeCell(dateValue(item.rawDate||dateIso))+'</td>'+
         '<td class="note">'+escapeCell(item.note)+'</td>'+
         '<td class="money">'+escapeCell(reimbursementMoney(item.within))+'</td>'+
         '<td class="money">'+escapeCell(reimbursementMoney(item.over))+'</td>';
@@ -32857,36 +33382,41 @@ function renderIncentiveFormulaPage(){
     var period=incentiveUI.period||(document.getElementById('rkIncEmpPeriod')||{}).value||incentiveMonthDefault();
     var p=incentiveBounds(period),selected=(document.getElementById('rkIncEmpNik')||{}).value||'ALL';
     if(!p){rkToast('Periode tidak valid.');return;}
-    var btn=document.getElementById('rkIncEmpPrintReimburse');
-    if(btn){btn.disabled=true;btn.textContent='Menyiapkan...';}
-    rpcOptional('hr_get_reimbursement_recap',{p_start_date:p.from,p_end_date:p.to,p_employee_id:selected==='ALL'?null:selected}).then(async function(result){
+    var btnInc=document.getElementById('rkIncEmpPrintReimburse');
+    var btnRecap=document.getElementById('rkReimRecapPrint');
+    var buttons=[btnInc,btnRecap].filter(Boolean);
+    buttons.forEach(function(b){b.disabled=true;b.textContent='Menyiapkan...';});
+    var rulesPromise=(window.rhWorkRules&&typeof window.rhWorkRules.load==='function')
+      ? window.rhWorkRules.load(false).catch(function(){return window.rhWorkRules.get();})
+      : Promise.resolve(typeof RH_WORK_RULES!=='undefined'?RH_WORK_RULES:null);
+    var dirPromise=(empUI&&Array.isArray(empUI.fullList)&&empUI.fullList.length)
+      ? Promise.resolve(empUI.fullList)
+      : syncEmpDirectory(false).catch(function(){return [];});
+    var recapPromise=rpcOptional('hr_get_reimbursement_recap',{
+      p_start_date:p.from,
+      p_end_date:p.to,
+      p_employee_id:selected==='ALL'?null:selected,
+      p_status:'DISETUJUI'
+    }).then(function(res){
+      return res||rpcOptional('hr_get_reimbursement_recap',{
+        p_start_date:p.from,
+        p_end_date:p.to,
+        p_employee_id:selected==='ALL'?null:selected
+      });
+    });
+    Promise.all([recapPromise,rulesPromise,dirPromise]).then(async function(triple){
+      var result=triple[0],rules=triple[1],dirRows=triple[2];
       var requests=result&&(result.requests||result.records||result.data)||[];
       if(!result||!Array.isArray(requests))throw new Error('Rincian reimbursement belum tersedia. Pastikan fungsi rekap reimbursement sudah tersedia.');
-      var model=rhBuildReimbursementPrintModel(requests);
-      var t=model.totals;
-      var bodyRowsHtml=model.groups.length
-        ? model.groups.map(function(group){
-            var lines=[];
-            for(var idx=0;idx<group.rowSpan;idx++){
-              var rowCls=(idx===0?'is-group-start ':'')+(idx===group.rowSpan-1?'is-group-end':'');
-              var empCell=idx===0
-                ? '<td class="employee" rowspan="'+group.rowSpan+'"><b>'+escapeCell(group.name)+'</b><div class="emp-nik">'+escapeCell(group.nik)+'</div></td>'
-                : '';
-              lines.push('<tr class="'+rowCls.trim()+'">'+empCell+sideCellsHtml(group.entertain[idx])+sideCellsHtml(group.transport[idx])+'</tr>');
-            }
-            return lines.join('');
-          }).join('')
-        : '<tr><td colspan="9" class="rh-reimburse-empty-cell">Tidak ada pengajuan reimbursement yang disetujui pada periode ini.</td></tr>';
-      var tableHtml='<table class="rh-reimburse-table">'+
-        '<colgroup><col class="c-emp"><col class="c-e-date"><col class="c-e-desc"><col class="c-e-on"><col class="c-e-over"><col class="c-t-date"><col class="c-t-desc"><col class="c-t-on"><col class="c-t-over"></colgroup>'+
-        '<thead>'+
-          '<tr><th rowspan="3">Nama / NIK</th><th colspan="4">Entertain</th><th colspan="4">Transport</th></tr>'+
-          '<tr><th rowspan="2">Tanggal</th><th rowspan="2">Deskripsi</th><th colspan="2">Jumlah</th><th rowspan="2">Tanggal</th><th rowspan="2">Deskripsi</th><th colspan="2">Jumlah</th></tr>'+
-          '<tr><th>On Budget</th><th>Over Budget</th><th>On Budget</th><th>Over Budget</th></tr>'+
-        '</thead>'+
-        '<tbody>'+bodyRowsHtml+'</tbody>'+
-        '<tfoot><tr><td colspan="3">Total</td><td class="money">'+escapeCell(reimbursementMoney(t.entWithin))+'</td><td class="money">'+escapeCell(reimbursementMoney(t.entOver))+'</td><td colspan="2"></td><td class="money">'+escapeCell(reimbursementMoney(t.trWithin))+'</td><td class="money">'+escapeCell(reimbursementMoney(t.trOver))+'</td></tr></tfoot>'+
-        '</table>';
+      var empPool=(Array.isArray(dirRows)&&dirRows.length)?dirRows:empCurrentList();
+      var targetEmployees=rhSelectReimbursementPrintEmployees(empPool,rules,requests,selected);
+      if(!targetEmployees.length)throw new Error('Tidak ada karyawan terpilih untuk Cetak Reimbursement.');
+      var model=rhBuildReimbursementPrintModel(requests,{
+        perPerson:true,
+        periodStart:p.from,
+        periodEnd:p.to,
+        employees:targetEmployees
+      });
       var signResult=await rpcOptional('hr_get_incentive_signatories',{});
       signResult=signResult&&(signResult.signatories||signResult.data||signResult);
       var globalCfg=signResult&&(signResult.global||signResult.default||signResult)||{};
@@ -32894,10 +33424,34 @@ function renderIncentiveFormulaPage(){
       var approvedBy=titleCasePrintName(globalCfg.recap_approved_by||globalCfg.approved_by||'');
       if(!prepared||!approvedBy)throw new Error('Lengkapi penandatangan Cetak Rekap & Reimbursement pada Setting Insentif.');
       var dateLabel=typeof incentiveLedgerLongDate==='function'?incentiveLedgerLongDate(incentiveLedgerTodayISO()):new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
-      var html='<article class="rh-reimburse"><header class="rh-reimburse-head"><div class="rh-reimburse-brand">'+incentiveLogoHtml()+'</div><div class="rh-reimburse-heading"><div class="rh-reimburse-kicker">LAPORAN PENGELUARAN</div><h1>REIMBURSEMENT</h1><div class="rh-reimburse-company">PT. RADIN MITRA LESTARI</div><div class="rh-reimburse-period">Periode '+escapeCell(incentiveLedgerPeriodLabel(p))+'</div></div></header>'+tableHtml+'<section class="rh-reimburse-summary"><div><span>On Budget</span><b>'+escapeCell(reimbursementMoney(t.withinGrand))+'</b></div><div><span>Over Budget</span><b>'+escapeCell(reimbursementMoney(t.overGrand))+'</b></div><div class="grand"><span>Total Disetujui</span><b>'+escapeCell(reimbursementMoney(t.totalGrand))+'</b></div></section><footer class="rh-reimburse-sign"><div class="rh-reimburse-sign-left"><div class="rh-reimburse-date">Surabaya, '+escapeCell(dateLabel)+'</div><span>Dibuat oleh,</span><b>'+escapeCell(prepared)+'</b></div><div class="rh-reimburse-sign-right"><div class="rh-reimburse-date-placeholder"></div><span>Disetujui oleh,</span><b>'+escapeCell(approvedBy)+'</b></div></footer></article>';
-      var css='@page{size:A4 landscape;margin:9mm 10mm 10mm}*{box-sizing:border-box}html,body{margin:0!important;padding:0!important;background:#fff!important;color:#17211b!important;font-family:Arial,Helvetica,sans-serif!important;font-size:8pt!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.rh-reimburse{width:100%;margin:0 auto;color:#17211b}.rh-reimburse-head{display:flex;align-items:center;gap:7mm;margin:0 0 4.5mm;padding:0 0 3mm;border-bottom:1.1pt solid #294c39}.rh-reimburse-brand{flex:0 0 34mm;width:34mm}.rh-reimburse-brand img{display:block;width:32mm;height:18mm;object-fit:contain;object-position:left center}.rh-reimburse-heading{flex:1;min-width:0}.rh-reimburse-kicker{font-size:7pt;letter-spacing:1.2pt;color:#557160;font-weight:700;margin-bottom:1mm}.rh-reimburse-heading h1{font-size:17pt;line-height:1.05;letter-spacing:.3pt;margin:0 0 1mm;font-weight:800;color:#173d2a}.rh-reimburse-company{font-size:9pt;font-weight:700;margin-bottom:1mm}.rh-reimburse-period{font-size:8pt;color:#48574d}.rh-reimburse-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:6.8pt;line-height:1.22;margin:0}.rh-reimburse-table .c-emp{width:16%}.rh-reimburse-table .c-e-date,.rh-reimburse-table .c-t-date{width:8%}.rh-reimburse-table .c-e-desc,.rh-reimburse-table .c-t-desc{width:16%}.rh-reimburse-table .c-e-on,.rh-reimburse-table .c-e-over,.rh-reimburse-table .c-t-on,.rh-reimburse-table .c-t-over{width:9%}.rh-reimburse-table th,.rh-reimburse-table td{border:.55pt solid #7c8980;padding:1.35mm 1.15mm;vertical-align:top;overflow-wrap:break-word;word-break:normal}.rh-reimburse-table thead{display:table-header-group}.rh-reimburse-table thead th{background:#e2eee5;color:#203c2b;font-size:6.8pt;font-weight:700;text-align:center;vertical-align:middle}.rh-reimburse-table tbody tr{break-inside:avoid;page-break-inside:avoid}.rh-reimburse-table tbody tr.is-group-end td{border-bottom:.9pt solid #465d4f}.rh-reimburse-table td.employee{font-weight:700;vertical-align:middle}.rh-reimburse-table td.employee .emp-nik{margin-top:.6mm;font-size:6.3pt;font-weight:400;color:#4e5e54}.rh-reimburse-table td.date{white-space:nowrap;text-align:center}.rh-reimburse-table td.note{white-space:normal}.rh-reimburse-table td.money{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.rh-reimburse-table td.is-empty{background:#fbfcfb}.rh-reimburse-empty-cell{padding:3.5mm;text-align:center;color:#637067;font-style:italic}.rh-reimburse-table tfoot{display:table-row-group}.rh-reimburse-table tfoot td{background:#f2f6f3;font-weight:700;vertical-align:middle;border-top:1pt solid #294c39}.rh-reimburse-summary{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:3mm;margin:3mm 0 0;padding:2.5mm 0;border-top:1pt solid #294c39;border-bottom:1pt solid #294c39;break-inside:avoid;page-break-inside:avoid}.rh-reimburse-summary>div{display:flex;justify-content:space-between;align-items:center;gap:3mm;padding:0 2mm;font-size:8pt}.rh-reimburse-summary span{color:#526057}.rh-reimburse-summary b{font-size:9pt;white-space:nowrap;font-variant-numeric:tabular-nums}.rh-reimburse-summary .grand{background:#edf4ef;border-radius:1.5mm;font-weight:800}.rh-reimburse-sign{display:flex;justify-content:space-between;align-items:flex-start;width:100%;margin:6mm 0 0;break-inside:avoid;page-break-inside:avoid;font-size:8pt}.rh-reimburse-sign>div{width:34%;display:flex;flex-direction:column;min-width:0}.rh-reimburse-sign-left{align-items:flex-start;text-align:left}.rh-reimburse-sign-right{align-items:flex-end;text-align:right}.rh-reimburse-date{margin:0 0 1mm;white-space:nowrap}.rh-reimburse-date-placeholder{height:4.2mm}.rh-reimburse-sign span{display:block;white-space:nowrap}.rh-reimburse-sign b{display:block;margin-top:22mm;font-size:8.2pt;font-weight:700;overflow-wrap:anywhere}@media screen{body{padding:6mm;background:#eef2ee!important}.rh-reimburse{max-width:277mm;min-height:185mm;padding:0;background:#fff}}@media print{html,body{width:auto!important;height:auto!important;overflow:visible!important}.rh-reimburse{width:100%!important}}';
+      var periodLabel=incentiveLedgerPeriodLabel(p);
+      var logoHtml=incentiveLogoHtml();
+      var html=model.persons.map(function(person){
+        var pt=person.totals;
+        var bodyRowsHtml=person.rows.length
+          ? person.rows.map(function(row,idx){
+              var rowCls=(idx===0?'is-group-start ':'')+(idx===person.rows.length-1?'is-group-end':(row.isDayLast?'is-day-end':''));
+              var empCell=idx===0
+                ? '<td class="employee" rowspan="'+person.rowSpan+'"><b>'+escapeCell(person.name)+'</b><div class="emp-nik">'+escapeCell(person.nik)+'</div></td>'
+                : '';
+              return '<tr class="'+rowCls.trim()+'">'+empCell+sideCellsHtml(row.entertain,row.dateIso,row.isDayFirst)+sideCellsHtml(row.transport,row.dateIso,row.isDayFirst)+'</tr>';
+            }).join('')
+          : '<tr><td colspan="9" class="rh-reimburse-empty-cell">-</td></tr>';
+        var tableHtml='<table class="rh-reimburse-table">'+
+          '<colgroup><col class="c-emp"><col class="c-e-date"><col class="c-e-desc"><col class="c-e-on"><col class="c-e-over"><col class="c-t-date"><col class="c-t-desc"><col class="c-t-on"><col class="c-t-over"></colgroup>'+
+          '<thead>'+
+            '<tr><th rowspan="3">Nama / NIK</th><th colspan="4">Entertain</th><th colspan="4">Transport</th></tr>'+
+            '<tr><th rowspan="2">Tanggal</th><th rowspan="2">Deskripsi</th><th colspan="2">Jumlah</th><th rowspan="2">Tanggal</th><th rowspan="2">Deskripsi</th><th colspan="2">Jumlah</th></tr>'+
+            '<tr><th>On Budget</th><th>Over Budget</th><th>On Budget</th><th>Over Budget</th></tr>'+
+          '</thead>'+
+          '<tbody>'+bodyRowsHtml+'</tbody>'+
+          '<tfoot><tr><td colspan="3">Total</td><td class="money">'+escapeCell(reimbursementMoney(pt.entWithin))+'</td><td class="money">'+escapeCell(reimbursementMoney(pt.entOver))+'</td><td colspan="2"></td><td class="money">'+escapeCell(reimbursementMoney(pt.trWithin))+'</td><td class="money">'+escapeCell(reimbursementMoney(pt.trOver))+'</td></tr></tfoot>'+
+          '</table>';
+        return '<article class="rh-reimburse"><header class="rh-reimburse-head"><div class="rh-reimburse-brand">'+logoHtml+'</div><div class="rh-reimburse-heading"><div class="rh-reimburse-kicker">LAPORAN PENGELUARAN</div><h1>REIMBURSEMENT</h1><div class="rh-reimburse-company">PT. RADIN MITRA LESTARI</div><div class="rh-reimburse-period">Periode '+escapeCell(periodLabel)+'</div></div></header>'+tableHtml+'<section class="rh-reimburse-summary"><div><span>On Budget</span><b>'+escapeCell(reimbursementMoney(pt.withinGrand))+'</b></div><div><span>Over Budget</span><b>'+escapeCell(reimbursementMoney(pt.overGrand))+'</b></div><div class="grand"><span>Total Disetujui</span><b>'+escapeCell(reimbursementMoney(pt.totalGrand))+'</b></div></section><footer class="rh-reimburse-sign"><div class="rh-reimburse-sign-left"><div class="rh-reimburse-date">Surabaya, '+escapeCell(dateLabel)+'</div><span>Dibuat oleh,</span><b>'+escapeCell(prepared)+'</b></div><div class="rh-reimburse-sign-right"><div class="rh-reimburse-date-placeholder"></div><span>Disetujui oleh,</span><b>'+escapeCell(approvedBy)+'</b></div></footer></article>';
+      }).join('');
+      var css='@page{size:A4 landscape;margin:6mm 8mm 7mm}*{box-sizing:border-box}html,body{margin:0!important;padding:0!important;background:#fff!important;color:#17211b!important;font-family:Arial,Helvetica,sans-serif!important;font-size:7.6pt!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.rh-reimburse{width:100%;margin:0 auto;color:#17211b}.rh-reimburse+.rh-reimburse{page-break-before:always;break-before:page}.rh-reimburse-head{display:flex;align-items:center;gap:6mm;margin:0 0 2.5mm;padding:0 0 2mm;border-bottom:1pt solid #294c39}.rh-reimburse-brand{flex:0 0 30mm;width:30mm}.rh-reimburse-brand img{display:block;width:28mm;height:14mm;object-fit:contain;object-position:left center}.rh-reimburse-heading{flex:1;min-width:0}.rh-reimburse-kicker{font-size:6.5pt;letter-spacing:1.1pt;color:#557160;font-weight:700;margin-bottom:.6mm}.rh-reimburse-heading h1{font-size:15pt;line-height:1.05;letter-spacing:.3pt;margin:0 0 .6mm;font-weight:800;color:#173d2a}.rh-reimburse-company{font-size:8.4pt;font-weight:700;margin-bottom:.6mm}.rh-reimburse-period{font-size:7.5pt;color:#48574d}.rh-reimburse-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:6.4pt;line-height:1.15;margin:0}.rh-reimburse-table .c-emp{width:15%}.rh-reimburse-table .c-e-date,.rh-reimburse-table .c-t-date{width:8.5%}.rh-reimburse-table .c-e-desc,.rh-reimburse-table .c-t-desc{width:16%}.rh-reimburse-table .c-e-on,.rh-reimburse-table .c-e-over,.rh-reimburse-table .c-t-on,.rh-reimburse-table .c-t-over{width:9%}.rh-reimburse-table th,.rh-reimburse-table td{border:.5pt solid #7c8980;padding:.65mm 1mm;vertical-align:top;overflow-wrap:break-word;word-break:normal}.rh-reimburse-table thead{display:table-header-group}.rh-reimburse-table thead th{background:#e2eee5;color:#203c2b;font-size:6.4pt;font-weight:700;text-align:center;vertical-align:middle;padding:.8mm 1mm}.rh-reimburse-table tbody tr{break-inside:avoid;page-break-inside:avoid}.rh-reimburse-table tbody tr.is-group-end td{border-bottom:.9pt solid #465d4f}.rh-reimburse-table td.employee{font-weight:700;vertical-align:middle}.rh-reimburse-table td.employee .emp-nik{margin-top:.5mm;font-size:6pt;font-weight:400;color:#4e5e54}.rh-reimburse-table td.date{white-space:nowrap;text-align:center}.rh-reimburse-table td.note{white-space:normal}.rh-reimburse-table td.money{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.rh-reimburse-table td.is-empty{background:#fbfcfb;color:#7a887f;text-align:center}.rh-reimburse-empty-cell{padding:3mm;text-align:center;color:#637067}.rh-reimburse-table tfoot{display:table-row-group}.rh-reimburse-table tfoot td{background:#f2f6f3;font-weight:700;vertical-align:middle;border-top:.9pt solid #294c39;padding:.8mm 1mm}.rh-reimburse-summary{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:3mm;margin:2.2mm 0 0;padding:1.8mm 0;border-top:.9pt solid #294c39;border-bottom:.9pt solid #294c39;break-inside:avoid;page-break-inside:avoid}.rh-reimburse-summary>div{display:flex;justify-content:space-between;align-items:center;gap:3mm;padding:0 2mm;font-size:7.6pt}.rh-reimburse-summary span{color:#526057}.rh-reimburse-summary b{font-size:8.4pt;white-space:nowrap;font-variant-numeric:tabular-nums}.rh-reimburse-summary .grand{background:#edf4ef;border-radius:1.5mm;font-weight:800}.rh-reimburse-sign{display:flex;justify-content:space-between;align-items:flex-start;width:100%;margin:3.5mm 0 0;break-inside:avoid;page-break-inside:avoid;font-size:7.6pt}.rh-reimburse-sign>div{width:34%;display:flex;flex-direction:column;min-width:0}.rh-reimburse-sign-left{align-items:flex-start;text-align:left}.rh-reimburse-sign-right{align-items:flex-end;text-align:right}.rh-reimburse-date{margin:0 0 .8mm;white-space:nowrap}.rh-reimburse-date-placeholder{height:3.6mm}.rh-reimburse-sign span{display:block;white-space:nowrap}.rh-reimburse-sign b{display:block;margin-top:13mm;font-size:7.8pt;font-weight:700;overflow-wrap:anywhere}@media screen{body{padding:6mm;background:#eef2ee!important}.rh-reimburse{max-width:277mm;margin:0 auto 8mm;padding:5mm;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.08)}}@media print{html,body{width:auto!important;height:auto!important;overflow:visible!important}.rh-reimburse{width:100%!important;margin:0!important;padding:0!important;box-shadow:none!important}}';
       rhPrintInIsolatedFrame('Reimbursement_'+p.from+'_'+p.to,html,css);
-    }).catch(function(error){rkToast(error&&error.message||'PDF reimbursement gagal dibuat.');}).finally(function(){if(btn){btn.disabled=false;btn.textContent='Cetak Reimbursement';}});
+    }).catch(function(error){rkToast(error&&error.message||'PDF reimbursement gagal dibuat.');}).finally(function(){buttons.forEach(function(b){b.disabled=false;b.textContent='Cetak Reimbursement';});});
   }
   function saveIncentiveUnderpayment(){
     if(!canEditMasterData()){rkToast('Akses ditolak. Akun ini tidak memiliki izin untuk menginput atau mengubah kurang bayar.');return;}
@@ -35249,6 +35803,7 @@ function renderIncentiveFormulaPage(){
       else if (cur === 'pfile') { empUI.cacheAt = 0; syncEmpDirectory(true).then(function () { goPage(cur); }); }
       else if (cur === 'face' || cur === 'att') { ensureKar(true).then(function () { goPage(cur); }); }
       else if (cur === 'rules' && window.rhWorkRules) { window.rhWorkRules.load(true).then(function (r) { workRulesUI.draft = cloneRules(r); goPage(cur); }); }
+      else if (cur === 'reimbursementprint' && window.rhWorkRules) { window.rhWorkRules.load(true).then(function (r) { reimPrintSettingsUI.draft = cloneRules(r && r.reimbursementPrintRules); goPage(cur); }); }
       else goPage(cur);
       rkToast('Memuat ulang data...');
     });
